@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A 50-case eval usually misses a five-point regression | Ni Yao</title>
+    <meta name="description" content="How many eval cases an LLM feature needs to catch a regression, why run-to-run churn matters, and a release gate and script you can copy.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/eval-sample-size">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/eval-sample-size">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A 50-case eval usually misses a five-point regression">
+    <meta property="og:description" content="How many eval cases an LLM feature needs to catch a regression, why run-to-run churn matters, and a release gate and script you can copy.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A 50-case eval usually misses a five-point regression</h1>
+            <div class="post-meta">
+                <span class="date">December 24, 2026</span>
+                <span class="author">By Ni Yao</span>
+            </div>
+
+            <p>Suppose a prompt edit drops your support assistant from an 85% pass rate to 80%, and the check in front of the release is 50 test cases, run once. If that check may stop no more than one harmless change in 20, it will usually miss the drop: it catches it 11% to 42% of the time, depending on the statistical test and how noisy the results are. To do better, choose the drop you have to catch, compare versions case by case, and reduce how often results flip from one run to the next before you pay people to write more cases.</p>
+
+            <p>An eval is a test suite for a feature that calls a large language model (LLM): a fixed set of inputs, a rule that marks each output pass or fail, and a score, the share that pass. The rule can be a check in code or a second model that grades the answer (a judge model). Run it before every release, and count as a release anything that changes the answers: a prompt edit, a new model version, or a rebuilt retrieval index (the documents the model answers from).</p>
+
+            <h2>Only the cases that changed carry information</h2>
+
+            <p>Run both versions on the same cases and set aside every case that passed under both or failed under both, because those cannot tell you which is better. That leaves the cases that got worse and those that got better. If the change did nothing, each of them was a coin flip, so ask how often a fair coin splits this badly. That is the exact sign test, also called the exact McNemar test.</p>
+
+            <p>Take two evals of 100 cases that both fall from 85 passes to 79. In the first, six cases got worse and none got better. A coin does that once in 64 tries, or 1.6%. In the second, eight got worse and two got better. Ten flips can land 1,024 ways, and 56 of them have eight or more on the worse side, which is 5.5%. At 5%, this test blocks the first release and passes the second, although the score fell by six points both times.</p>
+
+            <p>The test is one-sided, because a release gate only asks whether the new version is worse. With few changed results it blocks less often than it should, so <a href="https://doi.org/10.1186/1471-2288-13-91" target="_blank" rel="noopener">a comparison of McNemar tests</a> prefers the mid-p version, which counts only half the chance of the exact split you saw. Under the exact test, four cases that all got worse give 6.25%, so fewer than five changed results can never block a release, and a five-point drop breaks only two or three cases in 50. That leaves an 11% to 12% chance of catching it. The less conservative z-test described below reaches 18% to 42%.</p>
+
+            <h2>Churn decides how many cases you need</h2>
+
+            <p>Run the same version twice and some results will flip. Call the share that flip <em>churn</em>. Setting temperature (how random the model's word choice is) to zero does not remove it: <a href="https://platform.claude.com/docs/en/about-claude/glossary" target="_blank" rel="noopener">Anthropic's documentation</a> says identical inputs can still give different outputs, and <a href="https://arxiv.org/abs/2408.04667" target="_blank" rel="noopener">a study of five models</a> at temperature 0 with a fixed seed saw accuracy vary by up to 15% across ten runs. You cannot always set temperature, either: Claude 4.7 and later models <a href="https://platform.claude.com/docs/en/api/migration-2026-10-21#sampling-parameters" target="_blank" rel="noopener">accept only the default</a>, and Google <a href="https://ai.google.dev/gemini-api/docs/generate-content/whats-new-gemini-3.6" target="_blank" rel="noopener">ignores the setting</a> from Gemini 3.6 Flash on.</p>
+
+            <p>Agents, which call tools over many steps, churn a lot. The <a href="https://github.com/sierra-research/tau2-bench/tree/main/web/leaderboard/public/submissions" target="_blank" rel="noopener">τ-bench leaderboard</a> for customer service agents reports pass^k, the share of tasks passed in all of k runs. Twice the gap between pass^1 and pass^2 is the share of tasks on which two runs disagree. In its current standard results the median is about 12% to 25%, depending on the domain. Some comes from the simulated customer, which is also a model.</p>
+
+            <figure>
+                <p class="figure-title">Chance of catching a drop from 85% to 80%</p>
+                <svg class="chart" viewBox="0 0 440 322" role="img" aria-label="Line chart. With 50 cases the chance of catching the drop is 11% to 12% at every level of churn. It reaches 80% at 186 cases with 2% churn, 383 with 10% and 623 with 20%.">
+                    <text x="0" y="10" dy=".35em">Churn:</text>
+                    <line x1="58" y1="10" x2="76" y2="10" stroke="#7f9cf0" stroke-width="3"/><text x="82" y="10" dy=".35em">2%</text>
+                    <line x1="128" y1="10" x2="146" y2="10" stroke="#1b49d4" stroke-width="3"/><text x="152" y="10" dy=".35em">10%</text>
+                    <line x1="206" y1="10" x2="224" y2="10" stroke="#0d2468" stroke-width="3"/><text x="230" y="10" dy=".35em">20%</text>
+                    <line class="grid" x1="48" y1="270" x2="424" y2="270"/>
+                    <text class="axis" x="40" y="270" dy=".35em" text-anchor="end">0%</text>
+                    <line class="grid" x1="48" y1="224" x2="424" y2="224"/>
+                    <text class="axis" x="40" y="224" dy=".35em" text-anchor="end">20%</text>
+                    <line class="grid" x1="48" y1="178" x2="424" y2="178"/>
+                    <text class="axis" x="40" y="178" dy=".35em" text-anchor="end">40%</text>
+                    <line class="grid" x1="48" y1="132" x2="424" y2="132"/>
+                    <text class="axis" x="40" y="132" dy=".35em" text-anchor="end">60%</text>
+                    <text class="axis" x="40" y="86" dy=".35em" text-anchor="end">80%</text>
+                    <line class="grid" x1="48" y1="40" x2="424" y2="40"/>
+                    <text class="axis" x="40" y="40" dy=".35em" text-anchor="end">100%</text>
+                    <line x1="48" y1="86" x2="424" y2="86" stroke="#525866" stroke-width="1.5" stroke-dasharray="6 4"/>
+                    <text class="axis" x="52" y="78">80% target</text>
+                    <polyline points="71.5,242.4 95,166.5 118.5,111.3 142,79.1 189,49.2 236,42.3 283,40 330,40 424,40" fill="none" stroke="#7f9cf0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <polyline points="71.5,242.4 95,205.6 118.5,175.7 142,148.1 189,109 236,81.4 283,65.3 330,53.8 424,44.6" fill="none" stroke="#1b49d4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <polyline points="71.5,244.7 95,221.7 118.5,201 142,184.9 189,152.7 236,127.4 283,106.7 330,88.3 424,67.6" fill="none" stroke="#0d2468" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <circle cx="135.4" cy="86" r="5" fill="#7f9cf0" stroke="#fff" stroke-width="2"/>
+                    <text x="143.4" y="104">186</text>
+                    <circle cx="228" cy="86" r="5" fill="#1b49d4" stroke="#fff" stroke-width="2"/>
+                    <text x="236" y="104">383</text>
+                    <circle cx="340.8" cy="86" r="5" fill="#0d2468" stroke="#fff" stroke-width="2"/>
+                    <text x="348.8" y="104">623</text>
+                    <circle cx="71.5" cy="242.4" r="5" fill="#1b49d4" stroke="#fff" stroke-width="2"/>
+                    <text x="85.5" y="251.6" dy=".35em">50 cases: 11% to 12%</text>
+                    <text class="axis" x="48" y="290" text-anchor="middle">0</text>
+                    <text class="axis" x="142" y="290" text-anchor="middle">200</text>
+                    <text class="axis" x="236" y="290" text-anchor="middle">400</text>
+                    <text class="axis" x="330" y="290" text-anchor="middle">600</text>
+                    <text class="axis" x="424" y="290" text-anchor="middle">800</text>
+                    <text class="axis" x="236" y="314" text-anchor="middle">Eval cases, each version run once</text>
+                    <rect class="hover" x="59.8" y="40" width="23.5" height="230"><title>50 cases: 12% at 2% churn, 12% at 10%, 11% at 20%</title></rect>
+                    <rect class="hover" x="83.2" y="40" width="23.5" height="230"><title>100 cases: 45% at 2% churn, 28% at 10%, 21% at 20%</title></rect>
+                    <rect class="hover" x="106.8" y="40" width="23.5" height="230"><title>150 cases: 69% at 2% churn, 41% at 10%, 30% at 20%</title></rect>
+                    <rect class="hover" x="130.2" y="40" width="35.2" height="230"><title>200 cases: 83% at 2% churn, 53% at 10%, 37% at 20%</title></rect>
+                    <rect class="hover" x="165.5" y="40" width="47" height="230"><title>300 cases: 96% at 2% churn, 70% at 10%, 51% at 20%</title></rect>
+                    <rect class="hover" x="212.5" y="40" width="47" height="230"><title>400 cases: 99% at 2% churn, 82% at 10%, 62% at 20%</title></rect>
+                    <rect class="hover" x="259.5" y="40" width="47" height="230"><title>500 cases: 100% at 2% churn, 89% at 10%, 71% at 20%</title></rect>
+                    <rect class="hover" x="306.5" y="40" width="70.5" height="230"><title>600 cases: 100% at 2% churn, 94% at 10%, 79% at 20%</title></rect>
+                    <rect class="hover" x="377" y="40" width="47" height="230"><title>800 cases: 100% at 2% churn, 98% at 10%, 88% at 20%</title></rect>
+                </svg>
+                <figcaption>
+                    <p>Computed for a one-sided sign test at 5%. With 200 cases, churn decides whether it catches 37% of these drops or 83%.</p>
+                    <details>
+                        <summary>Show the numbers</summary>
+                        <table class="comparison-table num-table">
+                            <thead>
+                                <tr><th scope="col">Cases</th><th scope="col">2% churn</th><th scope="col">10% churn</th><th scope="col">20% churn</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>50</td><td>12%</td><td>12%</td><td>11%</td></tr>
+                                <tr><td>100</td><td>45%</td><td>28%</td><td>21%</td></tr>
+                                <tr><td>150</td><td>69%</td><td>41%</td><td>30%</td></tr>
+                                <tr><td>200</td><td>83%</td><td>53%</td><td>37%</td></tr>
+                                <tr><td>300</td><td>96%</td><td>70%</td><td>51%</td></tr>
+                                <tr><td>400</td><td>99%</td><td>82%</td><td>62%</td></tr>
+                                <tr><td>500</td><td>100%</td><td>89%</td><td>71%</td></tr>
+                                <tr><td>600</td><td>100%</td><td>94%</td><td>79%</td></tr>
+                                <tr><td>800</td><td>100%</td><td>98%</td><td>88%</td></tr>
+                                <tr><td>1,000</td><td>100%</td><td>99%</td><td>94%</td></tr>
+                            </tbody>
+                        </table>
+                    </details>
+                </figcaption>
+            </figure>
+
+            <p>The table gives the cases that the sign test needs to catch a drop from an 85% pass rate 80% of the time, with one run of each version and a one-sided 5% threshold.</p>
+
+            <table class="comparison-table num-table">
+            <thead>
+            <tr><th scope="col">Drop you need to catch</th><th scope="col">2% churn</th><th scope="col">10% churn</th><th scope="col">20% churn</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>10 points</td><td>79 cases</td><td>126 cases</td><td>184 cases</td></tr>
+            <tr><td>5 points</td><td>186 cases</td><td>383 cases</td><td>623 cases</td></tr>
+            <tr><td>2 points</td><td>662 cases</td><td>1,903 cases</td><td>3,419 cases</td></tr>
+            </tbody>
+            </table>
+
+            <p>For other values, use cases ≈ 6.2 × (drop + churn) ÷ drop², with both as fractions. It is the sample-size formula from Evan Miller's <a href="https://arxiv.org/abs/2411.00640" target="_blank" rel="noopener">Adding Error Bars to Evals</a>, simplified for this test, and lands within 7% of every number above. The 6.2 stands for the 5% threshold and the 80% chance of catching the drop. The starting pass rate hardly matters once you know the churn. To measure churn, run the current version against itself: 20 flips in 200 cases is 10%.</p>
+
+            <p>The table assumes independent cases and a change that only breaks things. Ten rewordings of one question are worth far fewer than ten cases, and <a href="https://www.anthropic.com/research/statistical-approach-to-model-evals" target="_blank" rel="noopener">Anthropic's summary of the paper</a> reports that such clusters can more than triple the standard error. A change that fixes some cases while breaking others also needs more cases.</p>
+
+            <h2>Average repeat runs, because a majority vote can hide regressions</h2>
+
+            <p>First fix the churn you cause yourself: cases whose right answer two experts would dispute, and judge prompts vague enough to grade one output both ways. Then run each case several times. The script <a href="https://github.com/ni-yao/thelifeofni/blob/main/blog/code/eval_power.py" target="_blank" rel="noopener">eval_power.py</a> simulates 200 cases, each with its own chance of passing (from a beta distribution), under three kinds of five-point drop: one case in 17 breaks outright, every case becomes 6% less likely to pass, or the cases that were already flaky lose the most.</p>
+
+            <pre class="code-block"><code>Share of releases stopped           1 case in  all lose  flaky lose  nothing
+(85% pass rate, 10% churn)          17 breaks  6% each   the most    changed
+200 cases, 1 run, sign test at 5%         53%       53%       61%        3%
+200 cases, 1 run, sign test at 20%        80%       80%       86%       14%
+200 cases, 1 run, any drop                96%       96%       98%       46%
+200 cases, 3 runs, majority at 5%         62%       16%       81%        3%
+200 cases, 3 runs, averaged at 5%         85%       95%       98%        5%
+200 cases, 3 runs, averaged at 20%        97%       99%      100%       20%
+600 cases, 1 run, sign test at 5%         94%       94%       97%        4%</code></pre>
+
+            <p>When solid cases weaken as much as flaky ones, a majority vote of three is worse than a single run: it catches 16% of the drops, down from 53%. A case that now fails one time in 17 still wins almost every vote, so the vote hides failures that your users will meet. When flaky cases take the loss, the vote does better than a single run. You cannot know beforehand which kind of drop you will get, and averaging beats the vote on all three. Score each case as the share of its runs that passed, then divide the mean drop by its standard error (a paired z-test), as <code>gate()</code> does:</p>
+
+            <pre class="code-block"><code>def gate(current, new, must_pass=()):
+    """Paired z-test. Each score is the share of runs that one case passed."""
+    if any(score &lt; 1 for score in must_pass):
+        return "block"
+    drops = [a - b for a, b in zip(current, new, strict=True)]
+    error = stdev(drops) / sqrt(len(drops))
+    if fmean(drops) &gt; 1.645 * error:    # 5% of harmless changes land here
+        return "block"
+    if fmean(drops) &gt; 0.842 * error:    # 20% get at least this far
+        return "review"
+    return "ship"</code></pre>
+
+            <p>Three runs per case cost 600 model calls per version instead of 200. The same 600 calls spent on 600 different cases catch 94% to 97%, about as many (the sign test is a little stricter than the z-test in <code>gate()</code>), so repeats pay off when calls are cheap and a person has to write and check each case. If a change breaks cases outright, repeats also hit a floor: they divide the churn in the formula by the number of runs but leave the drop alone, so even with no churn a five-point drop takes 6.2 ÷ 0.05 = 124 cases.</p>
+
+            <h2>A release gate needs three layers</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Layer</th><th scope="col">What goes in it</th><th scope="col">What stops the release</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Must-pass cases</td><td data-label="What goes in it">Behavior with no acceptable failure rate, such as never showing one customer another's order. Graded in code.</td><td data-label="What stops the release">Any failure in any run</td></tr>
+            <tr><td>Graded set</td><td data-label="What goes in it">A few hundred cases sampled from real requests, three runs per version, averaged. Both versions run in the same job, so that a provider change hits both.</td><td data-label="What stops the release"><code>gate()</code> returns "block" (5% false alarms) or a person rejects a "review" (20%)</td></tr>
+            <tr><td>Canary</td><td data-label="What goes in it">A small share of live traffic on the new version, with a sample graded</td><td data-label="What stops the release">Quality, latency or cost outside its limit</td></tr>
+            </tbody>
+            </table>
+
+            <p>I would accept 5% false alarms for a block and 20% for a review. A wrong block delays a release and teaches people to override the gate, so it must be rare. A review only costs someone the time to read the changed cases, so reviewing one harmless change in five is affordable. In exchange, block and review together catch at least 97% of the simulated drops. Blocking on any drop would stop 46% of harmless changes, and re-running a blocked gate until it goes green defeats it.</p>
+
+            <p>Must-pass cases raise false alarms too: 50 cases that each pass 99% of the time, run once, would block 39% of harmless releases. If a rule must never be broken, enforce it in code, for example with a permission check in front of the tool, and use the must-pass case to prove the check is connected.</p>
+
+            <p>The canary covers what the offline set cannot see, such as inputs nobody wrote a case for. Each request gets only one version, so nothing can be paired: at the same 5% threshold and 80% target, a five-point drop takes about 710 graded requests per version, and a two-point drop about 4,200. <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions" target="_blank" rel="noopener">Provider infrastructure changes</a> behind an unchanged model name hit both versions, so only steady grading of live traffic shows them (see <a href="llm-slos.html">SLOs for LLM features</a>).</p>
+
+            <p>A judge model adds errors of its own. Errors that hit both versions at the same rate cannot invent a drop, but they do shrink one: by <a href="https://arxiv.org/abs/2511.21140" target="_blank" rel="noopener">the standard correction formula</a>, a judge that is right 90% of the time on good and bad answers alike shows five points as four. A judge that favors a style can hide or invent a drop when the style changes. In <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">tests of three 2023 judge models</a>, padding an answer with a reworded copy of its own list fooled two of them on 21 of 23 answers.</p>
+
+            <h2>With too few cases, label only the disagreements</h2>
+
+            <p>Cases where both versions give the same answer never enter the test, so nobody needs to grade them. Take a thousand real requests with no expected answers, run both versions, and discard the pairs that match, using an exact comparison for structured output or a judge asked only whether two answers say the same thing. A person grades the rest, blind to which version wrote which, and checks a sample of the matches too. You learn whether the new version is worse, though not its pass rate.</p>
+
+            <p>If that is still too much, start small and state what the set can catch. <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents" target="_blank" rel="noopener">Anthropic's guide to agent evals</a> suggests 20 to 50 tasks, because early changes tend to have large effects. At 10% churn, 50 cases run once reliably catch only drops of 19 points or more (about 12 with three averaged runs), so print that beside the result and rely more on review and a slower canary.</p>
+
+            <h2>The model under the eval will change</h2>
+
+            <p>An eval result holds only for the model that produced it. Request a version that stays put, and compare the model name in every response with the one you evaluated, because a pinned name can still be redirected. The rules as documented in late 2026:</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Provider</th><th scope="col">What stays fixed</th><th scope="col">What can move</th><th scope="col">Notice before retirement</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Anthropic</td><td data-label="What stays fixed"><a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions" target="_blank" rel="noopener">Every full model ID</a>, including the undated IDs used since Claude 4.6</td><td data-label="What can move">Short aliases for the 4.5 models</td><td data-label="Notice before retirement"><a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">At least 60 days</a></td></tr>
+            <tr><td>OpenAI</td><td data-label="What stays fixed">Dated snapshots, which <a href="https://developers.openai.com/api/docs/guides/prompt-engineering" target="_blank" rel="noopener">its guide</a> recommends pinning. Its Python library <a href="https://github.com/openai/openai-python/blob/main/src/openai/types/shared/chat_model.py" target="_blank" rel="noopener">lists no dated ID</a> for any model after GPT-5.5.</td><td data-label="What can move"><code>chat-latest</code>, <a href="https://developers.openai.com/api/docs/changelog" target="_blank" rel="noopener">last updated November 24</a></td><td data-label="Notice before retirement"><a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">At least six months</a> for generally available models, three for specialized variants such as Codex, as little as two weeks for previews</td></tr>
+            <tr><td>Google (Gemini API)</td><td data-label="What stays fixed"><a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Stable models</a>, which "usually don't change"</td><td data-label="What can move"><code>latest</code> aliases. Since October 8, <a href="https://ai.google.dev/gemini-api/docs/changelog" target="_blank" rel="noopener">requests for <code>gemini-3.7-flash</code></a>, released in August, go to <code>gemini-3.8-flash</code>.</td><td data-label="Notice before retirement"><a href="https://ai.google.dev/gemini-api/docs/deprecations" target="_blank" rel="noopener">"Advance notice"</a> with no fixed period for stable models, at least two weeks for previews</td></tr>
+            </tbody>
+            </table>
+
+            <p>Each retirement forces a re-run on the provider's schedule, so the cases must outlive the model and the tooling. Keep them in your own repository: OpenAI's hosted Evals platform was <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">shut down on November 30, 2026</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More on running AI systems in production</h2>
+            <ul>
+                <li><a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a></li>
+                <li><a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a></li>
+                <li><a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a></li>
+                <li><a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a></li>
+                <li><a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

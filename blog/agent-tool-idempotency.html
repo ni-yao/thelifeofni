@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The tool-call ID is the wrong idempotency key for an AI agent | Ni Yao</title>
+    <meta name="description" content="A model that retries a timed-out tool call sends a new call ID, so a safe refund needs an operation ID that exists before any money moves.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agent-tool-idempotency">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agent-tool-idempotency">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="The tool-call ID is the wrong idempotency key for an AI agent">
+    <meta property="og:description" content="A model that retries a timed-out tool call sends a new call ID, so a safe refund needs an operation ID that exists before any money moves.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>The tool-call ID is the wrong idempotency key for an AI agent</h1>
+            <div class="post-meta">
+                <span class="date">December 24, 2026</span>
+                <span class="author">By Ni Yao</span>
+            </div>
+
+            <p>Suppose an AI support agent calls its refund tool to return $20, the call times out, and the model tries again. If the tool server spots repeats by the tool-call ID, the label that the model's API puts on each call, the customer can get $40, because the second call has a new one. What prevents this is a key that names the refund itself and exists before any money moves.</p>
+
+            <p>Payment APIs call this an <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">idempotency key</a>, a value that lets the server recognize a request it has already handled. For retries across process restarts, Stripe's advice is to <a href="https://docs.stripe.com/error-low-level#idempotency" target="_blank" rel="noopener">"generate and persist a key for the operation and supply it to every attempt"</a>. The two obvious keys for a tool call, its ID and a hash of its arguments, each miss some of the repeats that a model makes.</p>
+
+            <h2>The model's retry arrives as a new call</h2>
+
+            <p>An agent is a loop. The model asks for a tool call, your code runs it, and the model reads the result and decides what to do next. Each call has an ID that ties the result to it: <code>id</code> in <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls" target="_blank" rel="noopener">Anthropic's</a> and <a href="https://ai.google.dev/gemini-api/docs/function-calling" target="_blank" rel="noopener">Gemini's</a> APIs, <code>call_id</code> in <a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">OpenAI's Responses API</a>. With that ID as the idempotency key, the refund goes wrong like this:</p>
+
+            <ol>
+            <li>The model asks for a $20 refund on a $60 order. The API labels the call <code>call_1</code>.</li>
+            <li>The tool server sends the refund to the payment provider, with <code>call_1</code> as the key.</li>
+            <li>The provider issues the refund, but its answer is slow and the loop stops waiting.</li>
+            <li>The loop owes the model a result for <code>call_1</code>, so it reports "timed out".</li>
+            <li>The model takes that as a failure and asks again. This is <code>call_2</code>.</li>
+            <li>The provider has never seen the key <code>call_2</code>, so it issues a second refund.</li>
+            </ol>
+
+            <p>Every component did its job, yet your <a href="opentelemetry-llm-tracing.html">traces</a> show one timeout and one refund, and the provider issued two. The provider won't object: Stripe, for one, allows partial refunds <a href="https://docs.stripe.com/api/refunds/create" target="_blank" rel="noopener">"multiple times, until the entire charge has been refunded"</a>. The retry is documented behavior too: Anthropic says that after a failed call Claude <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls" target="_blank" rel="noopener">"might then call the tool again with a new <code>tool_use</code> block"</a>, and each block has its own ID.</p>
+
+            <h2>Each key misses a different kind of repeat</h2>
+
+            <p>The script <a href="https://github.com/ni-yao/thelifeofni/blob/main/blog/code/agent_idempotency.py" target="_blank" rel="noopener">agent_idempotency.py</a> compares the call ID and the argument hash with an operation ID that the tool server issues before it refunds anything. No real model is called: a scripted stand-in picks each call from the conversation, always tries again after a timeout, and always reuses an operation ID that it can see. A real model may do neither, so the table cannot say how often these repeats happen. It also leaves out providers that fail halfway. "Owed" is how many refunds the customer should get, and the last column adds a rule explained below.</p>
+
+            <pre class="code-block"><code>refunds issued                  owed  call ID   arg hash  op ID     op+rule
+Same call, delivered twice
+  HTTP client resends it        1     1         1         1         1
+  agent restarts, replays it    1     1         1         1         1
+New call, same conversation
+  model retries after timeout   1     2 dup     1         1         1
+  model retries, new wording    1     2 dup     2 dup     1         1
+New call, fresh conversation
+  agent restarts, reruns turn   1     2 dup     1         2 dup     1
+  customer asks in a new chat   1     2 dup     1         2 dup     1
+  same, filed as a new reason   1     2 dup     2 dup     2 dup     2 dup
+  a second $20 is really owed   2     2         1 lost    2         2*
+* a person approved the second refund</code></pre>
+
+            <p>The groups differ in what the second attempt still carries. (Rows 1 and 2 run the same code, as do rows 5 and 6, because a key cannot tell those causes apart.) A call that is delivered twice carries everything, so any key works. That covers a retry in the HTTP client, and an agent that dies before it records the result and runs the saved step again, which <a href="https://docs.temporal.io/activity-definition#idempotency" target="_blank" rel="noopener">Temporal</a> and <a href="https://docs.langchain.com/oss/python/langgraph/functional-api" target="_blank" rel="noopener">LangGraph</a> both warn about.</p>
+
+            <p>When the model calls again in the same conversation, the call ID is gone, and the arguments match only if the model words them the same way twice. The operation ID is still in the conversation, so the model can send it again.</p>
+
+            <p>In a fresh conversation, only the facts of the refund are left. The operation ID went with the old conversation, so alone it fails here. The hash catches a repeat whose arguments match, and would catch every one here if it left out the reason, but the last row shows the price. A customer with two broken $20 mugs is owed two identical refunds, and the hash drops the second while still reporting success. AWS describes the same problem with hashing the parameters of an EC2 launch request: <a href="https://builder.aws.com/content/3Ev0BENTyBr0XxzRk5FDZzgNYos/making-retries-safe-with-idempotent-apis" target="_blank" rel="noopener">"It's possible that the caller actually wants two identical EC2 instances."</a></p>
+
+            <h2>Save the intent first, then commit it by ID</h2>
+
+            <p>Split the refund tool in two. <code>prepare_refund</code> saves the order, amount and reason as an operation and returns its ID with a summary. No money moves, so an operation that nobody commits can simply expire. The ID has to come from this earlier step, because a timeout on the refund itself would lose the ID along with the answer. <code>commit_refund</code> takes only the ID. The first call issues the refund, and every later call returns the same answer:</p>
+
+            <pre class="code-block"><code>def commit_refund(self, op_id):
+    """Issue the refund once, however many times this is called."""
+    with self.db:  # one transaction: both writes happen, or neither does
+        claimed = self.db.execute(
+            "UPDATE operation SET status = 'refunded' "
+            "WHERE id = ? AND status = 'prepared'", (op_id,)).rowcount
+        if claimed:
+            self.db.execute(
+                "INSERT INTO refund SELECT order_id, cents "
+                "FROM operation WHERE id = ?", (op_id,))
+    return self.get_refund(op_id)</code></pre>
+
+            <p>Only one caller can move the row out of <code>prepared</code>, so two workers that commit at once still issue one refund. An ID that the server never issued moves no money, whereas a value the model invents for an <code>idempotency_key</code> argument would count as a new refund.</p>
+
+            <p>If refunds need approval, a person or a policy approves the operation between the two calls. The <code>UPDATE</code> then has to check for that, and in any case that the operation belongs to this customer. Since commit takes only the ID, the model cannot alter the amount afterwards. When a commit times out, the loop should tell the model that the outcome is unknown and point it to <code>get_refund</code>, a read-only lookup. If the model commits again anyway, the only cost is <a href="llm-retry-budgets.html">the extra load</a>.</p>
+
+            <p>Card payments use two similar steps, although the first already holds the customer's money: an authorization <a href="https://docs.stripe.com/payments/place-a-hold-on-a-payment-method" target="_blank" rel="noopener">reserves funds that you can capture later</a>, and for most payments Stripe allows only one capture.</p>
+
+            <h2>The record and the refund have to commit together</h2>
+
+            <p>In the script the refund is only a database row, so one transaction covers both writes. Split them, and a crash in between does damage in either order. Record first, and the refund may never go out. Refund first, and the retry sends another. A payment provider cannot join your transaction, so it has to accept your key instead.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Where the side effect happens</th><th scope="col">How commit stays safe to repeat</th><th scope="col">What is left open</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Your own database</td><td data-label="How commit stays safe to repeat">One transaction covers the operation and the side effect.</td><td data-label="What is left open">Nothing at this layer.</td></tr>
+            <tr><td>An API that accepts an idempotency key</td><td data-label="How commit stays safe to repeat">Mark the operation <code>sending</code>, call the API with the operation ID as the key, then save its answer. A repeat, or a job that looks for old <code>sending</code> rows, sends the same key.</td><td data-label="What is left open">The refund can <a href="https://docs.stripe.com/refunds#failed-refunds" target="_blank" rel="noopener">still fail weeks later</a>, so follow its status. The key also expires. <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">Stripe's v1 API</a> can drop it after 24 hours, <a href="https://docs.stripe.com/api-v2-overview#idempotency" target="_blank" rel="noopener">v2</a> keeps it for 30 days, and <a href="https://docs.adyen.com/development-resources/api-idempotency" target="_blank" rel="noopener">Adyen</a> for 7 to 14. After that, <a href="https://docs.stripe.com/error-low-level#post-requests" target="_blank" rel="noopener">look the refund up</a> before you send anything.</td></tr>
+            <tr><td>An API with a reference field you can search</td><td data-label="How commit stays safe to repeat">Write the operation ID into that field, and search for it before sending again.</td><td data-label="What is left open">A first request that is still in flight will not show up in the search.</td></tr>
+            <tr><td>Something that offers neither, such as <a href="https://www.rfc-editor.org/rfc/rfc1047.html" target="_blank" rel="noopener">an SMTP mail relay</a></td><td data-label="How commit stays safe to repeat">It cannot. Decide beforehand which is worse, a lost message or a second copy, and send again or stop to match.</td><td data-label="What is left open">The outcome that you chose to accept.</td></tr>
+            </tbody>
+            </table>
+
+            <p>Stripe's v1 API, which handles refunds, <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">treats a request as new</a> once it has dropped the key, so an operation sent on Friday and again on Monday can refund twice under one key. It rejects a key that comes back with different parameters, which commit avoids by sending the stored ones. It also saves a 500 response and replays it for that key, where v2 runs the request again. Put the operation ID in the refund's <a href="https://docs.stripe.com/error-low-level#server-errors" target="_blank" rel="noopener">metadata</a> too, so you can find out what happened. The standard for an <code>Idempotency-Key</code> header is still <a href="https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header" target="_blank" rel="noopener">an Internet-Draft</a>, last revised in November 2026, and leaves the expiry to each API.</p>
+
+            <h2>Only the tool server can make an MCP hint true</h2>
+
+            <p>The Model Context Protocol (MCP), an open standard for connecting agents to tool servers, <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#stateful-tools" target="_blank" rel="noopener">suggests the same shape</a> for tools that keep state: hand out an ID, and check the caller's permission each time it comes back. It also lets a server describe a tool with hints, called annotations. In the <a href="https://modelcontextprotocol.io/docs/learn/versioning" target="_blank" rel="noopener">current version, 2026-07-28</a>, <code>idempotentHint: true</code> means that <a href="https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations" target="_blank" rel="noopener">"calling the tool repeatedly with the same arguments will have no additional effect on its environment"</a>. It defaults to false, as does <code>readOnlyHint</code>, while <code>destructiveHint</code> defaults to true. Clients <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool" target="_blank" rel="noopener">"MUST consider tool annotations to be untrusted unless they come from trusted servers"</a>, so the guarantee has to live in the server's code.</p>
+
+            <p>Set the hint on <code>commit_refund</code>, where the same arguments mean the same refund. On a one-step <code>refund(order, amount, reason)</code> it would promise to ignore the second broken mug. MCP will not supply a key either. A <code>tools/call</code> request <a href="https://modelcontextprotocol.io/specification/2026-07-28/schema#calltoolrequestparams" target="_blank" rel="noopener">has no standard field</a> for the model's call ID, and a client that repeats it after a broken stream <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">must use a new request ID</a>.</p>
+
+            <h2>What still gets through</h2>
+
+            <p>The main gap in this design is a second <code>prepare_refund</code>. The model can ignore the operation it has and start over, a restart can lose the conversation, and a customer can ask twice. If the business already numbers each return, use that number as the operation ID, because a fresh conversation will find the same one. Otherwise add a rule to the database. PostgreSQL, SQLite and SQL Server accept the one below, but MySQL has no partial indexes. The "op+rule" column allows one refund per order and reason unless a person approves another:</p>
+
+            <pre class="code-block"><code>CREATE UNIQUE INDEX one_unless_approved ON operation (order_id, reason)
+WHERE repeat_approved_by IS NULL AND status &lt;&gt; 'expired';</code></pre>
+
+            <p>When the rule hits, prepare returns the existing operation with its amount and status. Only a person, never the model, may set <code>repeat_approved_by</code>. Keep it apart from ordinary approvals, or every approved refund leaves the index and lets the next one in. The reason has to be a required code from a fixed list, because the rule cannot match reworded text or a missing value. Even then, a repeat filed under another code gets through. Sending any further refund on an order to a person would catch that too, at the price of reviewing each genuine one. I would start there and relax it if the reviews pile up.</p>
+
+            <p>Money can also go back outside this tool, through <a href="https://docs.stripe.com/refunds" target="_blank" rel="noopener">the provider's dashboard</a> or a bank dispute, so <code>prepare_refund</code> should look at the payment itself before it saves anything.</p>
+
+            <p>Nothing here notices a wrong refund issued exactly once, for the wrong amount or to a customer who talked the model into it. That takes a cap per refund, a limit per customer per day, and human approval above some threshold, all enforced by the tool server. A tool that is repeatable by nature, such as one that closes a ticket, does not need two steps or the extra model turn.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More on running AI systems in production</h2>
+            <ul>
+                <li><a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a></li>
+                <li><a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a></li>
+                <li><a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a></li>
+                <li><a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a></li>
+                <li><a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

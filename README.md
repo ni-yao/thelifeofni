@@ -94,6 +94,8 @@ To customize the website:
 
 When you change `styles.css` or `script.js`, raise the `?v=` number on their links in `index.html` and `privacy.html`. Browsers keep these files for up to four hours, so without a new number a returning visitor sees the new page with the old styles.
 
+To add a blog post, copy a recent one such as `blog/llm-slos.html` and change its title, description, address, date and text. The title, description and address each appear twice in the page head, and the date appears there and under the title. Then add a row to `blog/index.html` and a line to `sitemap.xml`. Leave `.html` out of the address in both the page head and the sitemap, because Cloudflare Pages redirects to the address without it. Scripts that a post links to go in `blog/code/`. When you change `blog/styles.css`, raise the `?v=` number on its link in every page in `blog/`.
+
 When you delete a file from the site, add its address to `_redirects`. Cloudflare Pages can keep serving a deleted file for up to a week.
 
 When the job title changes, update it in every place it appears in `index.html`: the `<title>`, the description, the `og:` tags, the JSON-LD block, the opening section and the Experience section.

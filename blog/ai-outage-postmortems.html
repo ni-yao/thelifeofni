@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Some AI API failures never show up in your error rate | Ni Yao</title>
+    <meta name="description" content="Six published postmortems show why an app on an LLM API needs failover for outages and its own quality checks for the drops that error rates miss.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ai-outage-postmortems">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ai-outage-postmortems">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Some AI API failures never show up in your error rate">
+    <meta property="og:description" content="Six published postmortems show why an app on an LLM API needs failover for outages and its own quality checks for the drops that error rates miss.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Some AI API failures never show up in your error rate</h1>
+            <div class="post-meta">
+                <span class="date">December 24, 2026</span>
+                <span class="author">By Ni Yao</span>
+            </div>
+
+            <p>The six postmortems below describe two kinds of failure. In one, the service goes down, often after an ordinary change such as a configuration push, and your API calls fail. In the other, the service stays up and its answers get worse, so your error rate never moves. Failover on errors covers only the first, so an application built on a large language model (LLM) API also needs its own quality checks. The remedy is often the same for both, to send the traffic somewhere else, but only the first kind tells you when.</p>
+
+            <h2>Six postmortems, two kinds of failure</h2>
+
+            <p>The table covers six incidents from four providers, each of which published the cause itself. Times are in UTC, with the postmortem's own time in parentheses where it differs.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Incident</th><th scope="col">What changed</th><th scope="col">What callers saw</th><th scope="col">How it was noticed</th><th scope="col">Duration</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td><a href="https://status.openai.com/incidents/ctrsv3lwd797/write-up" target="_blank" rel="noopener">OpenAI, December 11, 2024</a></td>
+            <td data-label="What changed">A new telemetry service overloaded the Kubernetes API servers and took down the control plane in most large clusters</td>
+            <td data-label="What callers saw">All services degraded or unavailable (no status codes given)</td>
+            <td data-label="How it was noticed">Alerts, three minutes before customers were affected</td>
+            <td data-label="Duration">4 h 22 min, 23:16 to 03:38 UTC the next day (3:16 to 7:38 PM PST)</td>
+            </tr>
+            <tr>
+            <td><a href="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW" target="_blank" rel="noopener">Google Cloud, June 12, 2025</a></td>
+            <td data-label="What changed">A quota policy with blank fields crashed the service that checks quota and policy on API requests, in every region</td>
+            <td data-label="What callers saw">HTTP 503 errors on API requests, and 5xx errors on Vertex AI</td>
+            <td data-label="How it was noticed">Engineers were working on it within two minutes</td>
+            <td data-label="Duration">7 h 27 min until Vertex AI had recovered, 17:51 to 01:18 UTC the next day (10:51 AM to 6:18 PM PDT). Google's mini report says 3 hours</td>
+            </tr>
+            <tr>
+            <td><a href="https://status.openai.com/incidents/01KY7SX5MYJ2BP51X5MXAPYX71/write-up" target="_blank" rel="noopener">OpenAI, July 23, 2026</a></td>
+            <td data-label="What changed">Network maintenance by an infrastructure provider reached more devices than planned, and later its DDoS protection dropped traffic in more regions</td>
+            <td data-label="What callers saw">Errors and high latency (no status codes given)</td>
+            <td data-label="How it was noticed">Not stated</td>
+            <td data-label="Duration">6 h 42 min, 14:44 to 21:26 UTC (7:44 AM to 2:26 PM PDT)</td>
+            </tr>
+            <tr>
+            <td><a href="https://azure.status.microsoft/en-us/status/history/?trackingId=7QL5-Z50" target="_blank" rel="noopener">Microsoft, September 29, 2026</a></td>
+            <td data-label="What changed">A deployment cleared an internal service's caches at peak hours in Azure's Sweden Central region, and its backend got about 20 times its normal traffic</td>
+            <td data-label="What callers saw">HTTP 500 and 503 errors and high latency on Azure OpenAI and related services</td>
+            <td data-label="How it was noticed">Monitoring, after 14 minutes</td>
+            <td data-label="Duration">5 h 55 min, 10:03 to 15:58 UTC</td>
+            </tr>
+            <tr>
+            <td><a href="https://openai.com/index/expanding-on-sycophancy/" target="_blank" rel="noopener">OpenAI, April 25, 2025</a></td>
+            <td data-label="What changed">An update to the GPT-4o model in ChatGPT</td>
+            <td data-label="What callers saw">Normal responses that flattered and agreed too much</td>
+            <td data-label="How it was noticed">Early usage and user feedback, over two days</td>
+            <td data-label="Duration">About four days, April 25 to 29</td>
+            </tr>
+            <tr>
+            <td><a href="https://www.anthropic.com/research/a-postmortem-of-three-recent-issues" target="_blank" rel="noopener">Anthropic, August 5, 2025</a></td>
+            <td data-label="What changed">Three infrastructure bugs, in request routing, server configuration and a compiler</td>
+            <td data-label="What callers saw">Normal responses of lower quality, some with characters from the wrong language or syntax errors in code</td>
+            <td data-label="How it was noticed">User reports, investigated from late August</td>
+            <td data-label="Duration">Six weeks, intermittently, August 5 to September 16 on its own API</td>
+            </tr>
+            </tbody>
+            </table>
+
+            <p>The first four are outages, and each began with a routine change. Google's was a cloud-wide outage that also hit Vertex AI, its AI platform at the time. Where a postmortem says how the outage was noticed, an alert or an engineer had caught it within 15 minutes. The last two are quality drops. The service kept answering, and it took days or weeks of use to establish that something was wrong.</p>
+
+            <h2>How far a failure spreads decides which fallback works</h2>
+
+            <p>The four outages look alike from a client, but they covered different ground. Microsoft reported impact in one region only. OpenAI's July 2026 incident began in one region and spread to others, and its 2024 incident degraded every service it runs. Google's policy data reached all regions within seconds, and recovery began about 40 minutes later, smaller regions first. The fallbacks below are inferred from what each postmortem says failed.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">What failed</th><th scope="col">Where your traffic could go</th><th scope="col">What tells you to move it</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>One region of one provider (Microsoft, September 2026)</td>
+            <td data-label="Where your traffic could go">Another region, another provider, or a mode without the model</td>
+            <td data-label="What tells you to move it">Errors and latency</td>
+            </tr>
+            <tr>
+            <td>One provider's API, everywhere (OpenAI, December 2024; Google, June 2025)</td>
+            <td data-label="Where your traffic could go">Another provider, or a mode without the model</td>
+            <td data-label="What tells you to move it">Errors and latency, measured from outside that provider's cloud</td>
+            </tr>
+            <tr>
+            <td>Something the provider depends on (OpenAI, July 2026)</td>
+            <td data-label="Where your traffic could go">A provider that does not share the dependency, or a mode without the model</td>
+            <td data-label="What tells you to move it">Errors and latency</td>
+            </tr>
+            <tr>
+            <td>The model itself, updated in place (OpenAI, April 2025)</td>
+            <td data-label="Where your traffic could go">The previous version, if it is still served under a fixed name, or another provider</td>
+            <td data-label="What tells you to move it">Your quality checks</td>
+            </tr>
+            <tr>
+            <td>The servers around an unchanged model (Anthropic, August 2025)</td>
+            <td data-label="Where your traffic could go">The same model on another operator's platform, or another provider</td>
+            <td data-label="What tells you to move it">Your quality checks</td>
+            </tr>
+            </tbody>
+            </table>
+
+            <p>The last row is the least obvious. Anthropic's models are also served on Amazon Bedrock and Google Cloud's Vertex AI (now Agent Platform), and two of its three bugs did not affect those platforms. The remaining one, a routing error, reached 16 percent of requests to one model (Sonnet 4) in its worst hour but peaked at 0.18 percent on Bedrock. Moving would have helped an affected customer, if anything had told them to. Check who runs the platform you would move to, because Anthropic now <a href="https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws" target="_blank" rel="noopener">operates some of the cloud routes to its models</a> itself.</p>
+
+            <p>A second provider helps less than simple multiplication suggests, because two providers can share a cause. Suppose each is down 0.5 percent of the time. If their failures were independent, both would be down at once 0.0025 percent of the time, 200 times better than one alone. If a tenth of each provider's downtime comes from causes that hit both, they are down together about 0.052 percent of the time, which is less than ten times better. OpenAI's July 2026 postmortem does not name the infrastructure provider, so a customer cannot tell from it whether a second AI provider depends on the same company. Ask before you count on it.</p>
+
+            <p>A mode without the model works whatever your providers share, as long as your own application is still up. Suppose a support assistant loses its model. It can still show search results from the help pages (if that search does not use the same provider), save the question and pass it to a person. These outages lasted between four and seven and a half hours, so build that mode to last an afternoon, and use <a href="llm-retry-budgets.html">a retry budget</a> to keep clients from trying to wait it out.</p>
+
+            <h2>Trigger failover from your own measurements</h2>
+
+            <p>The provider's status page is a poor trigger. Google's first public update went up about an hour after the crashes began, because the status page's own infrastructure was down in the same outage. Some customers ran their monitoring on Google Cloud, and that was failing too. Run your failover check somewhere that does not depend on the provider it watches.</p>
+
+            <p>Status codes can mislead as well. In <a href="https://status.openai.com/incidents/01KT5XJ5ATD6RMYP908WS69FVD/write-up" target="_blank" rel="noopener">an OpenAI incident on June 3, 2026</a> (June 2 in Pacific time), a configuration rollout made a rate-limiting dependency unhealthy. Requests from OpenAI's coding agent, Codex, were "incorrectly treated as rate-limited and returned HTTP 429 responses". A 429 normally means that the caller has sent too many requests, so a client that believed it would have slowed down and waited. A better trigger is the share of valid requests that finish correctly within your deadline, whatever code the others return.</p>
+
+            <p>Test the fallback before you need it. A prompt tuned for one model may not suit another: <a href="https://www.anthropic.com/research/april-23-postmortem" target="_blank" rel="noopener">Anthropic says</a> of its own models that "Each model behaves slightly differently". Run your quality checks against the second provider on a schedule, hold enough quota there to take the load, and confirm that your data rules allow it. An untested fallback turns an outage into a quality drop, which is the harder of the two to see.</p>
+
+            <h2>Quality drops need a check on your own traffic</h2>
+
+            <p>Both quality incidents got past the provider's tests. OpenAI's offline evals (scored runs over a fixed set of prompts) "generally looked good", and the update shipped although some expert testers had said the model "felt" slightly off. Anthropic wrote that "The evaluations we ran simply didn't capture the degradation users were reporting". Your checks can be narrower, because they only have to notice that your task, with your prompts, is going worse than before. Three are worth having:</p>
+
+            <ul>
+            <li>Check every response in plain code to confirm that it parses, is in the expected language and has a normal length. One of Anthropic's bugs put Thai or Chinese characters into some answers to English prompts, and syntax errors into code.</li>
+            <li>Run a fixed set of eval cases on a schedule, through the same route as production traffic, and compare the score with a known good week's. Anthropic's routing error depended on which servers a request reached, so a test that took another path could have passed while users got worse answers.</li>
+            <li>Count complaints, and store the model name, platform and prompt version with every response. User feedback was a signal in both incidents, and Anthropic says that it "lacked a clear way to connect these to each of our recent changes".</li>
+            </ul>
+
+            <p>Pinning the model version helps with only one of the two incidents. OpenAI changed the model itself. Its postmortem covers ChatGPT and does not mention the API, but an API customer takes the same risk by calling an alias that the provider moves to newer versions. <a href="https://developers.openai.com/api/reference/overview/" target="_blank" rel="noopener">OpenAI</a> and <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions" target="_blank" rel="noopener">Anthropic</a> document pinned versions to use instead, and <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Google</a> documents stable ones that "usually don't change". Anthropic's bugs were in the servers around models that had not changed, and a pinned name does not protect against that. Its documentation now warns that for a fixed model ID "the serving infrastructure around the model can change over time".</p>
+
+            <p>Checks on a sample have a floor. Anthropic's routing error began by affecting about 0.8 percent of Sonnet 4 requests. If you score 200 live responses a day, by hand or with a second model, that is one or two of them on average, too few to tell from your ordinary bad answers. If the worst hour's 16 percent lasted all day, it would be 32. <a href="eval-sample-size.html">The number of eval cases you need</a> depends on how small a drop you want to catch.</p>
+
+            <h2>Your own prompt changes fail in the same two ways</h2>
+
+            <p>Some of your own changes fail loudly, such as a parameter that the new model rejects. Others go unnoticed. In April 2026 <a href="https://www.anthropic.com/research/april-23-postmortem" target="_blank" rel="noopener">Anthropic described</a> three changes that had made its coding tool, Claude Code, and its Agent SDK worse while "The API was not impacted". One was a lower default for reasoning effort (how long the model thinks before it answers). One was a bug that kept deleting the model's earlier reasoning. The third was a line in the system prompt (the standing instructions sent with each request) asking for shorter answers. That line shipped after "multiple weeks of internal testing and no regressions in the set of evaluations we ran". One eval from a broader set later showed a 3 percent drop.</p>
+
+            <p>So treat the prompt, model name, parameters and tool definitions as one versioned release. Send it to a small share of traffic first, widen it only while the quality checks hold as well as the error rate, and keep the previous version ready to serve.</p>
+
+            <p>Hold each stage for longer than your caches and idle timeouts last. In OpenAI's 2024 incident, a DNS cache on each node "delayed visible failures long enough for the rollout to continue". The Claude Code bug only appeared in sessions that had been idle for more than an hour.</p>
+
+            <p>Rehearse the rollback, including what your deployment system does next. On <a href="https://status.openai.com/incidents/01KYCGY017EG43XZS6GFVXA8VH/write-up" target="_blank" rel="noopener">July 25, 2026</a>, OpenAI rolled back an incompatible configuration, but a deployment bug kept it from being blocked. About an hour and a half later "an automated deployment reapplied the incompatible configuration, triggering a second disruption".</p>
+
+            <h2>What these six postmortems leave out</h2>
+
+            <p>Providers choose what to publish, so this table is not a failure rate and cannot rank anyone. OpenAI appears most often here, and it also publishes causes for incidents <a href="https://status.openai.com/incidents/01JYHS81RRRWYZMC4NK3GRYRQK/write-up" target="_blank" rel="noopener">as short as 13 minutes</a>. A quality drop that nobody noticed has no postmortem, so the second kind is probably undercounted. There are other kinds too. In October 2026 <a href="https://blog.cloudflare.com/kv-cache-exposure-remediation/" target="_blank" rel="noopener">Cloudflare described</a> a fault in its Workers AI service that put data from other customers' requests into 155 responses, with HTTP 200.</p>
+
+            <p>Use the table for drills instead, one incident of each kind. For the outage, block the provider's API in a test environment for an hour and watch what takes over. For the quality drop, put a deliberately worse prompt into the same environment without telling the people who watch the checks, and time how long they take to notice.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More on running AI systems in production</h2>
+            <ul>
+                <li><a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a></li>
+                <li><a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a></li>
+                <li><a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a></li>
+                <li><a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a></li>
+                <li><a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
