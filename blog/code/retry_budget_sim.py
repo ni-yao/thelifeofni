@@ -137,17 +137,19 @@ def main():
         for name, cells in results.items():
             row(name, [cell[i] for cell in cells])
     print("\nThe same, with one number in the script changed")
-    for name, condition in {
-            "A at 90% of capacity": {"rate": 9.0},
-            "A at 95% of capacity": {"rate": 9.5},
-            "F, a rejection costs 2%": {"queue_max": 50, "reject_cost": 0.2},
-            "F, a rejection costs 50%": {"queue_max": 50, "reject_cost": 5.0},
-    }.items():
-        row(name, [measure(*simulate(*p, **condition))[2]
+    for name, cost in {"F, a rejection costs 2%": 0.2,
+                       "F, a rejection costs 50%": 5.0}.items():
+        row(name, [measure(*simulate(*p, queue_max=50, reject_cost=cost))[2]
                    for p in POLICIES.values()])
     print("\nCondition A: users answered, by minute of arrival")
     for i in range(30):
         row(f"{i}", [f"{share(m[i:i + 1]):.0%}" for m in first])
+    print("\nCondition A with the budget, 40 runs with different random seeds")
+    for load, rate in {"80%": 8.0, "90%": 9.0, "95%": 9.5}.items():
+        ends = [measure(*simulate(*POLICIES["3 + budget"], rate=rate, seed=s))
+                for s in range(1, 41)]
+        recovered = sum(recovery != "never" for _, _, recovery in ends)
+        print(f"Load at {load} of capacity: {recovered} recover by minute 60")
 
 
 if __name__ == "__main__":
