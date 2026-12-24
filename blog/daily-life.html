@@ -3,135 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A Day in the Life - Senior Software Engineer Blog</title>
-    <style>
-        :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #3498db;
-            --accent-color: #e74c3c;
-            --text-color: #333;
-            --light-bg: #f5f6fa;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: var(--text-color);
-            background-color: var(--light-bg);
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
-
-        header {
-            background-color: var(--primary-color);
-            color: white;
-            padding: 1rem 0;
-            margin-bottom: 2rem;
-        }
-
-        .nav-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            color: white;
-            text-decoration: none;
-            font-size: 1.5rem;
-            font-weight: bold;
-        }
-
-        .back-link {
-            color: white;
-            text-decoration: none;
-            padding: 0.5rem 1rem;
-            border: 1px solid white;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-        }
-
-        .back-link:hover {
-            background-color: white;
-            color: var(--primary-color);
-        }
-
-        .article {
-            background: white;
-            padding: 2rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .article h1 {
-            color: var(--primary-color);
-            margin-bottom: 1.5rem;
-        }
-
-        .article h2 {
-            color: var(--primary-color);
-            margin: 2rem 0 1rem;
-        }
-
-        .article h3 {
-            color: var(--secondary-color);
-            margin: 1.5rem 0 1rem;
-        }
-
-        .article p {
-            margin-bottom: 1rem;
-        }
-
-        .article ul {
-            margin-bottom: 1rem;
-            padding-left: 2rem;
-        }
-
-        .article li {
-            margin-bottom: 0.5rem;
-        }
-
-        .article strong {
-            color: var(--primary-color);
-        }
-
-        .article em {
-            color: #666;
-        }
-
-        footer {
-            text-align: center;
-            padding: 2rem 0;
-            margin-top: 3rem;
-            color: #666;
-        }
-    </style>
+    <title>A Day in the Life | Ni Yao</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
-    <header>
-        <div class="nav-container">
-            <a href="index.html" class="logo">Senior Engineer Blog</a>
-            <a href="index.html" class="back-link">Back to Blog</a>
-        </div>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
     </header>
 
     <main class="container">
         <article class="article">
             <h1>A Day in the Life of a Senior Software Engineer & Solution Architect</h1>
-            <p><em>Published: 05-12-2025</em></p>
+            <div class="post-meta">
+                <span class="date">May 12, 2025</span>
+                <span class="author">By Ni Yao</span>
+            </div>
 
             <h2>Introduction</h2>
             <p>As a Senior Software Engineer & Solution Architect working in New York's financial technology sector, my days are filled with the challenges and rewards of building real-time payment systems. Growing up in Queens and now leading engineering teams, I've developed a unique perspective on how technology can transform business operations. Let me take you through a typical day in my life, where technical excellence meets business impact.</p>
@@ -243,12 +134,11 @@
         </article>
     </main>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2024 Senior Software Engineer & Solution Architect Blog. All rights reserved.</p>
-        </div>
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
         <p><a href="/privacy.html">Website privacy</a></p>
     </footer>
+
     <script src="/_analytics/client.js" defer></script>
 </body>
-</html> 
+</html>

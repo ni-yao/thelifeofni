@@ -3,175 +3,167 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blog - Senior Software Engineer & Solution Architect</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Blog | Ni Yao</title>
+    <meta name="description" content="Posts by Ni Yao on technical leadership, cloud architecture and AWS services.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/index.html">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://thelifeofni.com/blog/index.html">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Blog | Ni Yao">
+    <meta property="og:description" content="Posts on technical leadership, cloud architecture and AWS services.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
-    <header>
-        <div class="nav-container">
-            <a href="../index.html" class="logo">Senior Engineer Blog</a>
-            <a href="../index.html" class="back-link">Back to Home</a>
-        </div>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="../index.html">Home</a>
     </header>
 
     <main class="container">
-        <h1>Blog Posts</h1>
+        <h1>Blog</h1>
+        <p class="lead">Technical leadership, cloud architecture and AWS services.</p>
 
-        <section class="blog-categories">
-            <h2>Technical Leadership</h2>
-            <div class="blog-grid">
-                <article class="blog-card">
-                    <h3><a href="technical-leadership.html">The Art of Technical Leadership</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 10, 2024</span>
-                        <span class="category">Technical Leadership</span>
+        <section class="section" aria-labelledby="technical-leadership">
+            <h2 id="technical-leadership">Technical leadership</h2>
+            <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="technical-leadership.html">The Art of Technical Leadership</a>
+                        <p class="dates">May 10, 2024</p>
                     </div>
-                    <p>Insights into effective technical leadership, team management, and fostering innovation in software development.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="technical-capabilities.html">The Technical Arsenal of a Senior Software Engineer</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 11, 2024</span>
-                        <span class="category">Technical Leadership</span>
+                    <p class="row-body">Insights into effective technical leadership, team management, and fostering innovation in software development.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="technical-capabilities.html">The Technical Arsenal of a Senior Software Engineer</a>
+                        <p class="dates">May 11, 2024</p>
                     </div>
-                    <p>Explore the comprehensive technical capabilities required for modern payment systems and cloud infrastructure.</p>
-                </article>
-                
-                <article class="blog-card">
-                    <h3><a href="daily-life.html">Balancing Work and Life in Tech</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 5, 2024</span>
-                        <span class="category">Daily Life</span>
+                    <p class="row-body">Explore the comprehensive technical capabilities required for modern payment systems and cloud infrastructure.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="daily-life.html">Balancing Work and Life in Tech</a>
+                        <p class="dates">May 5, 2024</p>
                     </div>
-                    <p>Personal experiences and strategies for maintaining work-life balance in the fast-paced tech industry.</p>
-                </article>
-            </div>
+                    <p class="row-body">Personal experiences and strategies for maintaining work-life balance in the fast-paced tech industry.</p>
+                </li>
+            </ul>
         </section>
 
-        <section class="blog-categories">
-            <h2>Cloud Architecture</h2>
-            <div class="blog-grid">
-                <article class="blog-card">
-                    <h3><a href="ecs-vs-eks.html">ECS vs EKS: Choosing the Right Container Orchestration</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 14, 2024</span>
-                        <span class="category">Cloud Architecture</span>
+        <section class="section" aria-labelledby="cloud-architecture">
+            <h2 id="cloud-architecture">Cloud architecture</h2>
+            <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="ecs-vs-eks.html">ECS vs EKS: Choosing the Right Container Orchestration</a>
+                        <p class="dates">May 14, 2024</p>
                     </div>
-                    <p>A detailed comparison of Amazon ECS and EKS, with real-world examples from payment processing systems.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="serverless-functions.html">Serverless Functions: Business Value and Technical Deep Dive</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">Cloud Architecture</span>
+                    <p class="row-body">A detailed comparison of Amazon ECS and EKS, with real-world examples from payment processing systems.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="serverless-functions.html">Serverless Functions: Business Value and Technical Deep Dive</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>Explore the benefits and considerations of serverless computing, with practical examples from payment processing.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="cloudwatch-xray.html">CloudWatch and X-Ray Integration: A Technical Deep Dive</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 16, 2024</span>
-                        <span class="category">Cloud Architecture</span>
+                    <p class="row-body">Explore the benefits and considerations of serverless computing, with practical examples from payment processing.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="cloudwatch-xray.html">CloudWatch and X-Ray Integration: A Technical Deep Dive</a>
+                        <p class="dates">May 16, 2024</p>
                     </div>
-                    <p>A comprehensive guide on integrating Amazon CloudWatch with AWS X-Ray for enhanced monitoring and observability.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="rds-vs-aurora.html">AWS RDS vs Aurora: A Comprehensive Comparison</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 16, 2024</span>
-                        <span class="category">Cloud Architecture</span>
+                    <p class="row-body">A comprehensive guide on integrating Amazon CloudWatch with AWS X-Ray for enhanced monitoring and observability.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="rds-vs-aurora.html">AWS RDS vs Aurora: A Comprehensive Comparison</a>
+                        <p class="dates">May 16, 2024</p>
                     </div>
-                    <p>An in-depth comparison of Amazon RDS and Aurora, exploring their features, costs, and use cases.</p>
-                </article>
-            </div>
+                    <p class="row-body">An in-depth comparison of Amazon RDS and Aurora, exploring their features, costs, and use cases.</p>
+                </li>
+            </ul>
         </section>
-        
-        <section class="blog-categories">
-            <h2>AWS Services</h2>
-            <div class="blog-grid">
-                <article class="blog-card">
-                    <h3><a href="ec2.html">AWS EC2: Elastic Compute Cloud</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
-                    </div>
-                    <p>A comprehensive guide to Amazon EC2, covering instance types, pricing, and best practices for cloud computing.</p>
-                </article>
 
-                <article class="blog-card">
-                    <h3><a href="s3.html">AWS S3: Simple Storage Service</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+        <section class="section" aria-labelledby="aws-services">
+            <h2 id="aws-services">AWS services</h2>
+            <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="ec2.html">AWS EC2: Elastic Compute Cloud</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>An in-depth look at Amazon S3, exploring its features, storage classes, and use cases for data storage.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="dynamodb.html">AWS DynamoDB: NoSQL Database Service</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">A comprehensive guide to Amazon EC2, covering instance types, pricing, and best practices for cloud computing.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="s3.html">AWS S3: Simple Storage Service</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>A detailed analysis of Amazon DynamoDB, examining its performance, scalability, and cost-effectiveness.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="elasticache.html">AWS ElastiCache: Managed Caching Service</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">An in-depth look at Amazon S3, exploring its features, storage classes, and use cases for data storage.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="dynamodb.html">AWS DynamoDB: NoSQL Database Service</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>An exploration of Amazon ElastiCache, covering Redis and Memcached implementations for high-performance caching.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="msk.html">AWS MSK: Managed Apache Kafka Service</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">A detailed analysis of Amazon DynamoDB, examining its performance, scalability, and cost-effectiveness.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="elasticache.html">AWS ElastiCache: Managed Caching Service</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>A comprehensive guide to Amazon Managed Streaming for Kafka (MSK), covering its features, costs, and best practices for implementation.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="eventbridge.html">AWS EventBridge: Event-Driven Architecture Made Simple</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">An exploration of Amazon ElastiCache, covering Redis and Memcached implementations for high-performance caching.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="msk.html">AWS MSK: Managed Apache Kafka Service</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>An in-depth look at Amazon EventBridge, exploring how it simplifies event-driven architectures and enables real-time application integration.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="glue.html">AWS Glue: Serverless Data Integration</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">A comprehensive guide to Amazon Managed Streaming for Kafka (MSK), covering its features, costs, and best practices for implementation.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="eventbridge.html">AWS EventBridge: Event-Driven Architecture Made Simple</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>A detailed analysis of Amazon Glue, examining its ETL capabilities, cost-effectiveness, and integration with other AWS services.</p>
-                </article>
-
-                <article class="blog-card">
-                    <h3><a href="bedrock.html">AWS Bedrock: Foundation Models Made Simple</a></h3>
-                    <div class="post-meta">
-                        <span class="date">May 15, 2024</span>
-                        <span class="category">AWS Services</span>
+                    <p class="row-body">An in-depth look at Amazon EventBridge, exploring how it simplifies event-driven architectures and enables real-time application integration.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="glue.html">AWS Glue: Serverless Data Integration</a>
+                        <p class="dates">May 15, 2024</p>
                     </div>
-                    <p>An exploration of Amazon Bedrock, covering its foundation model capabilities, customization options, and enterprise applications.</p>
-                </article>
-            </div>
+                    <p class="row-body">A detailed analysis of Amazon Glue, examining its ETL capabilities, cost-effectiveness, and integration with other AWS services.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="bedrock.html">AWS Bedrock: Foundation Models Made Simple</a>
+                        <p class="dates">May 15, 2024</p>
+                    </div>
+                    <p class="row-body">An exploration of Amazon Bedrock, covering its foundation model capabilities, customization options, and enterprise applications.</p>
+                </li>
+            </ul>
         </section>
     </main>
 
-    <footer>
-        <p>&copy; 2024 Ni Yao. All rights reserved.</p>
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
         <p><a href="/privacy.html">Website privacy</a></p>
     </footer>
+
     <script src="/_analytics/client.js" defer></script>
 </body>
-</html> 
+</html>
