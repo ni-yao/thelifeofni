@@ -13,7 +13,7 @@ This is a static website showcasing my professional resume. The website is built
 ### Key Components
 1. **Profile Information**
    - Name: Ni Yao
-   - Title: Site Reliability Engineer
+   - Title: AI Solution Engineer at Microsoft
    - Location: New York, NY
    - Profile Photo: images/headshot-70.jpg
 
@@ -23,16 +23,16 @@ This is a static website showcasing my professional resume. The website is built
 
 3. **File Structure**
    - `index.html`: Main website content
-   - `styles.css`: Styling and responsive design
-   - `script.js`: Interactive features
-   - `images/`: Contains profile photo
+   - `styles.css`: Styling for `index.html` and `privacy.html`, including the print version
+   - `script.js`: Marks the current section in the navigation
+   - `images/`: Profile photo, project screenshots and the link preview image
+   - `blog/`: Blog posts, with their own `styles.css`
    - `monitor.js`: Website monitoring script
 
 4. **Design Elements**
-   - Color Scheme: Blue-based (--primary-color: #2563eb)
-   - Font: Inter (Google Fonts)
-   - Responsive Design: Mobile-first approach
-   - Profile Image: Circular with border and shadow
+   - Color Scheme: Blue on white (--blue: #1b49d4)
+   - Font: Archivo (Google Fonts)
+   - Layout: Label column on the left, detail on the right, one column on phones
 
 ### Recent Changes
 - Added profile photo
@@ -40,19 +40,13 @@ This is a static website showcasing my professional resume. The website is built
 - Implemented monitoring system
 - Deployed to Cloudflare Pages
 
-### Future Considerations
-- Potential for adding blog section
-- Integration with Cloudflare Analytics
-- Performance optimization
-- SEO improvements
-
 ## Features
 
 - Responsive design that works on all devices
 - Smooth scrolling navigation
-- Modern animations and transitions
 - Clean and professional layout
-- Optimized for performance
+- Prints, or saves as PDF, as a plain two-page resume
+- Link previews and search details in the page head
 
 ## Deployment
 
@@ -83,6 +77,7 @@ To run this website locally:
 - `index.html` - Main HTML file
 - `styles.css` - CSS styles
 - `script.js` - JavaScript functionality
+- `blog/` - Blog posts and their styles
 - `monitor.js` - Website monitoring script
 - `README.md` - This documentation file
 - `images/` - Directory containing website images
@@ -95,6 +90,8 @@ To customize the website:
 2. Modify styles in `styles.css`
 3. Add or remove sections as needed
 4. Update the contact information and social links
+
+When the job title changes, update it in every place it appears in `index.html`: the `<title>`, the description, the `og:` tags, the JSON-LD block, the opening section and the Experience section.
 
 ## Monitoring
 
