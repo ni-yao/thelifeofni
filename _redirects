@@ -1,0 +1,6 @@
+# Files that were deleted from the site. Cloudflare Pages can keep serving a deleted
+# file for up to a week, so these old addresses go to the home page instead.
+/Resume-Ni-Yao-20250417.docx / 301
+/senior_engineer_capabilities.txt / 301
+/senior_engineer_interview.txt / 301
+/senior_engineer_technical_details.txt / 301

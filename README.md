@@ -81,6 +81,7 @@ To run this website locally:
 - `monitor.js` - Website monitoring script
 - `README.md` - This documentation file
 - `images/` - Directory containing website images
+- `_redirects` - Sends the addresses of deleted files to the home page
 
 ## Customization
 
@@ -90,6 +91,10 @@ To customize the website:
 2. Modify styles in `styles.css`
 3. Add or remove sections as needed
 4. Update the contact information and social links
+
+When you change `styles.css` or `script.js`, raise the `?v=` number on their links in `index.html` and `privacy.html`. Browsers keep these files for up to four hours, so without a new number a returning visitor sees the new page with the old styles.
+
+When you delete a file from the site, add its address to `_redirects`. Cloudflare Pages can keep serving a deleted file for up to a week.
 
 When the job title changes, update it in every place it appears in `index.html`: the `<title>`, the description, the `og:` tags, the JSON-LD block, the opening section and the Experience section.
 
