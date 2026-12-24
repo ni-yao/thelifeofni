@@ -1,50 +1,24 @@
-// Smooth scrolling for navigation links
-document.querySelectorAll('nav a').forEach(anchor => {
-    anchor.addEventListener('click', function(e) {
-        e.preventDefault();
-        const section = document.querySelector(this.getAttribute('href'));
-        section.scrollIntoView({
-            behavior: 'smooth'
-        });
-    });
-});
+// Marks the navigation link for the section being read.
+const sections = [...document.querySelectorAll('main > section')];
+const navLinks = [...document.querySelectorAll('nav a[href^="#"]')];
 
-// Add active class to navigation items on scroll
-window.addEventListener('scroll', () => {
-    const sections = document.querySelectorAll('.section');
-    const navLinks = document.querySelectorAll('nav a');
-    
-    let current = '';
-    
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.clientHeight;
-        if (pageYOffset >= sectionTop - 60) {
-            current = section.getAttribute('id');
-        }
-    });
+function markCurrentSection() {
+    // The last section is too short to reach the reading line, so the end of the page counts as reaching it.
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const readingLine = window.innerHeight * 0.35;
+    const current = atEnd
+        ? sections[sections.length - 1]
+        : sections.filter(section => section.getBoundingClientRect().top <= readingLine).pop();
 
     navLinks.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href').slice(1) === current) {
-            link.classList.add('active');
+        if (current && link.hash === `#${current.id}`) {
+            link.setAttribute('aria-current', 'true');
+        } else {
+            link.removeAttribute('aria-current');
         }
     });
-});
+}
 
-// Add animation to skills when they come into view
-const observerOptions = {
-    threshold: 0.5
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('animate');
-        }
-    });
-}, observerOptions);
-
-document.querySelectorAll('.skills-grid > *').forEach(skill => {
-    observer.observe(skill);
-}); 
+window.addEventListener('scroll', markCurrentSection, { passive: true });
+window.addEventListener('resize', markCurrentSection);
+markCurrentSection();

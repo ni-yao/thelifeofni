@@ -3,211 +3,254 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ni Yao - Senior Software Engineer & Solution Architect</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Ni Yao | AI Solution Engineer at Microsoft</title>
+    <meta name="description" content="AI Solution Engineer at Microsoft in New York. I build AI agents on Azure, with a background in keeping large payment systems reliable at JPMorgan Chase.">
+    <link rel="canonical" href="https://thelifeofni.com/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://thelifeofni.com/">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Ni Yao | AI Solution Engineer at Microsoft">
+    <meta property="og:description" content="I build AI agents on Azure, with a background in keeping large payment systems reliable at JPMorgan Chase.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta name="twitter:card" content="summary_large_image">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Ni Yao",
+        "url": "https://thelifeofni.com/",
+        "image": "https://thelifeofni.com/images/headshot-70.jpg",
+        "jobTitle": "AI Solution Engineer",
+        "worksFor": { "@type": "Organization", "name": "Microsoft" },
+        "alumniOf": { "@type": "CollegeOrUniversity", "name": "The City College of New York" },
+        "address": { "@type": "PostalAddress", "addressLocality": "New York", "addressRegion": "NY", "addressCountry": "US" },
+        "knowsAbout": ["AI agents", "Model Context Protocol", "Microsoft Foundry", "Site reliability engineering", "Observability", "Kubernetes"],
+        "sameAs": ["https://www.linkedin.com/in/niyao/", "https://github.com/ni-yao"]
+    }
+    </script>
 </head>
 <body>
-    <header>
-        <div class="nav-container">
-            <nav>
-                <ul>
-                    <li><a href="#about">About</a></li>
-                    <li><a href="#experience">Experience</a></li>
-                    <li><a href="#skills">Skills</a></li>
-                    <li><a href="#education">Education</a></li>
-                    <li><a href="#contact">Contact</a></li>
-                    <li><a href="#blog" class="blog-link">Blog</a></li>
-                </ul>
-            </nav>
-        </div>
+    <a class="skip-link" href="#about">Skip to content</a>
+
+    <header class="site-header">
+        <a class="site-name" href="#about">Ni Yao</a>
+        <nav aria-label="Main">
+            <ul>
+                <li><a href="#project">Project</a></li>
+                <li><a href="#experience">Experience</a></li>
+                <li><a href="#skills">Skills</a></li>
+                <li><a href="#contact">Contact</a></li>
+                <li><a href="blog/index.html">Blog</a></li>
+            </ul>
+        </nav>
     </header>
 
-    <main class="container">
-        <section id="about" class="section">
-            <div class="container">
-                <h2>About Me</h2>
-                <div class="about-content">
-                    <div class="profile-image">
-                        <img src="images/headshot-70.jpg" alt="Ni Yao - Site Reliability Engineer" />
-                    </div>
-                    <div class="about-text">
-                        <h3>Site Reliability Engineer</h3>
-                        <p>Deliver reliability for applications through proactive SRE practices in architecture design, resilience engineering, observability, automated recovery, and CI/CD.</p>
-                    </div>
+    <main>
+        <section id="about" class="hero">
+            <div class="hero-text">
+                <h1>Ni Yao</h1>
+                <p class="hero-role">AI Solution Engineer at Microsoft</p>
+                <p class="hero-summary">I build AI agents on Azure. I came to AI from site reliability engineering at Con Edison and JPMorgan Chase, where I worked on payment applications that move more than $100 billion a day.</p>
+                <ul class="button-row">
+                    <li><a class="button" href="https://www.linkedin.com/in/niyao/" target="_blank" rel="me noopener" data-print="linkedin.com/in/niyao">LinkedIn</a></li>
+                    <li><a class="button button-outline" href="https://github.com/ni-yao" target="_blank" rel="me noopener" data-print="github.com/ni-yao">GitHub</a></li>
+                </ul>
+            </div>
+            <picture class="hero-photo">
+                <source srcset="images/headshot-70.webp" type="image/webp">
+                <img src="images/headshot-70.jpg" alt="Portrait of Ni Yao" width="1024" height="768" fetchpriority="high">
+            </picture>
+        </section>
+
+        <section id="project" class="section">
+            <h2>Recent project: The Deal Room</h2>
+            <div class="row row-plain">
+                <div class="row-label">
+                    <p class="lead">An AI workspace for private-equity deal teams, from sourcing a company to the investment committee's decision.</p>
+                    <p><a href="https://github.com/ni-yao/private-markets-deal-room" target="_blank" rel="noopener">See the code on GitHub</a></p>
+                </div>
+                <div class="row-body">
+                    <ul class="points">
+                        <li>Five AI agents play the deal team: an analyst, a partner and three sector specialists. They read and update one shared deal record through a Model Context Protocol (MCP) server.</li>
+                        <li>The server checks every action against the agent's role. Only the partner agent can approve a deal, whatever the model asks for.</li>
+                        <li>The whole Azure environment is defined in Bicep and signs in with managed identity, so no keys sit in the code.</li>
+                    </ul>
+                    <p class="note">Built with Microsoft Foundry, Azure Container Apps, Cosmos DB, Node.js, React and TypeScript. This is a working demo that runs on sample data.</p>
                 </div>
             </div>
+            <picture class="project-shot">
+                <source media="(max-width: 700px)" srcset="images/deal-room-phone.webp" width="1088" height="788">
+                <img src="images/deal-room.webp" alt="The Deal Room's list of deals in diligence, with the days left until each investment committee decision." width="2000" height="939" loading="lazy">
+            </picture>
         </section>
 
         <section id="experience" class="section">
-            <div class="container">
-                <h2>Experience</h2>
-                <div class="timeline">
-                    <div class="experience-item">
-                        <div class="experience-header">
-                            <h3>JP Morgan Chase</h3>
-                            <span class="role">Senior Site Reliability Engineer | Vice President</span>
-                            <span class="duration">Feb 2023 - Present</span>
-                        </div>
-                        <ul class="experience-details">
-                            <li>Engineering research, consultation, and implementation of resiliency best practices for Kubernetes, Kafka, databases, certificate automation, and CI/CD across a half dozen Payments services.</li>
-                            <li>Ownership of client relationships and delivery of resiliency solutions.</li>
-                            <li>Implemented observability for B2B Payments applications with daily cash flow exceeding 100 billion USD, reducing mean time to diagnosis by 10x.</li>
-                            <li>Developed a production automation framework on AWS utilizing Python, Lambda, Step Functions, and API Gateway to enable automated recovery of incidents, toil reduction of manual-decision executions, and automation of Disaster Recovery / Sustained Resiliency events.</li>
+            <h2>Experience</h2>
+
+            <article class="row">
+                <div class="row-label">
+                    <h3>Microsoft</h3>
+                    <p class="dates">Current role</p>
+                </div>
+                <div class="row-body">
+                    <div class="job">
+                        <h4>AI Solution Engineer</h4>
+                        <p><a href="#project">The Deal Room</a> shows the kind of system I build.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="row">
+                <div class="row-label">
+                    <h3>JPMorgan Chase</h3>
+                    <p class="dates">From Dec 2021</p>
+                    <p class="result"><strong>10x</strong> faster to diagnose incidents, after I put observability in place for B2B payment applications that move more than $100 billion a day</p>
+                </div>
+                <div class="row-body">
+                    <div class="job">
+                        <h4>Senior Site Reliability Engineer, Vice President</h4>
+                        <p class="dates">From Feb 2023</p>
+                        <ul class="points">
+                            <li>Built a production automation framework on AWS with Python, Lambda, Step Functions and API Gateway. It recovers from incidents automatically, cuts manual steps and runs disaster recovery events.</li>
+                            <li>Researched, advised on and implemented resiliency practices for Kubernetes, Kafka, databases, certificate automation and CI/CD across half a dozen Payments services.</li>
+                            <li>Owned client relationships and the delivery of resiliency solutions.</li>
                         </ul>
                     </div>
-
-                    <div class="experience-item">
-                        <div class="experience-header">
-                            <h3>JP Morgan Chase</h3>
-                            <span class="role">Site Reliability Engineer | Senior Associate</span>
-                            <span class="duration">Dec 2021 – Feb 2023</span>
-                        </div>
-                        <ul class="experience-details">
-                            <li>Engineering research, consultation, and implementation of resiliency best practices for Kubernetes and certificate automation for a high-volume payment application.</li>
+                    <div class="job">
+                        <h4>Site Reliability Engineer, Senior Associate</h4>
+                        <p class="dates">Dec 2021 to Feb 2023</p>
+                        <ul class="points">
+                            <li>Researched, advised on and implemented resiliency practices for Kubernetes and certificate automation on a high-volume payment application.</li>
+                            <li>Ran root cause analysis for incidents in applications that process $100 billion a day.</li>
                             <li>Built Grafana dashboards for performance and application monitoring.</li>
-                            <li>Conducted incident RCAs for applications processing 100 billion USD daily.</li>
-                        </ul>
-                    </div>
-
-                    <div class="experience-item">
-                        <div class="experience-header">
-                            <h3>Con Edison</h3>
-                            <span class="role">Site Reliability Engineer | Associate</span>
-                            <span class="duration">Feb 2019 – Dec 2021</span>
-                        </div>
-                        <ul class="experience-details">
-                            <li>Architected a high availability infrastructure for an MFT application handling 80% of company-wide data transactions with external vendors.</li>
-                            <li>Reduced MTTR (Mean Time to Resolve) by 80% through implementation of PagerDuty and runbooks to standardize resolutions for known issues.</li>
-                            <li>Automated manual monthly tasks with toil reduction savings of 0.25 FTE.</li>
-                            <li>Supported four critical applications with an under 1-hour RTO.</li>
-                            <li>Upgraded SFTP security cipher requiring client coordination with over 600 external vendors/companies.</li>
-                        </ul>
-                    </div>
-
-                    <div class="experience-item">
-                        <div class="experience-header">
-                            <h3>Con Edison</h3>
-                            <span class="role">Integration Analyst | Analyst</span>
-                            <span class="duration">Jul 2017 - Feb 2019</span>
-                        </div>
-                        <ul class="experience-details">
-                            <li>Developed 15 features for backend stability and front-end point of entry.</li>
-                            <li>Developed fixes for 6 often recurring bugs, reducing downtime by 75%.</li>
-                            <li>Supported a critical application with an under 1-hour RTO.</li>
                         </ul>
                     </div>
                 </div>
-            </div>
+            </article>
+
+            <article class="row">
+                <div class="row-label">
+                    <h3>Con Edison</h3>
+                    <p class="dates">Jul 2017 to Dec 2021</p>
+                    <p class="result"><strong>80%</strong> less time to resolve incidents, after I introduced PagerDuty and runbooks for known issues</p>
+                </div>
+                <div class="row-body">
+                    <div class="job">
+                        <h4>Site Reliability Engineer, Associate</h4>
+                        <p class="dates">Feb 2019 to Dec 2021</p>
+                        <ul class="points">
+                            <li>Designed high-availability infrastructure for the managed file transfer application that carried 80% of the company's data transactions with outside vendors.</li>
+                            <li>Upgraded SFTP security ciphers, coordinating the change with more than 600 outside companies.</li>
+                            <li>Automated manual monthly tasks, saving a quarter of a full-time role.</li>
+                            <li>Supported four critical applications with recovery time objectives under one hour.</li>
+                        </ul>
+                    </div>
+                    <div class="job">
+                        <h4>Integration Analyst</h4>
+                        <p class="dates">Jul 2017 to Feb 2019</p>
+                        <ul class="points">
+                            <li>Fixed six frequently recurring bugs, reducing downtime by 75%.</li>
+                            <li>Built 15 features for backend stability and front-end ease of use.</li>
+                            <li>Supported a critical application with a recovery time objective under one hour.</li>
+                        </ul>
+                    </div>
+                </div>
+            </article>
         </section>
 
         <section id="skills" class="section">
-            <div class="container">
-                <h2>Skills</h2>
-                <div class="skills-grid">
-                    <div class="skill-category">
-                        <h3>Programming Languages</h3>
-                        <ul>
-                            <li>Python</li>
-                            <li>Java</li>
-                            <li>C++</li>
-                            <li>SQL</li>
-                        </ul>
-                    </div>
-                    <div class="skill-category">
-                        <h3>Core Skills</h3>
-                        <ul>
-                            <li>Infrastructure Resiliency</li>
-                            <li>Performance Monitoring</li>
-                            <li>Observability Dashboarding</li>
-                            <li>Monitoring and Alerting</li>
-                            <li>Production Automation</li>
-                            <li>Kubernetes Containerization</li>
-                            <li>Pipeline Deployment</li>
-                            <li>RCA and Post-Mortem</li>
-                            <li>Cyber Security (SSL)</li>
-                            <li>Git</li>
-                            <li>Agile Development</li>
-                        </ul>
-                    </div>
-                    <div class="skill-category">
-                        <h3>Tools & Technologies</h3>
-                        <ul>
-                            <li>AWS Cloud Services</li>
-                            <li>Datadog / Dynatrace / Splunk</li>
-                            <li>Grafana / Prometheus</li>
-                            <li>Bitbucket / GitHub</li>
-                            <li>Terraform</li>
-                            <li>Jenkins / Spinnaker</li>
-                        </ul>
-                    </div>
+            <h2>Skills</h2>
+            <dl class="skills">
+                <div class="row">
+                    <dt>AI engineering</dt>
+                    <dd>AI agents and tool calling, Model Context Protocol (MCP) servers, Microsoft Foundry, Azure OpenAI, retrieval with Foundry IQ (Azure AI Search), document extraction</dd>
                 </div>
-            </div>
+                <div class="row">
+                    <dt>Reliability</dt>
+                    <dd>Resilience and high-availability design, observability, monitoring and alerting, incident response, root cause analysis, automated recovery, disaster recovery, performance monitoring, certificate automation</dd>
+                </div>
+                <div class="row">
+                    <dt>Cloud and infrastructure</dt>
+                    <dd>Azure (Container Apps, Cosmos DB, API Management, Entra ID), AWS (Lambda, Step Functions, API Gateway), Kubernetes, Kafka, Terraform, Bicep</dd>
+                </div>
+                <div class="row">
+                    <dt>Monitoring tools</dt>
+                    <dd>Datadog, Dynatrace, Splunk, Grafana, Prometheus, PagerDuty</dd>
+                </div>
+                <div class="row">
+                    <dt>Delivery</dt>
+                    <dd>Git, GitHub, Bitbucket, GitHub Actions, Jenkins, Spinnaker, agile development</dd>
+                </div>
+                <div class="row">
+                    <dt>Languages</dt>
+                    <dd>Python, TypeScript, JavaScript, Java, C++, SQL</dd>
+                </div>
+            </dl>
         </section>
 
         <section id="education" class="section">
-            <div class="container">
-                <h2>Education</h2>
-                <div class="education-content">
-                    <div class="education-item">
-                        <h3>The City College of New York, The Grove School of Engineering</h3>
-                        <p>B.A. in Computer Engineering, 2016</p>
-                    </div>
+            <h2>Education and certification</h2>
+            <div class="row">
+                <div class="row-label"><h3>The City College of New York</h3></div>
+                <div class="row-body">
+                    <p>B.A. in Computer Engineering, The Grove School of Engineering, 2016</p>
                 </div>
             </div>
-        </section>
-
-        <section id="certifications" class="section">
-            <div class="container">
-                <h2>Certifications</h2>
-                <div class="certifications-content">
-                    <div class="certification-item">
-                        <h3>AWS Solutions Architect Associate</h3>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="contact" class="section">
-            <div class="container">
-                <h2>Contact</h2>
-                <div class="contact-content">
-                    <div class="contact-info">
-                        <p>Location: New York, NY</p>
-                        <div class="social-links">
-                            <a href="https://www.linkedin.com/in/niyao/" target="_blank">LinkedIn</a>
-                            <a href="https://github.com/Nicklaus-yao" target="_blank">GitHub</a>
-                        </div>
-                    </div>
+            <div class="row" id="certifications">
+                <div class="row-label"><h3>Amazon Web Services</h3></div>
+                <div class="row-body">
+                    <p>AWS Certified Solutions Architect – Associate</p>
                 </div>
             </div>
         </section>
 
         <section id="blog" class="section">
-            <div class="container">
-                <h2>Blog</h2>
-                <div class="blog-content">
-                    <div class="blog-info">
-                        <p>Check out my latest articles on Site Reliability Engineering, Cloud Architecture, and Technical Leadership.</p>
-                        <div class="blog-link-container">
-                            <a href="blog/index.html" class="blog-link">Read My Blog</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <h2>From the blog</h2>
+            <ul class="posts">
+                <li class="row">
+                    <a class="row-label" href="blog/ecs-vs-eks.html">ECS vs EKS: choosing the right container orchestration</a>
+                    <p class="row-body">How Amazon's two container services compare, with examples from payment processing.</p>
+                </li>
+                <li class="row">
+                    <a class="row-label" href="blog/serverless-functions.html">Serverless functions: business value and technical deep dive</a>
+                    <p class="row-body">When serverless pays off and what it costs, with examples from payment processing.</p>
+                </li>
+                <li class="row">
+                    <a class="row-label" href="blog/cloudwatch-xray.html">Using CloudWatch and X-Ray together</a>
+                    <p class="row-body">How to join metrics, logs and traces on AWS so an incident is easier to follow.</p>
+                </li>
+            </ul>
+            <p><a href="blog/index.html">Read all posts</a></p>
+        </section>
+
+        <section id="contact" class="contact">
+            <h2>Get in touch</h2>
+            <p>I'm based in New York. Message me on LinkedIn, or look through my code on GitHub.</p>
+            <ul class="button-row">
+                <li><a class="button" href="https://www.linkedin.com/in/niyao/" target="_blank" rel="me noopener">LinkedIn</a></li>
+                <li><a class="button button-outline" href="https://github.com/ni-yao" target="_blank" rel="me noopener">GitHub</a></li>
+            </ul>
         </section>
     </main>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2024 Ni Yao. All rights reserved.</p>
-        </div>
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
         <p><a href="/privacy.html">Website privacy</a></p>
     </footer>
 
     <script src="script.js"></script>
     <script src="/_analytics/client.js" defer></script>
 </body>
-</html> 
+</html>
