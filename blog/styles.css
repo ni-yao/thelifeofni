@@ -572,9 +572,18 @@ details .comparison-table td {
         display: block;
     }
 
+    .comparison-table {
+        font-size: inherit;
+    }
+
     .code-block {
         font-size: 8pt;
         white-space: pre-wrap;
+    }
+
+    h2,
+    h3 {
+        break-after: avoid;
     }
 
     tr,

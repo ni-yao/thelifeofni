@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your HTTP span can't explain a bad LLM call | Ni Yao</title>
+    <meta name="description" content="What an HTTP client span misses about an LLM call, the OpenTelemetry attributes to add, and one trace that explains a slow, wrong answer.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/opentelemetry-llm-tracing">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/opentelemetry-llm-tracing">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Your HTTP span can't explain a bad LLM call">
+    <meta property="og:description" content="What an HTTP client span misses about an LLM call, the OpenTelemetry attributes to add, and one trace that explains a slow, wrong answer.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Your HTTP span can't explain a bad LLM call</h1>
+            <div class="post-meta">
+                <span class="date">December 24, 2026</span>
+                <span class="author">By Ni Yao</span>
+            </div>
+
+            <p>If your HTTP client is traced, each call to a large language model (LLM) already has a span, and that span will show you a 429 or a failed connection. When the call succeeds but takes too long, costs too much or gives a wrong answer, the span says <code>POST</code> and <code>200</code> and leaves out the fields that would explain it.</p>
+
+            <p>A model call is a slow, metered dependency whose output varies, so it needs a span of its own. OpenTelemetry has names for most of what belongs there. The names are still changing, so keep them in one place in your code, and leave the text of the prompt off the span until you have decided who may read it.</p>
+
+            <h2>The HTTP span can end before the answer does</h2>
+
+            <p>An <a href="https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/http/http-spans.md#http-client-span-duration" target="_blank" rel="noopener">OpenTelemetry HTTP client span</a> records the method, URL, server, status code and any error type. It should end some time after the response headers have been read, which "may or may not include reading the response body". For Python's httpx and httpx2 libraries, the instrumentation <a href="https://github.com/open-telemetry/opentelemetry-python-contrib/blob/v0.67b2/instrumentation/opentelemetry-instrumentation-httpx/src/opentelemetry/instrumentation/httpx/__init__.py#L1405-L1481" target="_blank" rel="noopener">ends it before the client reads the body</a>. If the answer then streams for eleven seconds, the span doesn't include them.</p>
+
+            <p>The status code is sent before the first word of the answer, so a stream that fails halfway is still recorded as a 200. <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">Anthropic's API docs</a> warn about errors that arrive after a 200, and <a href="https://developers.openai.com/api/reference/resources/responses/streaming-events" target="_blank" rel="noopener">OpenAI's Responses API</a> reports a failure as a <code>response.failed</code> event in the stream.</p>
+
+            <p>The fields that explain a bad call aren't HTTP fields:</p>
+
+            <ul>
+            <li>the model you asked for and the one named in the response (<code>gpt-4</code> and <code>gpt-4-0613</code> in <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/client-inference.md#span-gen_aiclientinference" target="_blank" rel="noopener">the conventions' own examples</a>)</li>
+            <li>input and output tokens, the word fragments that providers charge for, and how many input tokens came from the provider's cache</li>
+            <li>the finish reason, which says whether the model completed its answer, hit the output limit or stopped to ask for a tool</li>
+            <li>time to first token (TTFT) or first chunk, the wait before any output appears</li>
+            <li>each tool call, which is the model asking you to run a function in your code</li>
+            <li>the version of your prompt, and of the index you search for documents to put in it</li>
+            </ul>
+
+            <p>Keep the HTTP spans under the model span, one for each attempt. The model span <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-spans.md#spans" target="_blank" rel="noopener">should cover the whole operation, including retries</a>, and carry the error when a stream fails.</p>
+
+            <h2>Keep the attribute names in one place</h2>
+
+            <p>OpenTelemetry's generative AI (GenAI) conventions name most of these fields. In 2026 they <a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/" target="_blank" rel="noopener">moved to a repository of their own</a>, which tagged its first release, <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/CHANGELOG.md#v010" target="_blank" rel="noopener">v0.1.0</a>, on November 21. Every GenAI page in it has the status Development, which <a href="https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/maturity-levels.md#development" target="_blank" rel="noopener">by OpenTelemetry's definition</a> "SHOULD NOT be used in production". I would use the names anyway, because the alternative is inventing your own, but expect them to change. <code>gen_ai.system</code> <a href="https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/CHANGELOG.md#v1370" target="_blank" rel="noopener">became</a> <code>gen_ai.provider.name</code> in August 2025. The v0.1.0 changelog lists 20 breaking changes, including a replacement for the <code>gen_ai.client.token.usage</code> histogram. By December 24 <a href="https://github.com/open-telemetry/semantic-conventions-genai/tree/984cd33869dc48a0121705af82e74f4a49915ac6/changelog.d" target="_blank" rel="noopener">another 14</a> were waiting, though only one of them renames attributes.</p>
+
+            <p>The Python SDK installs a package of these constants, but it <a href="https://github.com/open-telemetry/opentelemetry-python/blob/v1.46.2/opentelemetry-semantic-conventions/src/opentelemetry/semconv/_incubating/attributes/gen_ai_attributes.py" target="_blank" rel="noopener">marks every <code>gen_ai</code> name as deprecated</a> because they moved, and its replacement <a href="https://github.com/open-telemetry/opentelemetry-python-genai/blob/321257348fc50ce38bbb352d8693a499a434f18d/pyproject.toml#L148" target="_blank" rel="noopener">isn't published yet</a>. Write down the names you use, once:</p>
+
+            <pre class="code-block"><code># All this service knows about the GenAI conventions, pinned to v0.1.0.
+SCHEMA_URL = "https://opentelemetry.io/schemas/semconv-genai-dev/0.1.0-dev"
+NAMES = {
+    "operation": "gen_ai.operation.name",
+    "agent": "gen_ai.agent.name",
+    "provider": "gen_ai.provider.name",
+    "model_asked": "gen_ai.request.model",
+    "model_answered": "gen_ai.response.model",
+    "streamed": "gen_ai.request.stream",
+    "prompt_name": "gen_ai.prompt.name",
+    "prompt_version": "gen_ai.prompt.version",
+    "first_chunk_s": "gen_ai.response.time_to_first_chunk",
+    "finish_reasons": "gen_ai.response.finish_reasons",
+    "input_tokens": "gen_ai.usage.input_tokens",  # includes cached tokens
+    "cached_tokens": "gen_ai.usage.cache_read.input_tokens",
+    "output_tokens": "gen_ai.usage.output_tokens",
+    "tool": "gen_ai.tool.name",
+    "tool_call_id": "gen_ai.tool.call.id",
+    # The conventions have no name for these two, so they use our own prefix.
+    "index_version": "acme.retrieval.index_version",
+    "result_bytes": "acme.tool.result_bytes",
+}
+
+
+def attrs(**fields):
+    """Map our field names to attribute names. A typo raises KeyError."""
+    return {NAMES[field]: value for field, value in fields.items()}</code></pre>
+
+            <p>The rest of the service uses only its own field names. When an attribute name changes, emit both from <code>attrs</code> until your dashboards, alerts and sampling policies catch up. The <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/984cd33869dc48a0121705af82e74f4a49915ac6/README.md#schema-url" target="_blank" rel="noopener">schema URL</a> goes on the tracer and records which release the names came from. (No file is served there yet.)</p>
+
+            <p>The last two names are custom, because the release has none for an index version or a tool's result size. OpenTelemetry's <a href="https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/general/naming.md#recommendations-for-application-developers" target="_blank" rel="noopener">naming guide</a> advises against using its own namespaces, <a href="https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/registry/attributes/app.md" target="_blank" rel="noopener">such as <code>app</code></a>, for your attributes, so replace <code>acme</code> with a prefix of your own.</p>
+
+            <p>OpenTelemetry's <a href="https://github.com/open-telemetry/opentelemetry-python-genai/blob/321257348fc50ce38bbb352d8693a499a434f18d/README.md#released-instrumentations" target="_blank" rel="noopener">Python instrumentations</a> for the OpenAI, Anthropic and other clients can create the model span for you, and <a href="https://github.com/open-telemetry/opentelemetry-python-genai/blob/321257348fc50ce38bbb352d8693a499a434f18d/util/opentelemetry-util-genai/CHANGELOG.md#version-14b0-2026-12-16" target="_blank" rel="noopener">the December 16 versions</a> mostly use the v0.1.0 names. They don't record your prompt or index version, and they <a href="https://github.com/open-telemetry/opentelemetry-python-genai/blob/321257348fc50ce38bbb352d8693a499a434f18d/util/opentelemetry-util-genai/src/opentelemetry/util/genai/stream.py#L197-L208" target="_blank" rel="noopener">count the empty event that opens a stream</a> as the first chunk, so record all three yourself. The old opt-in, <code>OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental</code>, is gone from the conventions and <a href="https://github.com/open-telemetry/opentelemetry-python-genai/blob/321257348fc50ce38bbb352d8693a499a434f18d/util/opentelemetry-util-genai/CHANGELOG.md#version-10b0-2026-07-09" target="_blank" rel="noopener">from these packages</a>.</p>
+
+            <h2>One trace explains the delay, the cost and the wrong answer</h2>
+
+            <p>Suppose a customer asks a support assistant whether they can still return some headphones. The assistant searches the policy documents, calls a model, runs the <code>get_orders</code> tool that the model asks for, and calls the model again with the result. The answer takes 13 seconds and quotes a 14-day return window, although the policy changed to 30 days on December 15.</p>
+
+            <p><a href="https://github.com/ni-yao/thelifeofni/blob/main/blog/code/trace_llm_request.py" target="_blank" rel="noopener">trace_llm_request.py</a> replays that request through the OpenTelemetry Python SDK. Its fake model counts four bytes as a token and takes 0.4 seconds, plus a second for every 13,000 uncached tokens it reads and every 60 it writes. The simulation leaves out queueing, retries and network time, so treat the seconds as illustrative. The script prints the attributes that matter here:</p>
+
+            <pre class="code-block"><code>invoke_agent support  13.2 s
+    gen_ai.usage.input_tokens = 100101
+    gen_ai.usage.output_tokens = 250
+  retrieval  0.2 s
+      acme.retrieval.index_version = "2026-12-01"
+  chat example-large  1.0 s
+      gen_ai.prompt.version = "v14"
+      gen_ai.response.model = "example-large-2026-11-05"
+      gen_ai.response.finish_reasons = ["tool_call"]
+      gen_ai.response.time_to_first_chunk = 0.42
+      gen_ai.usage.input_tokens = 2128
+      gen_ai.usage.cache_read.input_tokens = 1920
+      gen_ai.usage.output_tokens = 38
+  execute_tool get_orders  0.6 s
+      acme.tool.result_bytes = 383378
+  chat example-large  11.3 s
+      gen_ai.prompt.version = "v14"
+      gen_ai.response.model = "example-large-2026-11-05"
+      gen_ai.response.finish_reasons = ["stop"]
+      gen_ai.response.time_to_first_chunk = 7.79
+      gen_ai.usage.input_tokens = 97973
+      gen_ai.usage.cache_read.input_tokens = 1920
+      gen_ai.usage.output_tokens = 212
+
+get_orders capped at 5 orders: 6.0 s, 6494 input tokens</code></pre>
+
+            <p>The request was slow because of the second model call, which took 11.3 of the 13.2 seconds. Its first chunk, the conventions' <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/client-inference.md#span-gen_aiclientinference" target="_blank" rel="noopener">client-side counterpart of TTFT</a>, arrived after 7.79 seconds, so most of the wait came before any of the answer. With a real provider that stretch includes <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-metrics.md#metric-gen_aiservertime_to_first_token" target="_blank" rel="noopener">time in the queue and time spent reading the prompt</a>, so check the prompt's size next.</p>
+
+            <p>The prompt is also what made the request expensive. The second call read 97,973 input tokens against 2,128 for the first, and the cache supplied 1,920 both times. The tool that ran in between returned 383,378 bytes, the customer's entire order history. With <code>get_orders</code> capped at five orders, the same request takes 6.0 seconds and 6,494 input tokens.</p>
+
+            <p>The answer was wrong because the index was built on December 1, two weeks before the policy changed, so the new text wasn't there to be found. The finish reason is <code>stop</code>, so the answer wasn't cut off, and the prompt and model versions are the ones you meant to run.</p>
+
+            <p>The agent span's 100,101 input tokens are the two model calls added together, so a sum over the whole trace counts every token twice unless you <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-token-metrics.md#how-to-aggregate-token-usage" target="_blank" rel="noopener">filter by operation name</a>.</p>
+
+            <p>The same fields cover other cases:</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">What the trace shows</th><th scope="col">What it points to</th><th scope="col">Where to look next</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Late first chunk, normal input tokens</td><td data-label="What it points to">Queueing, failed attempts and backoff, a cache miss, or reasoning that the provider doesn't stream</td><td data-label="Where to look next">The HTTP spans under the model span, then <code>gen_ai.usage.cache_read.input_tokens</code> and <code>gen_ai.usage.reasoning.output_tokens</code></td></tr>
+            <tr><td>Early first chunk, long span</td><td data-label="What it points to">Streamed reasoning, a long answer or slow generation</td><td data-label="Where to look next"><code>gen_ai.usage.reasoning.output_tokens</code>, then output tokens per second after the first chunk</td></tr>
+            <tr><td>Finish reason <code>length</code></td><td data-label="What it points to">An answer cut off at the output limit</td><td data-label="Where to look next"><code>gen_ai.request.max_tokens</code></td></tr>
+            <tr><td>Current index, wrong facts</td><td data-label="What it points to">The right passage wasn't retrieved, or the model ignored it</td><td data-label="Where to look next"><code>gen_ai.retrieval.documents</code>, an opt-in list of document IDs and scores</td></tr>
+            <tr><td>Same question, different answer from last week</td><td data-label="What it points to">A new model version, prompt or index, or the model's normal variation</td><td data-label="Where to look next">The three version fields, if both traces were kept, then several repeats of the question</td></tr>
+            </tbody>
+            </table>
+
+            <h2>Leave the prompt text out by default</h2>
+
+            <p>Prompts, answers, tool arguments and tool results can be large and hold personal data. The conventions make the attributes for them opt-in and say that instrumentations <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-spans.md#capturing-instructions-inputs-and-outputs" target="_blank" rel="noopener">"SHOULD NOT capture them by default"</a>. In production, where volume or sensitive data is a concern, they recommend storing the content elsewhere, under its own access rules, and putting its URI on the span in <code>gen_ai.input.messages_ref</code> and <code>gen_ai.output.messages_ref</code>. Don't use signed URLs, because everyone who can read the trace could then open the content.</p>
+
+            <p>Check what you already capture. The HTTP conventions have an <a href="https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/http/http-spans.md#http-client-span" target="_blank" rel="noopener">opt-in <code>http.request.body.content</code></a>, which on a model call is the whole prompt. The December 16 Python packages <a href="https://pypi.org/project/opentelemetry-util-genai/1.4b0/" target="_blank" rel="noopener">record content</a> when <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT</code> is <code>SPAN_ONLY</code>, <code>EVENT_ONLY</code> or <code>SPAN_AND_EVENT</code>. The conventions now call that variable <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT</code>.</p>
+
+            <h2>Count everything in metrics, sample the traces</h2>
+
+            <p>Totals have to come from metrics, which <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-token-metrics.md#how-to-aggregate-token-usage" target="_blank" rel="noopener">aren't affected by trace sampling</a>. Use the counter <code>gen_ai.client.inference.usage.input_tokens</code> for totals and the histogram <code>gen_ai.client.inference.operation.input_tokens</code> for percentiles such as the p99 prompt size. Keep conversation and user IDs off both. The conventions put <code>gen_ai.conversation.id</code> on no metric, and the <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/#cardinality-limits" target="_blank" rel="noopener">OpenTelemetry specification</a> tells SDKs to keep 2,000 attribute combinations per metric by default and merge the rest into one overflow series.</p>
+
+            <p>For traces, I would export every one from the SDK, then keep all the failures, slow requests and expensive ones, plus a small random share to compare them with. That decision needs the finished request, so it belongs in the OpenTelemetry Collector's <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/tailsamplingprocessor/README.md" target="_blank" rel="noopener">tail sampling processor</a>:</p>
+
+            <pre class="code-block"><code>processors:
+  tail_sampling:
+    decision_wait: 120s                    # longer than your slowest request
+    decision_wait_after_root_received: 5s  # lets finished traces leave early
+    policies: [
+      # any span with an error, so requests saved by a retry count too
+      {name: errors, type: status_code, status_code: {status_codes: [ERROR]}},
+      {name: slow, type: latency, latency: {threshold_ms: 10000}},
+      {name: expensive, type: numeric_attribute,
+       numeric_attribute: {key: gen_ai.usage.input_tokens, min_value: 50000}},
+      {name: baseline, type: probabilistic,
+       probabilistic: {sampling_percentage: 5}},
+    ]</code></pre>
+
+            <p>The wait defaults to 30 seconds and <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/tailsamplingprocessor/processor.go#L1200-L1224" target="_blank" rel="noopener">starts when a trace's first spans arrive</a>. The agent span, which holds the totals, arrives last, so with the default a request that runs for 90 seconds is judged without it. Undecided traces wait in memory, and above <code>num_traces</code> (50,000 by default) <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/tailsamplingprocessor/README.md#dropped-traces" target="_blank" rel="noopener">the oldest are dropped unjudged</a>, so raise it along with the wait. The numeric policy <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/tailsamplingprocessor/internal/sampling/numeric_tag_filter.go" target="_blank" rel="noopener">reads integers only</a>, so if you add a cost attribute, store whole micro-dollars. A float counts as zero. Every span of a trace also has to reach the same Collector instance, so running several takes a load-balancing layer in front.</p>
+
+            <h2>A trace can't grade the answer</h2>
+
+            <p>This trace could explain a wrong answer because someone had already noticed it. A wrong answer that comes back quickly and costs little matches none of the first three policies and looks normal in every metric above. Finding it takes evals, which score answers against what they should have said. Separate posts cover <a href="eval-sample-size.html">how many cases you need</a> and <a href="llm-slos.html">service level objectives for LLM features</a>. When a live answer gets a score, record it as the <code>gen_ai.evaluation.result</code> event that <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/docs/gen-ai/gen-ai-events.md" target="_blank" rel="noopener">the conventions define</a>. It belongs under the span it judges, so a bad score leads back to its trace, provided the sampler kept it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More on running AI systems in production</h2>
+            <ul>
+                <li><a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a></li>
+                <li><a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a></li>
+                <li><a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a></li>
+                <li><a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a></li>
+                <li><a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

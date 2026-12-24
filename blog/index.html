@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog | Ni Yao</title>
-    <meta name="description" content="Posts by Ni Yao on technical leadership, cloud architecture and AWS services.">
-    <link rel="canonical" href="https://thelifeofni.com/blog/index.html">
+    <meta name="description" content="Posts by Ni Yao on running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
     <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://thelifeofni.com/blog/index.html">
+    <meta property="og:url" content="https://thelifeofni.com/blog/">
     <meta property="og:site_name" content="Ni Yao">
     <meta property="og:title" content="Blog | Ni Yao">
-    <meta property="og:description" content="Posts on technical leadership, cloud architecture and AWS services.">
+    <meta property="og:description" content="Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
     <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -33,7 +33,55 @@
 
     <main class="container">
         <h1>Blog</h1>
-        <p class="lead">Technical leadership, cloud architecture and AWS services.</p>
+        <p class="lead">Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.</p>
+
+        <section class="section" aria-labelledby="ai-systems">
+            <h2 id="ai-systems">Running AI systems in production</h2>
+            <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">HTTP success hides many LLM failures. Page on what code can check on every response, and size the quality ticket by how many responses you can judge.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">In a simulated LLM outage, three attempts per call kept the service down, and a 10% retry budget brought it back in minutes. Includes a table of which errors to retry.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">A model that tries again after a timeout sends a new tool-call ID, so a check on that ID refunds twice. Save the operation first, then commit it by its own ID.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">How to size an LLM eval set from the drop you need to catch, and why averaging repeat runs finds regressions that a majority vote can hide. With a script.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">An LLM call can return 200 and still be slow or wrong. These are the trace fields that explain why, and a way to record them while OpenTelemetry's names keep changing.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a>
+                        <p class="dates">December 24, 2026</p>
+                    </div>
+                    <p class="row-body">What six postmortems from OpenAI, Google, Microsoft and Anthropic teach an API customer: which fallback fits each failure, and what tells you to use it.</p>
+                </li>
+            </ul>
+        </section>
 
         <section class="section" aria-labelledby="technical-leadership">
             <h2 id="technical-leadership">Technical leadership</h2>

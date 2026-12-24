@@ -1,21 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://thelifeofni.com/</loc></url>
-  <url><loc>https://thelifeofni.com/blog/bedrock.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/cloudwatch-xray.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/daily-life.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/dynamodb.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/ec2.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/ecs-vs-eks.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/elasticache.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/eventbridge.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/glue.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/index.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/msk.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/rds-vs-aurora.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/s3.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/serverless-functions.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/technical-capabilities.html</loc></url>
-  <url><loc>https://thelifeofni.com/blog/technical-leadership.html</loc></url>
+  <url><loc>https://thelifeofni.com/blog/</loc></url>
+  <url><loc>https://thelifeofni.com/blog/agent-tool-idempotency</loc></url>
+  <url><loc>https://thelifeofni.com/blog/ai-outage-postmortems</loc></url>
+  <url><loc>https://thelifeofni.com/blog/bedrock</loc></url>
+  <url><loc>https://thelifeofni.com/blog/cloudwatch-xray</loc></url>
+  <url><loc>https://thelifeofni.com/blog/daily-life</loc></url>
+  <url><loc>https://thelifeofni.com/blog/dynamodb</loc></url>
+  <url><loc>https://thelifeofni.com/blog/ec2</loc></url>
+  <url><loc>https://thelifeofni.com/blog/ecs-vs-eks</loc></url>
+  <url><loc>https://thelifeofni.com/blog/elasticache</loc></url>
+  <url><loc>https://thelifeofni.com/blog/eval-sample-size</loc></url>
+  <url><loc>https://thelifeofni.com/blog/eventbridge</loc></url>
+  <url><loc>https://thelifeofni.com/blog/glue</loc></url>
+  <url><loc>https://thelifeofni.com/blog/llm-retry-budgets</loc></url>
+  <url><loc>https://thelifeofni.com/blog/llm-slos</loc></url>
+  <url><loc>https://thelifeofni.com/blog/msk</loc></url>
+  <url><loc>https://thelifeofni.com/blog/opentelemetry-llm-tracing</loc></url>
+  <url><loc>https://thelifeofni.com/blog/rds-vs-aurora</loc></url>
+  <url><loc>https://thelifeofni.com/blog/s3</loc></url>
+  <url><loc>https://thelifeofni.com/blog/serverless-functions</loc></url>
+  <url><loc>https://thelifeofni.com/blog/technical-capabilities</loc></url>
+  <url><loc>https://thelifeofni.com/blog/technical-leadership</loc></url>
   <url><loc>https://thelifeofni.com/privacy.html</loc></url>
 </urlset>

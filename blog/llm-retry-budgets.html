@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Give LLM retries a budget, or a short outage can turn into a long one | Ni Yao</title>
+    <meta name="description" content="Why SDK, application and queue retries multiply on an LLM API, what a retry budget changes in a simulated outage, and which errors to retry at all.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/llm-retry-budgets">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/llm-retry-budgets">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Give LLM retries a budget, or a short outage can turn into a long one">
+    <meta property="og:description" content="Why SDK, application and queue retries multiply on an LLM API, what a retry budget changes in a simulated outage, and which errors to retry at all.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Give LLM retries a budget, or a short outage can turn into a long one</h1>
+            <div class="post-meta">
+                <span class="date">December 24, 2026</span>
+                <span class="author">By Ni Yao</span>
+            </div>
+
+            <p>A service that calls a large language model (LLM) API can easily end up retrying the same call in three places: the provider's SDK, its own retry loop and the job queue. Each looks harmless alone. Together they can turn one user request into 27 calls, just when the provider has the least capacity to serve them. Retry in one layer, cap retries at about a tenth of your traffic, and do not retry timeouts or errors that a retry cannot fix.</p>
+
+            <h2>Three layers of three attempts make 27 calls</h2>
+
+            <p>By default, the Python SDKs from <a href="https://pypi.org/project/openai/" target="_blank" rel="noopener">OpenAI</a> (3.76.1) and <a href="https://pypi.org/project/anthropic/" target="_blank" rel="noopener">Anthropic</a> (2.25.0), both current on December 24, 2026, make up to three attempts, allow ten minutes for a response that is not streamed, and retry connection errors, timeouts and HTTP 408, 409, 429 and 5xx. Put that call inside an application loop that tries three times, run the loop from a job queue that also tries three times, and one request can become 3 × 3 × 3 = 27 calls. If every attempt hits the ten-minute timeout, the job takes more than four and a half hours to fail.</p>
+
+            <p>Three properties of LLM calls make this worse than on a cheap API. First, calls last seconds to minutes, so a backlog clears slowly. On a provider that runs 100 calls at once, 300 waiting calls clear in 0.15 seconds if each lasts 50 milliseconds, and in 30 seconds if each lasts ten seconds. Second, rate limits <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">count tokens</a> (word fragments, the unit in which text is billed) as well as requests, and a retry sends the whole prompt again. With an uncached 20,000-token prompt, 27 attempts send 540,000 tokens. Third, a failed call can still use up the limit. Azure OpenAI's docs say that "<a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener">unsuccessful requests still count toward your per-minute rate limit</a>", and OpenAI's that each one "<a href="https://developers.openai.com/api/docs/guides/rate-limits" target="_blank" rel="noopener">can count</a>".</p>
+
+            <p>So pick one layer. When a user is waiting, retry in the code that makes the call, which knows how much time is left. For background work, save the finished steps and retry in the queue, which can wait for minutes without holding a worker. Then switch the others off, which in both SDKs means <code>max_retries=0</code>. OpenAI's guide <a href="https://developers.openai.com/api/docs/guides/rate-limits" target="_blank" rel="noopener">says the same</a> for workers that manage their own retries.</p>
+
+            <h2>A five-minute outage that does not end</h2>
+
+            <p>One layer is not always enough, as the simulation in <a href="https://github.com/ni-yao/thelifeofni/blob/main/blog/code/retry_budget_sim.py" target="_blank" rel="noopener">retry_budget_sim.py</a> shows. Its provider stands for whatever your retries compete for, your own model server or your reserved capacity. It runs 100 calls at once, each lasting 5 to 15 seconds, queues up to 300 more and rejects the rest. Users send 8 requests a second, which is 80% of capacity. From minute 5 to minute 10 the provider has only half its slots. Clients hang up after 30 seconds, but the provider still runs the call when its turn comes. Two calls in a hundred fail at random, so that retries have something to fix.</p>
+
+            <p>The script compares four policies: no retries, three attempts in one layer, the 27-attempt stack, and three attempts with a retry budget. The budget is a token bucket (a different kind of token) that all clients share:</p>
+
+            <pre class="code-block"><code>class RetryBudget:
+    """Each user request earns one token. Each retry costs ten.
+
+    Add a lock before you share one budget between threads.
+    """
+
+    def __init__(self, requests_per_retry=10, burst=10):
+        self.cost = requests_per_retry
+        self.tokens = self.limit = burst * self.cost
+
+    def on_request(self):
+        self.tokens = min(self.limit, self.tokens + 1)
+
+    def allow_retry(self):
+        if self.tokens &lt; self.cost:
+            return False           # over budget: fail or requeue
+        self.tokens -= self.cost
+        return True</code></pre>
+
+            <p>Unlike a circuit breaker, it never blocks a first attempt. The idea is old: AWS <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter" target="_blank" rel="noopener">added it to its SDK in 2016</a>, and Google's SRE book describes <a href="https://sre.google/sre-book/handling-overload/" target="_blank" rel="noopener">a 10% limit for each client</a>. This is the script's summary. Condition A is the case just described, and B to F each change one thing:</p>
+
+            <pre class="code-block"><code>                                   1 attempt  3 attempts   3 x 3 x 3  3 + budget
+Answered before the outage             98.2%      100.0%      100.0%      100.0%
+
+Load in the busiest 5 minutes, as a multiple of normal
+A. Long queue                           1.0x        3.1x       27.9x        1.1x
+B. A, hang-ups stop the call            1.0x        2.8x       25.0x        1.1x
+C. A, clients wait 60 s                 1.0x        2.4x       20.1x        1.1x
+D. A, timeouts not retried              1.0x        1.8x       10.8x        1.1x
+E. Short queue, free rejections         1.0x        2.2x       14.2x        1.1x
+F. E, a rejection costs 5%              1.0x        2.3x       27.9x        1.1x
+
+Users answered, from the start of the outage to 10 minutes after
+A. Long queue                            66%          4%          4%         65%
+B. A, hang-ups stop the call             75%         24%         24%         75%
+C. A, clients wait 60 s                  77%         79%         85%         79%
+D. A, timeouts not retried               66%         67%         44%         67%
+E. Short queue, free rejections          86%         88%         93%         87%
+F. E, a rejection costs 5%               86%         84%          4%         87%
+
+Minutes from capacity's return until 95% are answered again
+A. Long queue                              1       never       never           2
+B. A, hang-ups stop the call               0       never       never           0
+C. A, clients wait 60 s                    0           0           1           0
+D. A, timeouts not retried                 1           1           5           1
+E. Short queue, free rejections            0           0           0           0
+F. E, a rejection costs 5%                 0           0       never           0</code></pre>
+
+            <p>At its peak in condition A, the 27-attempt stack sends 27.9 times the normal load (more than 27 because arrivals are random), and the budget keeps it to 1.1 times. With plain retries, whether 3 attempts or 27, the provider has not recovered when the run ends at minute 60. Capacity is back at minute 10, yet in each of the next 20 minutes it answers 0% of the requests that arrive. It is busy all that time, but each call it starts has already waited about 30 seconds, so the client hangs up before the answer is ready and tries again. Researchers call this a metastable failure, and in <a href="https://www.usenix.org/publications/loginonline/metastable-failures-wild" target="_blank" rel="noopener">one study</a> retries were what kept more than half of the incidents going.</p>
+
+            <figure>
+                <p class="figure-title">Requests answered, by the minute in which they arrived</p>
+                <svg class="chart" viewBox="0 0 440 314" role="img" aria-label="Line chart. Every policy falls to 0% during the outage in minutes 5 to 10. One attempt is back at 98% in minute 11, and three attempts with a budget are at 94% in minute 11 and 100% from minute 12. Three attempts without a budget stay at 0% through minute 29.">
+                    <line x1="0" y1="10" x2="18" y2="10" stroke="#525866" stroke-width="3"/><text x="24" y="10" dy=".35em">1 attempt</text>
+                    <line x1="100" y1="10" x2="118" y2="10" stroke="#c2410c" stroke-width="3"/><text x="124" y="10" dy=".35em">3 attempts</text>
+                    <line x1="208" y1="10" x2="226" y2="10" stroke="#1b49d4" stroke-width="3"/><text x="232" y="10" dy=".35em">3 attempts, 10% retry budget</text>
+                    <rect x="110.7" y="62" width="62.7" height="200" fill="#e9ebf0"/>
+                    <text class="axis" x="142" y="52" text-anchor="middle">Half the capacity is gone</text>
+                    <line class="grid" x1="48" y1="262" x2="424" y2="262"/>
+                    <text class="axis" x="40" y="262" dy=".35em" text-anchor="end">0%</text>
+                    <line class="grid" x1="48" y1="212" x2="424" y2="212"/>
+                    <text class="axis" x="40" y="212" dy=".35em" text-anchor="end">25%</text>
+                    <line class="grid" x1="48" y1="162" x2="424" y2="162"/>
+                    <text class="axis" x="40" y="162" dy=".35em" text-anchor="end">50%</text>
+                    <line class="grid" x1="48" y1="112" x2="424" y2="112"/>
+                    <text class="axis" x="40" y="112" dy=".35em" text-anchor="end">75%</text>
+                    <line class="grid" x1="48" y1="62" x2="424" y2="62"/>
+                    <text class="axis" x="40" y="62" dy=".35em" text-anchor="end">100%</text>
+                    <polyline points="54.3,64 66.8,68 79.3,66 91.9,66 104.4,66 116.9,136 129.5,262 142,262 154.5,262 167.1,262 179.6,164 192.1,66 204.7,68 217.2,68 229.7,64 242.3,68 254.8,66 267.3,66 279.9,66 292.4,64 304.9,68 317.5,64 330,64 342.5,64 355.1,66 367.6,64 380.1,66 392.7,66 405.2,66 417.7,66" fill="none" stroke="#525866" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <polyline points="54.3,62 66.8,62 79.3,62 91.9,62 104.4,62 116.9,144 129.5,262 142,262 154.5,262 167.1,262 179.6,262 192.1,262 204.7,262 217.2,262 229.7,262 242.3,262 254.8,262 267.3,262 279.9,262 292.4,262 304.9,262 317.5,262 330,262 342.5,262 355.1,262 367.6,262 380.1,262 392.7,262 405.2,262 417.7,262" fill="none" stroke="#c2410c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <polyline points="54.3,62 66.8,62 79.3,62 91.9,62 104.4,62 116.9,144 129.5,262 142,262 154.5,262 167.1,260 179.6,200 192.1,74 204.7,62 217.2,62 229.7,62 242.3,62 254.8,62 267.3,62 279.9,62 292.4,62 304.9,62 317.5,62 330,62 342.5,62 355.1,62 367.6,62 380.1,62 392.7,62 405.2,62 417.7,62" fill="none" stroke="#1b49d4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                    <text x="424" y="250" text-anchor="end">Still 0% in minute 29</text>
+                    <text class="axis" x="48" y="282" text-anchor="middle">0</text>
+                    <text class="axis" x="110.7" y="282" text-anchor="middle">5</text>
+                    <text class="axis" x="173.3" y="282" text-anchor="middle">10</text>
+                    <text class="axis" x="236" y="282" text-anchor="middle">15</text>
+                    <text class="axis" x="298.7" y="282" text-anchor="middle">20</text>
+                    <text class="axis" x="361.3" y="282" text-anchor="middle">25</text>
+                    <text class="axis" x="424" y="282" text-anchor="middle">30</text>
+                    <text class="axis" x="236" y="306" text-anchor="middle">Minute in which the request arrived</text>
+                    <rect class="hover" x="48" y="62" width="12.5" height="200"><title>Minute 0: 99% answered with 1 attempt, 100% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="60.5" y="62" width="12.5" height="200"><title>Minute 1: 97% answered with 1 attempt, 100% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="73.1" y="62" width="12.5" height="200"><title>Minute 2: 98% answered with 1 attempt, 100% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="85.6" y="62" width="12.5" height="200"><title>Minute 3: 98% answered with 1 attempt, 100% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="98.1" y="62" width="12.5" height="200"><title>Minute 4: 98% answered with 1 attempt, 100% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="110.7" y="62" width="12.5" height="200"><title>Minute 5: 63% answered with 1 attempt, 59% with 3 attempts, 59% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="123.2" y="62" width="12.5" height="200"><title>Minute 6: 0% answered with 1 attempt, 0% with 3 attempts, 0% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="135.7" y="62" width="12.5" height="200"><title>Minute 7: 0% answered with 1 attempt, 0% with 3 attempts, 0% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="148.3" y="62" width="12.5" height="200"><title>Minute 8: 0% answered with 1 attempt, 0% with 3 attempts, 0% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="160.8" y="62" width="12.5" height="200"><title>Minute 9: 0% answered with 1 attempt, 0% with 3 attempts, 1% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="173.3" y="62" width="12.5" height="200"><title>Minute 10: 49% answered with 1 attempt, 0% with 3 attempts, 31% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="185.9" y="62" width="12.5" height="200"><title>Minute 11: 98% answered with 1 attempt, 0% with 3 attempts, 94% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="198.4" y="62" width="12.5" height="200"><title>Minute 12: 97% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="210.9" y="62" width="12.5" height="200"><title>Minute 13: 97% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="223.5" y="62" width="12.5" height="200"><title>Minute 14: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="236" y="62" width="12.5" height="200"><title>Minute 15: 97% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="248.5" y="62" width="12.5" height="200"><title>Minute 16: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="261.1" y="62" width="12.5" height="200"><title>Minute 17: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="273.6" y="62" width="12.5" height="200"><title>Minute 18: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="286.1" y="62" width="12.5" height="200"><title>Minute 19: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="298.7" y="62" width="12.5" height="200"><title>Minute 20: 97% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="311.2" y="62" width="12.5" height="200"><title>Minute 21: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="323.7" y="62" width="12.5" height="200"><title>Minute 22: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="336.3" y="62" width="12.5" height="200"><title>Minute 23: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="348.8" y="62" width="12.5" height="200"><title>Minute 24: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="361.3" y="62" width="12.5" height="200"><title>Minute 25: 99% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="373.9" y="62" width="12.5" height="200"><title>Minute 26: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="386.4" y="62" width="12.5" height="200"><title>Minute 27: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="398.9" y="62" width="12.5" height="200"><title>Minute 28: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                    <rect class="hover" x="411.5" y="62" width="12.5" height="200"><title>Minute 29: 98% answered with 1 attempt, 0% with 3 attempts, 100% with 3 attempts and a budget</title></rect>
+                </svg>
+                <figcaption>
+                    <p>Condition A. The two lines for 3 attempts overlap until capacity is back in minute 10. The 27-attempt stack is left out because its line is the same as the one for 3 attempts.</p>
+                    <details>
+                        <summary>Show the numbers</summary>
+                        <table class="comparison-table num-table">
+                            <thead>
+                                <tr><th scope="col">Minute</th><th scope="col">1 attempt</th><th scope="col">3 attempts</th><th scope="col">3 attempts, budget</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>4</td><td>98%</td><td>100%</td><td>100%</td></tr>
+                                <tr><td>5</td><td>63%</td><td>59%</td><td>59%</td></tr>
+                                <tr><td>6</td><td>0%</td><td>0%</td><td>0%</td></tr>
+                                <tr><td>7</td><td>0%</td><td>0%</td><td>0%</td></tr>
+                                <tr><td>8</td><td>0%</td><td>0%</td><td>0%</td></tr>
+                                <tr><td>9</td><td>0%</td><td>0%</td><td>1%</td></tr>
+                                <tr><td>10</td><td>49%</td><td>0%</td><td>31%</td></tr>
+                                <tr><td>11</td><td>98%</td><td>0%</td><td>94%</td></tr>
+                                <tr><td>12</td><td>97%</td><td>0%</td><td>100%</td></tr>
+                                <tr><td>13</td><td>97%</td><td>0%</td><td>100%</td></tr>
+                                <tr><td>14 to 29</td><td>97% to 99%</td><td>0%</td><td>100%</td></tr>
+                            </tbody>
+                        </table>
+                    </details>
+                </figcaption>
+            </figure>
+
+            <p>If retried calls are of average length, the backlog shrinks once capacity is back, as long as normal load multiplied by attempts per user request stays below 100% of capacity. Here three attempts can make 80% × 3 = 240%, and a 10% budget makes 80% × 1.1 = 88%. The margin matters: with normal load at 90% of capacity the budget needs 18 minutes to recover, and at 95% it has not recovered by minute 60. Calls that time out also tend to be the long ones, so measure load in tokens or seconds as well as calls. The budget also keeps the benefit of retrying: before the outage it answers 100.0% of requests, against 98.2% without retries. Longer backoff alone does not help here, because it delays the retries without removing any.</p>
+
+            <h2>The harm depends on the queue and the timeout</h2>
+
+            <p>Retries hurt when they make the provider spend capacity on answers that nobody is waiting for, or on saying no. Stopping the work when a client hangs up (B) is not enough, because the time before the hang-up is already spent. Waiting longer than the queue and the call take together (C) lets every policy recover, so the danger starts when you shorten the SDKs' ten-minute timeout and keep the retries. Not retrying timeouts (D) also lets every policy recover, even with no budget. I would start there, although neither SDK has a setting for it, so it takes <code>max_retries=0</code> and a loop of your own.</p>
+
+            <p>E is the exception to this post's advice: if the provider keeps its queue short (50 calls here) and rejects the excess at no cost, retries do no harm, and the 27-attempt stack gets the most users an answer, 93%, although some answers arrive minutes late. In F each rejection costs 5% of a call. Three attempts still recover there and 27 do not, which is the argument for a single layer. When a rejection costs 2%, both recover. At 50%, neither does. A rate limit that counts each rejected request as a whole one costs even more.</p>
+
+            <p>You cannot see a hosted provider's queue, so you cannot know which condition you are in. Of the three policies that retry, only the budget recovers in all six. If you run the model server yourself, limit its queue: vLLM, an open-source server, <a href="https://docs.vllm.ai/en/stable/api/vllm/config/scheduler/" target="_blank" rel="noopener">has no limit on queued requests by default</a>. The simulation leaves out <code>retry-after</code> headers, prompt sizes and users who give up for good. Other random seeds move these numbers, but not which policies recover.</p>
+
+            <h2>Which errors a retry can fix</h2>
+
+            <p>A 429 can mean a busy minute or an empty account, and by default neither SDK reads the error code in the body to find out which. Both retry it unless the server sends <code>x-should-retry: false</code>, which your own retry code should obey too. They differ on a long <code>retry-after</code>, the header that says how long to wait: OpenAI's SDK raises the error if it asks for <a href="https://pypi.org/project/openai/" target="_blank" rel="noopener">more than 120 seconds</a>, and Anthropic's waits <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">as long as it says</a>, even an hour. Anthropic's docs warn that when a monthly spend cap is reached, <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">the SDK's automatic retries</a> fail too, until access resumes.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">What you get</th><th scope="col">Retry?</th><th scope="col">What to do</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>429 for a rate limit</td><td data-label="Retry?">Yes, after a wait and within the budget</td><td data-label="What to do">Wait as long as <code>retry-after</code> says, plus jitter. If there is no header, back off. If the user cannot wait that long, queue the work or fail now. OpenAI's SDK has <a href="https://pypi.org/project/openai/" target="_blank" rel="noopener"><code>rate_limit_retry_budget</code></a> for this, which is a deadline in seconds and not a cap on the number of retries. Azure documents <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener"><code>retry-after-ms</code></a>, in milliseconds. On Vertex AI a 429 can also mean that <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/error-code-429" target="_blank" rel="noopener">no capacity is available</a>.</td></tr>
+            <tr><td>429 or 402 for credit, spend or quota</td><td data-label="Retry?">No</td><td data-label="What to do">Alert whoever owns the account. Read the error code: OpenAI documents <a href="https://developers.openai.com/api/docs/guides/error-codes" target="_blank" rel="noopener"><code>credit_balance_exhausted</code> and several spend limits</a>. Anthropic sends <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">402 for billing problems</a> and a 429 with <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener"><code>enforced_spend_limit_reached</code></a> for the monthly cap.</td></tr>
+            <tr><td>500, 502, 503 or 529</td><td data-label="Retry?">Yes, within the budget</td><td data-label="What to do">Back off with jitter. Overload is a <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">529 at Anthropic</a>, a <a href="https://developers.openai.com/api/docs/guides/error-codes" target="_blank" rel="noopener">503 at OpenAI</a> and <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html" target="_blank" rel="noopener">either at Amazon Bedrock</a>.</td></tr>
+            <tr><td>A timeout: your own, <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">Anthropic's 504</a> or Bedrock's 408</td><td data-label="Retry?">Not by default</td><td data-label="What to do">The provider <a href="https://developers.openai.com/api/docs/guides/error-codes" target="_blank" rel="noopener">may still be working on it</a>. Stream the response, and set one timeout for the first token and another for the gaps after it.</td></tr>
+            <tr><td>400, prompt too long</td><td data-label="Retry?">No</td><td data-label="What to do">Shorten or split the prompt, or use a model that accepts a longer one. On Azure the rejected request <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener">might still count</a> toward the rate limit.</td></tr>
+            <tr><td>Content filter or refusal</td><td data-label="Retry?">Not the same prompt</td><td data-label="What to do">Tell the user, or let them rephrase. Read the body, because this is often a 200. Azure returns <a href="https://learn.microsoft.com/azure/ai-foundry/openai/concepts/content-filter" target="_blank" rel="noopener">400 for a filtered prompt and 200 with <code>content_filter</code></a> for a filtered answer. Anthropic returns <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons" target="_blank" rel="noopener">200 with <code>stop_reason: "refusal"</code></a>, and its docs suggest trying another model.</td></tr>
+            <tr><td>Output cut off at the token limit</td><td data-label="Retry?">Not the same request</td><td data-label="What to do">Also a 200. Look for <a href="https://developers.openai.com/api/docs/guides/reasoning" target="_blank" rel="noopener"><code>incomplete_details.reason: "max_output_tokens"</code></a> from OpenAI and <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons" target="_blank" rel="noopener"><code>stop_reason: "max_tokens"</code></a> from Anthropic. Raise the limit or continue the response.</td></tr>
+            </tbody>
+            </table>
+
+            <h2>A retry or a fallback can change the answer</h2>
+
+            <p>A streamed response has already returned 200 by the time it breaks, and neither SDK retries it. OpenAI's README says why: a replay "<a href="https://pypi.org/project/openai/" target="_blank" rel="noopener">could duplicate output already delivered to your application</a>". The replay is usually a different answer, too, so a user halfway through one text gets another. Retry silently until the first words are on screen. After that, keep the partial text, mark it as incomplete and let the user ask again, or continue it: OpenAI can <a href="https://developers.openai.com/api/docs/guides/background" target="_blank" rel="noopener">resume a background response</a> from the last event you received, and Anthropic documents <a href="https://platform.claude.com/docs/en/build-with-claude/streaming" target="_blank" rel="noopener">a follow-up prompt</a> that hands the partial text back. If the response also triggers actions through tools, make those <a href="agent-tool-idempotency.html">tool calls idempotent</a> first.</p>
+
+            <p>Falling back to another model is a model release that skipped review, unless that model has passed your evals, the graded test prompts you use to judge a change (<a href="eval-sample-size.html">how many you need</a> is a separate question). Its rate limit must also hold all of your traffic on the day you need it, and <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">related models can share one limit</a>.</p>
+
+            <h2>A budget per process is not a budget for the fleet</h2>
+
+            <p>If each process keeps its own bucket, the 10% still adds up correctly, but the saved-up retries multiply. In standard mode, current AWS SDKs, which you would use for Bedrock, keep <a href="https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html" target="_blank" rel="noopener">a bucket of 500 tokens, charge 14 to retry a transient error or 5 after throttling, and do not share it across processes or hosts</a>. That is 35 to 100 retries per client, so 200 processes can send 7,000 to 20,000 before the last bucket is empty. Put the bucket where all calls pass, such as a gateway, or keep each one small.</p>
+
+            <p>A quiet client has the opposite problem: at ten requests an hour, a 10% budget earns one retry an hour. Give it a small minimum. Envoy's optional retry budget, for example, <a href="https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/circuit_breaker.proto" target="_blank" rel="noopener">defaults to 20% of active requests, but never fewer than three retries at a time</a>. That minimum also multiplies across processes.</p>
+
+            <p>On a shared API your budget cannot keep the provider up, because other customers retry too. It protects your own limit, which at OpenAI <a href="https://developers.openai.com/api/docs/guides/rate-limits" target="_blank" rel="noopener">applies to the organization and the project</a>, so one feature's retries can use up the limit that another needs. Count the retries that the budget refuses, and alert when the count stays above zero.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More on running AI systems in production</h2>
+            <ul>
+                <li><a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a></li>
+                <li><a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a></li>
+                <li><a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a></li>
+                <li><a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a></li>
+                <li><a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
