@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twelve Nvidia NIM models lose support on January 17, 2027 | Ni Yao</title>
+    <meta name="description" content="Which Nvidia NIM models are being retired, what Nvidia names as replacements, and what to check before support ends.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/nim-llm-deprecations-january-17">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/nim-llm-deprecations-january-17">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Twelve Nvidia NIM models lose support on January 17, 2027">
+    <meta property="og:description" content="Which Nvidia NIM models are being retired, what Nvidia names as replacements, and what to check before support ends.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Twelve Nvidia NIM models lose support on January 17, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you self-host models with Nvidia NIM, its prepackaged containers that serve a model behind an API, check your list against <a href="https://docs.nvidia.com/nim/large-language-models/resources/eol-notices" target="_blank" rel="noopener">Nvidia's end-of-life page for language and vision-language models</a>. It lists 12 models that become deprecated on December 27, 2026 and reach end of support on January 17, 2027, which leaves 21 days between the two.</p>
+            <p>Deprecated still means covered: Nvidia says enterprise support continues until the end of support date. After that date, the page says an existing self-hosted deployment keeps running but gets no further security patches, bug fixes or updates. A passing health check will tell you nothing about this, so someone has to own the date.</p>
+
+            <h2>The 12 models and their named replacements</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Ending</th><th scope="col">Replacement Nvidia recommends</th></tr></thead>
+            <tbody>
+            <tr><td>Nemotron-3-Super-120B</td><td data-label="Replacement Nvidia recommends">NVIDIA-Nemotron-3.5-Super-VL-120B-A12B</td></tr>
+            <tr><td>Nemotron-3-Nano-30B</td><td data-label="Replacement Nvidia recommends">Nemotron 3.5 Lightning</td></tr>
+            <tr><td>Qwen3.5-397B</td><td data-label="Replacement Nvidia recommends">Qwen3.8-Flash-Next</td></tr>
+            <tr><td>Kimi-K2.6</td><td data-label="Replacement Nvidia recommends">Kimi K3.1 Pro</td></tr>
+            <tr><td>Kimi-K3</td><td data-label="Replacement Nvidia recommends">Kimi K3.1 Pro</td></tr>
+            <tr><td>Inkling</td><td data-label="Replacement Nvidia recommends">Inkling-2-Small</td></tr>
+            <tr><td>Inkling-Small</td><td data-label="Replacement Nvidia recommends">Inkling-2-Small</td></tr>
+            <tr><td>GLM-5.2</td><td data-label="Replacement Nvidia recommends">GLM-5.3</td></tr>
+            <tr><td>Nemotron-Parse-2.0</td><td data-label="Replacement Nvidia recommends">Nemotron-Parse-3.5</td></tr>
+            <tr><td>DeepSeek-V4-Flash-0731</td><td data-label="Replacement Nvidia recommends">DeepSeek-V4.1-Flash-1017</td></tr>
+            <tr><td>DeepSeek-V4.1-Flash</td><td data-label="Replacement Nvidia recommends">DeepSeek-V4.1-Flash-1017</td></tr>
+            <tr><td>MiniMax-M3</td><td data-label="Replacement Nvidia recommends">MiniMax M3.1 Flash</td></tr>
+            </tbody>
+            </table>
+            <p>Read the right-hand column as a starting point for testing. Nvidia's own advice on the same page is to validate quality, performance, GPU capacity and profile selection before you cut over. A <a href="https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-profiles-and-selection.html" target="_blank" rel="noopener">profile</a> is a pre-validated configuration, such as a precision and a number of GPUs, that NIM selects at startup.</p>
+            <p>The DeepSeek containers are easy to mix up. In the <a href="https://docs.nvidia.com/nim/large-language-models/latest/about-nim-llm/release-notes.html" target="_blank" rel="noopener">release notes for version 2.1.8</a>, <code>deepseek-v4.1-flash</code> serves DeepSeek-V4.1-Flash, which is ending, and <code>deepseek-v4-1-flash</code> serves its replacement, DeepSeek-V4.1-Flash-1017. They ship different weights and are not interchangeable.</p>
+
+            <h2>Some replacements change how you deploy</h2>
+            <p>A model-specific NIM is a container built for one model. A <a href="https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-free-nim.html" target="_blank" rel="noopener">model-free NIM</a> is a generic container that you point at model weights, for example on Hugging Face, in cloud storage or at a local path. Nvidia's page points to the model-free NIM for five replacements: Qwen3.8-Flash-Next, Kimi K3.1 Pro, Inkling-2-Small, GLM-5.3 and MiniMax M3.1 Flash. In <a href="https://docs.nvidia.com/nim/large-language-models/latest/about-nim-llm/release-notes.html" target="_blank" rel="noopener">version 2.1.8</a>, Kimi-K3 and MiniMax-M3 are already model-free, but Qwen3.5-397B, Kimi-K2.6, GLM-5.2 and both Inkling models are not, so those five moves also change the type of container.</p>
+            <p>If your pipeline pulls one image per model, moving to a model-free container means changing it. You choose the generic image, built on either the vLLM or the SGLang inference engine, and supply the model path. A remote source also needs network access and credentials on the first deployment. Nvidia says that when no built-in recipe matches your model files, the container <a href="https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-free-nim.html" target="_blank" rel="noopener">uses generic profiles</a>, so measure throughput again instead of carrying over old capacity figures.</p>
+
+            <h2>What to check before January 17</h2>
+            <ol>
+            <li>Inventory what is actually running, including test clusters and batch jobs, by image and by model path. A model-free deployment can serve an ending model without its name appearing in the image.</li>
+            <li>Look up your replacement, engine, GPU and precision in the <a href="https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html" target="_blank" rel="noopener">support matrix</a>. The precision can change: a copy dated December 24, 2026 listed Kimi-K2.6 with the 4-bit formats NVFP4 and INT4, but Kimi K3.1 Pro only with a third one, MXFP4.</li>
+            <li>Nvidia's page links Nemotron-Parse-3.5 to a <a href="https://catalog.ngc.nvidia.com/orgs/nim/nvidia/containers/nemotron-parse" target="_blank" rel="noopener">container in the NGC catalog</a>, not to the support matrix. The catalog page does not say which tag is 3.5 or which GPUs it supports, so ask Nvidia if you depend on the parser.</li>
+            <li>Read the <a href="https://docs.nvidia.com/nim/large-language-models/latest/about-nim-llm/release-notes.html" target="_blank" rel="noopener">support changes</a> for your hardware. In 2.1.8, for instance, the single-GPU NVFP4 profile of Qwen3.8-Flash-Next is not supported on Vera Rubin NVL72 racks.</li>
+            <li>Run your own evaluation set against the old and new model, including prompts that depend on output format or tool calls.</li>
+            <li>If you cannot finish by January 17, 2027, Nvidia says to contact your account team. Do that early, since the page promises no extension.</li>
+            </ol>
+
+            <h2>Production Branch images follow another list</h2>
+            <p>The page with the 12 models does not cover model-specific NIMs published in a Production Branch, an Nvidia AI Enterprise release that is supported for nine months. <a href="https://docs.nvidia.com/ai-enterprise/release-notes/latest/production-branch.html" target="_blank" rel="noopener">Production Branch 6</a>, with a planned end of life in January 2027, includes Llama-3.1-8B-Instruct and Llama-3.3-Nemotron-Super-49B-v1.5. Neither is among the 12, and neither is listed in Production Branch 7. If your image version contains <code>pb6</code>, check the <a href="https://docs.nvidia.com/ai-enterprise/lifecycle/latest/eol-notices.html" target="_blank" rel="noopener">AI Enterprise end-of-life notices</a>. A copy dated October 27, 2026 names a model-free NIM or another supported model-specific NIM as the replacement for both.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="kai-scheduler-topology-spread-upgrade.html">KAI Scheduler 0.22 enforces spread rules it used to ignore</a></li>
+                <li><a href="nvidia-december-driver-fix-above-september.html">Nvidia's September driver fixes do not cover December's Linux flaw</a></li>
+                <li><a href="verify-nvidia-signed-agent-skills.html">Check Nvidia's signed agent skills in strict mode</a></li>
+                <li><a href="cuda-13-4-upgrade-checks.html">CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin</a></li>
+                <li><a href="nvidia-commitments-390-billion-schedule.html">Nvidia has $390 billion of supply commitments, mostly due by January 2028</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

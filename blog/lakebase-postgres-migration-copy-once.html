@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lakebase's Postgres migration copies once, so plan the write cutover | Ni Yao</title>
+    <meta name="description" content="How Databricks Lakebase's Beta migration tool compares with logical replication, what each leaves behind, and what can block a move.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/lakebase-postgres-migration-copy-once">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/lakebase-postgres-migration-copy-once">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Lakebase's Postgres migration copies once, so plan the write cutover">
+    <meta property="og:description" content="How Databricks Lakebase's Beta migration tool compares with logical replication, what each leaves behind, and what can block a move.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Lakebase's Postgres migration copies once, so plan the write cutover</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Lakebase, the managed Postgres service from Databricks, now has a built-in tool for moving an existing database in, but it copies the data only once. If your application cannot stop writing for the length of a copy, Databricks <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">points you to logical replication</a> instead (Postgres streaming each change from the old database to the new one), and that path leaves more of the work to you.</p>
+
+            <p>Databricks released the migration tool <a href="https://docs.databricks.com/aws/en/release-notes/lakebase/" target="_blank" rel="noopener">in Beta on November 24, 2026</a>. It takes a consistent snapshot of each database when that database's data copy starts, and <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">changes committed after the snapshot are not copied</a>. In practice, writes to the source have to stop before the snapshot and stay stopped until applications point at Lakebase, or later changes are left behind.</p>
+
+            <h2>The two paths leave out different things</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Item</th><th scope="col">One-time migration (Beta)</th><th scope="col">Logical replication</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Later writes</td><td data-label="One-time migration (Beta)"><a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">Not copied</a></td><td data-label="Logical replication"><a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication" target="_blank" rel="noopener">Applied as they happen</a></td></tr>
+            <tr><td>Tables and schema</td><td data-label="One-time migration (Beta)"><a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">Copied</a></td><td data-label="Logical replication"><a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">You create them first</a></td></tr>
+            <tr><td>Sequence values</td><td data-label="One-time migration (Beta)"><a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">Copied</a></td><td data-label="Logical replication"><a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">You reset them at cutover</a></td></tr>
+            <tr><td>Roles</td><td data-label="One-time migration (Beta)"><a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">Names and memberships, no passwords</a></td><td data-label="Logical replication">Not carried, since it <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication" target="_blank" rel="noopener">copies data only</a></td></tr>
+            <tr><td>Large objects</td><td data-label="One-time migration (Beta)"><a href="https://docs.databricks.com/gcp/en/oltp/projects/migration-assessment-checks" target="_blank" rel="noopener">Block the migration</a></td><td data-label="Logical replication"><a href="https://www.postgresql.org/docs/18/logical-replication-restrictions.html" target="_blank" rel="noopener">Not replicated</a></td></tr>
+            </tbody>
+            </table>
+
+            <h2>The assessment can rule your database out</h2>
+
+            <p>The tool checks the source before it copies anything, and several findings <a href="https://docs.databricks.com/gcp/en/oltp/projects/migration-assessment-checks" target="_blank" rel="noopener">stop the migration</a>. A database must use UTF8 encoding, be 500 GB or smaller, counting indexes, and run on PostgreSQL 14 through 18. Large objects, event triggers, foreign tables, and functions written in languages other than SQL or PL/pgSQL (the Postgres procedural language) also stop it, unless the function belongs to an extension. I would run the assessment before promising anyone a date.</p>
+
+            <p>The target project must run <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">PostgreSQL 17 or later</a>, one migration takes 1 to 10 databases from one source, and a branch (an isolated version of a project's databases) can receive only one migration. As of December 23, 2026, migrations were not available in <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">the Jakarta and Oregon regions on AWS</a> or in <a href="https://learn.microsoft.com/azure/databricks/oltp/projects/migrations" target="_blank" rel="noopener">11 Azure regions, including East US 2</a>. The <a href="https://docs.databricks.com/gcp/en/oltp/projects/migrations" target="_blank" rel="noopener">Google Cloud page</a> listed no exclusions.</p>
+
+            <p>A completed migration still is not ready for traffic. Role passwords, object ownership and <code>GRANT</code> permissions do not come across, and the copied objects belong to a role called <code>migration-assistant</code>. Before cutover, set passwords or move those roles to OAuth (token-based sign-in), then <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">reapply ownership and grants</a>. Also note that starting a migration <a href="https://docs.databricks.com/aws/en/oltp/projects/migrations" target="_blank" rel="noopener">turns on password connections for the whole project</a> if they were off, and leaves them on. Check that against your sign-in policy.</p>
+
+            <h2>Replication keeps up but can fill the source disk</h2>
+
+            <p>Databricks <a href="https://docs.databricks.com/aws/en/release-notes/lakebase/" target="_blank" rel="noopener">added logical replication on October 15, 2026</a> and stated no release stage for it. Lakebase subscribes to your existing server. You create matching empty tables, and Lakebase <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">copies the existing rows and then follows changes</a>. Schema changes made later on the source <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication" target="_blank" rel="noopener">are not replicated</a>, so freeze them or apply them on both sides. Each table also needs a primary key or another replica identity, which is how Postgres identifies the row to change.</p>
+
+            <p>Databricks has you set <code>wal_level = logical</code> on the source, which takes a restart. The source then keeps its write-ahead log (WAL, the record of changes) until Lakebase confirms receipt. Databricks warns that a stalled subscription lets that log <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">grow until it can fill the source's disk</a>, so set an alert on retained WAL before you start. Traffic runs over public networking, and <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication" target="_blank" rel="noopener">Private Link is not supported</a>, so a database with <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">no public endpoint</a> cannot use this path.</p>
+
+            <p>At cutover, wait until every table reports ready, stop writes, confirm Lakebase is current, reset each sequence, and only then <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">switch the application and drop the subscription</a>. Skipping the sequence step can make new inserts collide with existing keys, because with a source older than <a href="https://www.postgresql.org/docs/19/logical-replication-sequences.html" target="_blank" rel="noopener">PostgreSQL 19</a> the replicated rows arrive while the <a href="https://www.postgresql.org/docs/18/logical-replication-restrictions.html" target="_blank" rel="noopener">sequence stays at its start value</a>.</p>
+
+            <p>Do not assume you can seed with the migration tool and catch up with replication afterward. The Databricks pages linked here, including one that <a href="https://docs.databricks.com/aws/en/oltp/projects/move-data-in-and-out" target="_blank" rel="noopener">compares the methods</a>, describe no handoff between the two, and replication needs <a href="https://docs.databricks.com/aws/en/oltp/projects/logical-replication-subscription" target="_blank" rel="noopener">empty target tables</a>, because rows already there can make its first copy fail.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="databricks-cli-bundle-grants-adoption.html">Databricks CLI 1.33 revokes unlisted grants when a bundle adopts them</a></li>
+                <li><a href="databricks-simba-driver-end-dates.html">Databricks' new JDBC driver can look like a routine version bump</a></li>
+                <li><a href="snowflake-parquet-direct-registration-fee.html">Snowflake's new Parquet Direct fee can apply again to rewritten files</a></li>
+                <li><a href="databricks-token-lifetime-cap-deadlines.html">Databricks caps new token lifetimes at one year on March 15, 2027</a></li>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

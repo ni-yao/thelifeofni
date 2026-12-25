@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniMax M4 would overflow a B300 server at 8 bits, but should fit at 4 | Ni Yao</title>
+    <meta name="description" content="MiniMax M4's weights are not out yet. Here is the memory arithmetic for 2.74 trillion parameters, plus what to check on license and serving support.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/minimax-m4-weights-memory-before-release">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/minimax-m4-weights-memory-before-release">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="MiniMax M4 would overflow a B300 server at 8 bits, but should fit at 4">
+    <meta property="og:description" content="MiniMax M4's weights are not out yet. Here is the memory arithmetic for 2.74 trillion parameters, plus what to check on license and serving support.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>MiniMax M4 would overflow a B300 server at 8 bits, but should fit at 4</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>MiniMax calls M4 an open-weight model, but as of December 25, 2026 its <a href="https://github.com/MiniMax-AI/MiniMax-M4" target="_blank" rel="noopener">official repository</a> still says "We will release the weights soon." You can do the hardware arithmetic now, and it says that a team that self-hosts the earlier M3 should not assume M4 will fit on the same machines. Stored at 8 bits, M4's weights alone are larger than the GPU memory of an eight-GPU Nvidia HGX B300 server. In the mostly 4-bit format that MiniMax describes, they should take about 1.6 TB, which fits on that server but not on the B200 version.</p>
+
+            <h2>2.74 trillion parameters have to sit in memory</h2>
+
+            <p>MiniMax's <a href="https://arxiv.org/abs/2612.11484" target="_blank" rel="noopener">technical report</a> gives 2.74 trillion total parameters, 66 billion active per token and a context window of 1 million tokens. M4 is a mixture-of-experts model, meaning each token is routed through a small part of the network, here about 2.4%. That saves computation. It does not shrink the model you have to load, because the next token can be routed to different experts.</p>
+
+            <p>MiniMax's repository does not say which format the released files will use, but there are two strong hints. The <a href="https://github.com/MiniMax-AI/MiniMax-M4/blob/main/docs/MiniMax_M4_Technical_Report.pdf" target="_blank" rel="noopener">report</a> says that inference uses the same number formats as the later stages of training: 4-bit for the routed experts, where nearly all the parameters sit, and 8-bit for parts such as the attention projections. And MiniMax's M3.1-Flash, released in October, already ships with 4-bit experts: the <a href="https://vllm.ai/blog/2026-10-23-minimax-m31-flash" target="_blank" rel="noopener">checkpoint takes 250.1 GB</a> for <a href="https://recipes.vllm.ai/MiniMaxAI/MiniMax-M3.1-Flash" target="_blank" rel="noopener">about 428 billion parameters</a>, or 0.58 bytes each.</p>
+
+            <p>The last row of the table applies that ratio to M4, so it is an estimate, not a specification. The table counts weights only, in decimal terabytes (TB), and assumes that every weight stays in GPU memory.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Weight format</th><th scope="col">M4 weights</th><th scope="col">HGX B200 (1.4 TB)</th><th scope="col">HGX B300 (2.1 TB)</th></tr></thead>
+            <tbody>
+            <tr><td>16-bit</td><td data-label="M4 weights">5.48 TB</td><td data-label="HGX B200 (1.4 TB)">Does not fit</td><td data-label="HGX B300 (2.1 TB)">Does not fit</td></tr>
+            <tr><td>8-bit</td><td data-label="M4 weights">2.74 TB</td><td data-label="HGX B200 (1.4 TB)">Does not fit</td><td data-label="HGX B300 (2.1 TB)">Does not fit, at least 0.64 TB over</td></tr>
+            <tr><td>4-bit experts, as in M3.1-Flash</td><td data-label="M4 weights">About 1.6 TB</td><td data-label="HGX B200 (1.4 TB)">Does not fit, about 0.2 TB over</td><td data-label="HGX B300 (2.1 TB)">About 0.5 TB left</td></tr>
+            </tbody>
+            </table>
+
+            <p>The server totals are Nvidia's <a href="https://www.nvidia.com/en-us/data-center/hgx/" target="_blank" rel="noopener">published memory figures</a> for eight GPUs. The space left over also has to hold the key-value (KV) cache, the stored state for tokens already read, plus the serving software's working buffers. MiniMax describes a way to <a href="https://arxiv.org/abs/2612.11484" target="_blank" rel="noopener">move the KV cache to solid-state drives</a>. That helps with long contexts, but it is the cache that moves, not the weights.</p>
+
+            <h2>M3 is a poor guide to the size</h2>
+
+            <p>M3 has <a href="https://github.com/MiniMax-AI/MiniMax-M3" target="_blank" rel="noopener">about 428 billion parameters, 23 billion of them active</a>. M4 therefore has about 6.4 times the total and 2.9 times the active count. M3's 8-bit checkpoint <a href="https://vllm.ai/blog/2026-10-23-minimax-m31-flash" target="_blank" rel="noopener">takes 451.5 GB</a>, so M4 would need about 3.5 times as much memory even with 4-bit experts.</p>
+
+            <p>Software support is a separate check. vLLM, a widely used model server, lists M3, including that 8-bit checkpoint, in its <a href="https://docs.vllm.ai/en/latest/models/supported_models.html" target="_blank" rel="noopener">supported models</a>. On December 25, 2026, the <a href="https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/models/registry.py" target="_blank" rel="noopener">model registry in vLLM's main branch</a> had no M4 entry. That can change quickly once files appear, so check the release you plan to deploy. MiniMax's own throughput figure, <a href="https://github.com/MiniMax-AI/MiniMax-M4/blob/main/docs/MiniMax_M4_Technical_Report.pdf" target="_blank" rel="noopener">1,589 tokens per second per chip</a>, was measured on Huawei's Ascend 950DT and tells you little about Nvidia or AMD GPUs.</p>
+
+            <h2>The license has not been published either</h2>
+
+            <p>MiniMax's <a href="https://code.minimax.io/tools/minimax-m4" target="_blank" rel="noopener">M4 product page</a> says the weights will follow internal and third-party safety evaluations. According to that page, the announcement "targets the following few weeks" but gives no release date or license. Do not assume the terms will be permissive. As of December 14, 2026, the <a href="https://huggingface.co/MiniMaxAI/MiniMax-M3/raw/main/LICENSE" target="_blank" rel="noopener">M3 license</a> allows non-commercial use, while commercial users must display "Built with MiniMax M3" and send the company a one-time notice. If the products and services concerned bring in more than $20 million a year, they need written authorization first. M4's terms may match or differ.</p>
+
+            <p>Before putting M4 into a plan, I would wait for three things and check each one.</p>
+
+            <ul>
+            <li>The license file, with legal review if the use is commercial.</li>
+            <li>The size and number format of the published checkpoint, which replace the estimates above.</li>
+            <li>An M4 entry in your serving engine, for your accelerator.</li>
+            </ul>
+
+            <p>If you only want to evaluate the model's answers, you do not need to wait. MiniMax sells it through an API, and its <a href="https://platform.minimax.io/docs/pricing/overview" target="_blank" rel="noopener">pricing page</a> listed $0.80 per million input tokens and $3.10 per million output tokens on December 25, 2026. Check whether your data may be sent to that service before you send anything real.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="glm-5-4-memory-like-5-3-more-passes.html">GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token</a></li>
+                <li><a href="mistral-5-license-revenue-gate.html">Check group revenue before you self-host Mistral 5</a></li>
+                <li><a href="qwen4-35b-a3b-memory-budget.html">Qwen4-35B-A3B needs room for 57 billion parameters, not 35</a></li>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An extension live for minutes led to 4,300 copied internal GitHub repos | Ni Yao</title>
+    <meta name="description" content="GitHub's completed review of its May 2026 incident, the VS Code update delay added since, where it stops, and what to check on developer machines.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/github-nx-console-final-report-editor-extensions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/github-nx-console-final-report-editor-extensions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An extension live for minutes led to 4,300 copied internal GitHub repos">
+    <meta property="og:description" content="GitHub's completed review of its May 2026 incident, the VS Code update delay added since, where it stops, and what to check on developer machines.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An extension live for minutes led to 4,300 copied internal GitHub repos</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A malicious editor extension does not need to stay published for long. GitHub's <a href="https://blog.github.com/security/update-on-the-may-2026-github-security-incident/" target="_blank" rel="noopener">completed review of its May 2026 security incident</a>, published December 10, 2026, says an attacker copied approximately 4,300 internal repositories after an employee's copy of Nx Console, a Visual Studio Code extension for build tooling, updated itself to a malicious version. If developers on your team let extensions update on their own, check how long your editor waits and what a stolen token on one laptop could reach.</p>
+
+            <h2>One week from a bad npm package to a bad extension</h2>
+            <p>The chain started one step earlier, according to the <a href="https://nx.dev/blog/nx-console-v18-95-0-postmortem" target="_blank" rel="noopener">Nx team's postmortem</a>. On May 11, a contributor's package install pulled in a malicious release of a TanStack npm library, which stole credentials from the machine. That included the token for <code>gh</code>, GitHub's command-line tool.</p>
+            <p>On May 18 at 12:30 UTC, the attacker used that contributor's identity to publish Nx Console 18.95.0. A maintainer spotted the unexpected publisher email six minutes later and pulled the version. Nx gives two figures for its time on the Visual Studio Marketplace: about 18 minutes in its <a href="https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w" target="_blank" rel="noopener">security advisory</a> and about 11 in the postmortem. On Open VSX, a registry used by other editors, it lasted about 36 minutes.</p>
+            <p>That fast response did not protect machines that had already updated. GitHub's <a href="https://blog.github.com/security/update-on-the-may-2026-github-security-incident/" target="_blank" rel="noopener">timeline</a> shows the malicious extension harvesting the employee's <code>gh</code> token at 15:21 UTC, more than two hours after the version was pulled. The attacker ran unauthorized GitHub Actions workflows in 11 internal repositories to print the secrets available to them, then deleted the runs to remove the logs. GitHub says audit-log records still showed which secrets had been passed to each run.</p>
+            <p>GitHub considers the incident contained as of May 23. It reports no evidence that the attacker accessed data in customer enterprises, organizations or repositories. Some of its internal repositories held a "limited amount of customer-provided information" that was mostly operational and administrative, and in some cases included names and business contact details. GitHub says it notified the affected enterprise customers.</p>
+
+            <h2>VS Code now waits before updating, with exceptions</h2>
+            <p>On June 3, 2026, VS Code added a <a href="https://code.visualstudio.com/updates/v1_123" target="_blank" rel="noopener">delay before automatic extension updates</a>, then two hours. The current documentation gives a <a href="https://code.visualstudio.com/docs/configure/extensions/extension-marketplace" target="_blank" rel="noopener">default of 12 hours</a>, set by <code>extensions.autoUpdateDelay</code>. A version withdrawn within minutes, as this one was, would be gone before that wait ended.</p>
+            <p>The protection has limits. Extensions from trusted publishers still update immediately: the June release note names Microsoft, GitHub and OpenAI as examples, and the <a href="https://github.com/microsoft/vscode/blob/1.151.0/src/vs/workbench/contrib/extensions/browser/extensionsWorkbenchService.ts#L1375-L1379" target="_blank" rel="noopener">source code of VS Code 1.151</a>, released December 15, keeps the exception. Pressing the Update button skips the wait, and setting the value to 0 removes it. A delay also helps only if someone notices the bad release and pulls it in time. If your team uses another editor built on VS Code, check that product's own behavior.</p>
+            <p>For managed fleets, VS Code has a stricter control. An <a href="https://code.visualstudio.com/docs/enterprise/extensions" target="_blank" rel="noopener">allowlist</a>, enforced through the <code>AllowedExtensions</code> device policy, can restrict an extension to exact versions. Ranges are not supported, so someone has to approve each new version. An extension that matches no rule is blocked, and disabled if already installed, so test the list on one device first. I would accept that work on machines that can publish packages or reach production, and leave the delay in place elsewhere. GitHub says it is now enforcing an allowlist and auto-update controls on employee devices.</p>
+
+            <h2>What to check if you use Nx Console</h2>
+            <p>Nx says anyone who had the extension with auto-update enabled between 12:30 and 13:09 UTC on May 18 should assume compromise. List installed versions with <code>code --list-extensions --show-versions</code> and look for <code>angular-console</code>, the extension's internal name. The bad version is 18.95.0, tracked as CVE-2026-48027. A newer version does not prove it was never installed, so also search for the <a href="https://nx.dev/blog/nx-console-v18-95-0-postmortem" target="_blank" rel="noopener">files and processes in the postmortem</a>, including <code>cat.py</code> under <code>.local/share/kitty</code>.</p>
+            <p>If a machine ran the bad version, follow the order in Nx's advisory: update, stop the malicious processes, delete their files, then rotate every credential the machine could reach, including GitHub, npm, SSH and cloud ones. Also consider rebuilding it. Do not be reassured by the 28 installs that Microsoft reported. Nx counted about 6,000 activations, and its advisory speaks of "thousands of affected users."</p>
+            <p>Then look past the laptop. Search your GitHub audit log for <a href="https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/audit-log-events-for-your-organization" target="_blank" rel="noopener">deleted workflow runs</a>. On GitHub.com it <a href="https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization" target="_blank" rel="noopener">goes back only 180 days</a>, so events from May survive only in an export or a stream. Finally, list which repository and organization secrets a developer's token could expose by adding a workflow.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="redis-signing-key-rotation-linux-repos.html">Redis replaced its Linux signing key, so swap it on your hosts</a></li>
+                <li><a href="pyxcp-pypi-trusted-publishing-account-takeover.html">pyxcp's PyPI malware ran on import, so check what your tests loaded</a></li>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="pymilvus-release-pipeline-credential-stealer.html">pymilvus 3.0.6 shipped through the project's own automation</a></li>
+                <li><a href="trivy-docker-hub-images-pull-by-digest.html">Pin scanner images by digest, as the Trivy attack shows</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LangGraph's durability setting decides what a crash costs your agent | Ni Yao</title>
+    <meta name="description" content="How the exit, async and sync modes differ, what they cost in latency and storage, and which TypeScript release made sync wait for each save.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/langgraph-durability-modes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/langgraph-durability-modes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="LangGraph's durability setting decides what a crash costs your agent">
+    <meta property="og:description" content="How the exit, async and sync modes differ, what they cost in latency and storage, and which TypeScript release made sync wait for each save.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>LangGraph's durability setting decides what a crash costs your agent</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>LangGraph, LangChain's framework for building agents as graphs of steps, does not by default wait for one step to be saved before it starts the next. A setting called <code>durability</code> controls this, and it <a href="https://github.com/langchain-ai/langgraph/blob/main/libs/langgraph/langgraph/pregel/main.py" target="_blank" rel="noopener">defaults to <code>"async"</code></a> in the Python library. If an agent does work that is slow, expensive or risky to repeat, choose the value on purpose.</p>
+
+            <p>The saved copy is called a checkpoint: a snapshot of the graph's state, <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers" target="_blank" rel="noopener">written at each super-step</a>, which is one round of nodes (the graph's steps) that run together. A component called a checkpointer does the saving, and you have to add one to the graph for any of this to work. After a failure, a run can restart from the last checkpoint that reached the database.</p>
+
+            <h2>Three settings, three answers to a crash</h2>
+
+            <p>You pass <code>durability</code> when you call the graph. LangChain's <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers" target="_blank" rel="noopener">checkpointer documentation</a> describes the modes like this for Python.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Mode</th><th scope="col">When state is saved</th><th scope="col">If the process dies mid-run</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>exit</code></td><td data-label="When state is saved">Only when the run ends: success, error or a pause for a human</td><td data-label="If the process dies mid-run">The run's intermediate steps are lost</td></tr>
+            <tr><td><code>async</code></td><td data-label="When state is saved">While the next step is already running</td><td data-label="If the process dies mid-run">Small risk that recent checkpoints were never written</td></tr>
+            <tr><td><code>sync</code></td><td data-label="When state is saved">Before the next step starts</td><td data-label="If the process dies mid-run">Every step before the current one has been saved</td></tr>
+            </tbody>
+            </table>
+
+            <p>The <code>exit</code> row is the one to read twice. An exception that your code raises still counts as an exit, so tests that only throw errors can look fine. A killed container or an out-of-memory stop gives the library no chance to save. On a brand new thread (one saved conversation or job), the documentation says a crash during the run leaves no record of the thread.</p>
+
+            <p>TypeScript has the same three modes and the same default, but check your version before you rely on <code>sync</code>. Before release 1.4.8 of <code>@langchain/langgraph</code> (July 2026), later steps could proceed before the writes completed, so a crash mid-run could still lose recent checkpoints. The <a href="https://github.com/langchain-ai/langgraphjs/blob/main/libs/langgraph-core/CHANGELOG.md#148" target="_blank" rel="noopener">changelog</a> lists the fix: <code>sync</code> now waits until a finished step has been saved. LangChain's <a href="https://docs.langchain.com/oss/javascript/langgraph/checkpointers" target="_blank" rel="noopener">JavaScript documentation</a> still described the old behavior on December 25, 2026.</p>
+
+            <h2>What waiting costs, and what saving everything costs</h2>
+
+            <p>Suppose an agent makes 20 model calls, each followed by one tool step. That is 40 checkpoints, one per step, plus two that LangGraph writes for a new thread before your first node: 42 in all. Suppose also that saving one takes 20 milliseconds and a model call takes 2 seconds. Waiting for all 42 adds about 0.84 seconds to 40 seconds of model time, or about 2%. For an agent with these numbers, <code>sync</code> is cheap. If every step were as quick as a save, waiting would roughly double the run time.</p>
+
+            <p>Storage can matter more. By default each checkpoint holds <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers" target="_blank" rel="noopener">the full value of every state channel</a> (a channel is one field of the state). If each of those 40 steps adds 2 KB to the message list, the final list is 80 KB, but the 40 snapshots of it total 1,640 KB, about 20 times as much. <code>exit</code> avoids most of that by giving up recovery from a crash mid-run. LangGraph also offers <code>DeltaChannel</code>, which stores only what changed. The Python documentation marks it as beta, requiring <code>langgraph</code> 1.2 or later.</p>
+
+            <h2>What even sync does not protect</h2>
+
+            <p>A checkpoint records finished work. A node that dies halfway <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance" target="_blank" rel="noopener">runs again from its start</a>, so an email it had already sent can go out twice, and calls with side effects still need protection against repeats. A node that pauses for human approval also <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers" target="_blank" rel="noopener">starts again from its beginning</a> when resumed.</p>
+
+            <p>A crash before the first checkpoint is saved leaves nothing to resume in any mode. If losing an accepted request matters, the documentation advises recording it in your own store before calling the graph.</p>
+
+            <p>Other durable execution systems, which record progress so that work can resume, do not all pick the same default. The SDK for AWS Lambda durable functions <a href="https://docs.aws.amazon.com/durable-execution/getting-started/key-concepts/" target="_blank" rel="noopener">stores a step's result before continuing</a>, and its TypeScript option to <a href="https://docs.aws.amazon.com/durable-execution/sdk-reference/operations/step/" target="_blank" rel="noopener">skip that wait</a> is marked experimental. Ask the same question of any such system: at the moment the next step starts, what is guaranteed to be saved?</p>
+
+            <p>For LangGraph, I would use <code>sync</code> wherever repeating a step is expensive or touches another system, keep <code>async</code> for chat turns that are cheap to redo, and reserve <code>exit</code> for short runs you would restart from the top anyway. Then try it in a test environment: kill the process mid-run instead of raising an exception, call the graph again with the same thread ID and <code>None</code> as the input (<code>null</code> in TypeScript), and see which steps run again.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="compaction-drops-instructions.html">Keep your agent's rules out of the history it compacts</a></li>
+                <li><a href="hosted-agent-session-expiry.html">Save pending approvals outside your agent's hosted session</a></li>
+                <li><a href="agent-step-limit-defaults.html">Set your agent's step limit, because defaults run from 10 to none</a></li>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

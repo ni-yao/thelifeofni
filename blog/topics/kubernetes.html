@@ -33,10 +33,17 @@
 
     <main class="container">
         <h1>Site reliability: Kubernetes and safe deploys</h1>
-        <p class="lead">4 articles, newest first.</p>
+        <p class="lead">5 articles, newest first.</p>
 
         <section class="section" aria-label="Articles">
             <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="../etcd-full-database-recovery-order.html">A full etcd needs a defrag and a disarm before it takes writes</a>
+                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Compaction frees space inside the database file, but upstream etcd measures the whole file. Here is the recovery order and how EKS differs.</p>
+                </li>
                 <li class="row">
                     <div>
                         <a href="../pdb-unhealthy-pods-block-node-drains.html">A disruption budget can block node drains when pods are already broken</a>

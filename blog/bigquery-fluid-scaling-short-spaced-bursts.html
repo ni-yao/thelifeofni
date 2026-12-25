@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery fluid scaling saves most when bursts are short and far apart | Ni Yao</title>
+    <meta name="description" content="BigQuery fluid scaling drops the 60-second autoscaling minimum. A worked example shows which query patterns save money and which do not.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/bigquery-fluid-scaling-short-spaced-bursts">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/bigquery-fluid-scaling-short-spaced-bursts">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="BigQuery fluid scaling saves most when bursts are short and far apart">
+    <meta property="og:description" content="BigQuery fluid scaling drops the 60-second autoscaling minimum. A worked example shows which query patterns save money and which do not.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>BigQuery fluid scaling saves most when bursts are short and far apart</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud.html">Google Cloud</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>BigQuery fluid scaling removes the one-minute minimum on autoscaled capacity, so it pays off most when your queries finish in seconds and arrive far enough apart for capacity to drop in between. For slots that stay busy all day, or capacity you reserve permanently, expect little or nothing from it.</p>
+            <p>BigQuery is Google Cloud's data warehouse, and a slot is its unit of compute, roughly a virtual CPU. With capacity pricing you create a reservation, a pool of slots that can autoscale up to a maximum you choose. By default that capacity is <a href="https://cloud.google.com/bigquery/pricing" target="_blank" rel="noopener">billed per second with a one-minute minimum</a>, and fluid scaling is an opt-in that removes the minimum. Google's release notes <a href="https://docs.cloud.google.com/bigquery/docs/release-notes" target="_blank" rel="noopener">announced general availability</a> on June 3, 2026, and a <a href="https://cloud.google.com/blog/products/data-analytics/bigquery-fluid-scaling" target="_blank" rel="noopener">December 10, 2026 post</a> says it covers the Standard, Enterprise and Enterprise Plus editions.</p>
+            <h2>The same six-second burst can cost a tenth as much</h2>
+            <p>Suppose an AI agent sends a burst of queries that needs 400 slots for 6 seconds, on a reservation with no permanent capacity. The list price for Standard edition in Iowa (us-central1) is <a href="https://cloud.google.com/bigquery/pricing" target="_blank" rel="noopener">$0.04 per slot-hour</a> without a commitment, in either mode. The table assumes instant scaling and covers an eight-hour day.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Traffic in the example</th><th scope="col">Default autoscaling</th><th scope="col">Fluid scaling</th></tr></thead>
+            <tbody>
+            <tr><td>One burst every 10 minutes (48 a day)</td><td data-label="Default autoscaling">320 slot-hours, $12.80</td><td data-label="Fluid scaling">32 slot-hours, $1.28</td></tr>
+            <tr><td>One burst every 40 seconds (720 a day)</td><td data-label="Default autoscaling">2,400 slot-hours, $96.00</td><td data-label="Fluid scaling">480 slot-hours, $19.20</td></tr>
+            <tr><td>400 slots busy without a break</td><td data-label="Default autoscaling">3,200 slot-hours, $128.00</td><td data-label="Fluid scaling">3,200 slot-hours, $128.00</td></tr>
+            </tbody>
+            </table>
+            <p>In the first row, each burst is billed for 60 seconds by default and for 6 with fluid scaling. In the second, the default keeps its slots for <a href="https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro" target="_blank" rel="noopener">at least 60 seconds</a> after scaling up, so one burst in two runs on capacity that is already being billed, and the saving shrinks from 90% to 80%. In the third, no slot is ever idle, so nothing changes.</p>
+            <p>These are idealized cases built to show the mechanism. Google's own figure is much smaller: <a href="https://cloud.google.com/blog/products/data-analytics/bigquery-fluid-scaling" target="_blank" rel="noopener">up to 34% better price-performance on average</a> for autoscaling workloads, measured in an internal run of 99 back-to-back jobs from the TPC-DS analytics benchmark at 10 TB. Your result depends on how long your bursts last and how far apart they are.</p>
+            <h2>What the option leaves unchanged</h2>
+            <p>Slots still scale <a href="https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro" target="_blank" rel="noopener">in steps of 50</a>, and you still pay for the slots BigQuery scaled to, whether or not your queries used them all. Baseline slots, the permanent floor of a reservation, <a href="https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro" target="_blank" rel="noopener">are always charged</a>. If most of your spend is baseline slots or slot commitments, the minimum was never your main cost.</p>
+            <p>Google also suggests raising the reservation maximum once the one-minute tail is gone. It reports that going from 400 to 6,400 slots ran its benchmark-derived workload <a href="https://cloud.google.com/blog/products/data-analytics/bigquery-fluid-scaling" target="_blank" rel="noopener">4.3 times faster at 22% higher cost</a>. That is a good trade if speed is what you want, but it is still a higher bill. I would turn on fluid scaling first, measure, and only then change the maximum, so the two effects stay separate.</p>
+            <h2>Turn it on one reservation at a time</h2>
+            <p>You enable the feature from the project that administers your reservations, by <a href="https://docs.cloud.google.com/bigquery/docs/reservations-tasks" target="_blank" rel="noopener">listing reservation names</a> in the regional option <code>preflight_fluid_autoscaling_reservations</code> with an <code>ALTER PROJECT</code> statement. Reservations that are not listed are unaffected. Google says the change does not interrupt running queries and can take a few minutes to apply. Because the option holds a list, check that an update still names every reservation that should keep the feature. Setting the option to <code>NULL</code> disables the feature for every reservation in that region.</p>
+            <p>Two details are easy to miss. With managed disaster recovery, which fails a reservation over to a second region, you must <a href="https://docs.cloud.google.com/bigquery/docs/reservations-tasks" target="_blank" rel="noopener">enable fluid scaling in both regions</a> to keep per-second billing after a failover. And over short periods, a reservation may receive <a href="https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro" target="_blank" rel="noopener">slightly more or fewer idle slots</a>, borrowed from others, than its exact fair share.</p>
+            <p>Before opting in, pick the autoscaling reservation with the shortest, most scattered jobs and record a normal week of billed slot-hours. Compare a similar week afterward. Do not reconstruct the bill from the jobs view in <code>INFORMATION_SCHEMA</code>, BigQuery's metadata tables. Google's documentation <a href="https://docs.cloud.google.com/bigquery/docs/slots-autoscaling-intro" target="_blank" rel="noopener">advises against it</a>, because you pay for scaled slots and not for used ones, and points to its <a href="https://docs.cloud.google.com/bigquery/docs/reservations-monitoring" target="_blank" rel="noopener">autoscaling monitoring queries</a> instead.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud</h2>
+            <ul>
+                <li><a href="gke-ktls-container-escape-upgrade-nodes.html">Upgrade GKE nodes by hand to close the kernel TLS container escape</a></li>
+                <li><a href="cos-kernel-af-alg-disabled.html">GKE 1.38's COS image disables AF_ALG, so find what uses it first</a></li>
+                <li><a href="compute-engine-add-cmek-existing-disks.html">You can add your own key to an existing disk, but not remove it</a></li>
+                <li><a href="gke-new-clusters-dns-endpoint-default.html">New GKE 1.38 clusters turn off IP access to the API server by default</a></li>
+                <li><a href="topics/google-cloud.html">All articles in Google Cloud</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

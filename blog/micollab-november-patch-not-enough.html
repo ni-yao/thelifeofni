@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>November's MiCollab patch is not enough: move to 10.3 HF1 | Ni Yao</title>
+    <meta name="description" content="Mitel MiCollab 10.3.0.18 is affected by newly exploited flaws even with November's patch. What to upgrade to and what to check on the server.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/micollab-november-patch-not-enough">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/micollab-november-patch-not-enough">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="November's MiCollab patch is not enough: move to 10.3 HF1">
+    <meta property="og:description" content="Mitel MiCollab 10.3.0.18 is affected by newly exploited flaws even with November's patch. What to upgrade to and what to check on the server.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>November's MiCollab patch is not enough: move to 10.3 HF1</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A Mitel MiCollab server that received the November 2026 security patch and nothing newer <a href="https://fieldeffect.com/blog/eight-additional-mitel-micollab-exploited" target="_blank" rel="noopener">is still exposed</a>. That patch was <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012" target="_blank" rel="noopener">issued for release 10.3 (10.3.0.18)</a>, and Mitel's December advisory lists <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015" target="_blank" rel="noopener">10.3.0.18 and earlier as affected</a> by a further set of flaws, some already exploited. MiCollab is Mitel's platform for calls, chat and conferencing.</p>
+
+            <p>The same advisory gives the target: <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015" target="_blank" rel="noopener">MiCollab 10.3 HF1 (10.3.0.105) or later</a>, which also contains November's fixes. MiVoice Business Solution Virtual Instance (MiVB SVI) is listed for one of the exploited flaws, CVE-2026-146868, and needs R2.1.0.9-6 or later. If the server was reachable from the internet, take a forensic image before you upgrade. Accenture, which investigated an intrusion, warns that <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">patching or rebuilding can overwrite evidence</a>.</p>
+
+            <h2>Eight flaws are marked exploited, and the upgrade covers fifteen</h2>
+
+            <p>Mitel's advisory <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015" target="_blank" rel="noopener">lists 15 vulnerabilities</a> and says eight have been exploited. CISA, the US cyber agency, added those eight to its <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">Known Exploited Vulnerabilities (KEV) catalog</a> on December 18, 2026, with a December 21 deadline for federal civilian agencies.</p>
+
+            <p>As of December 23, the other seven are not in the catalog, but that does not make them minor. Three of them let an attacker run commands without a login, through NuPoint Unified Messaging, the voicemail component: <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015" target="_blank" rel="noopener">CVE-2026-155121 and CVE-2026-155120, both scored 10.0, and CVE-2026-155119, scored 9.8</a> out of 10. The same upgrade closes all 15.</p>
+
+            <p>If you cannot upgrade yet, Mitel offers hardening guidance and scripts that restrict access to the affected services, in knowledge base article KB000129466. It warns that these <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015" target="_blank" rel="noopener">mitigations are "service impacting"</a>, so plan for lost functions. Customers without access to the article are told to contact their Mitel partner. The security company Lupovis also advises <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">blocking conferencing from the internet</a> on both port 80 and port 443. Do not count on a reverse proxy: <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">one did not stop the intrusion</a> that Accenture investigated.</p>
+
+            <h2>Attacks started before either patch</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Date in 2026</th><th scope="col">Event</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>November 9</td><td data-label="Event">One organization's MiCollab server begins <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">persistent connections to an attacker's server</a>, Accenture reports</td></tr>
+            <tr><td>November 15</td><td data-label="Event">At another organization, Accenture finds <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">activity from a web shell</a>, a planted script that runs an attacker's commands</td></tr>
+            <tr><td>November 16</td><td data-label="Event">Mitel <a href="https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012" target="_blank" rel="noopener">patches five conferencing flaws</a></td></tr>
+            <tr><td>December 2</td><td data-label="Event">New advisory arrives with a <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">hardening script and no patch</a></td></tr>
+            <tr><td>December 17</td><td data-label="Event">Mitel <a href="https://fieldeffect.com/blog/eight-additional-mitel-micollab-exploited" target="_blank" rel="noopener">releases fixed versions</a> and identifies the eight exploited flaws</td></tr>
+            </tbody>
+            </table>
+
+            <p>Upgrading closes the holes, but it does not tell you whether someone already used them. As of December 24, Mitel's public advisory gives no indicators of compromise, the traces that show an attack happened. If the conferencing component was reachable from the internet at any time since early November, <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">check the server before you trust it</a>.</p>
+
+            <h2>Check both the slides and the pictures folders</h2>
+
+            <p>These checks come from three reports. Accenture investigated a real intrusion, Lupovis recorded attempts against its own sensors, and the security company Field Effect summarized what to look for.</p>
+
+            <ul>
+            <li>Look in <code>/home/e-smith/awc/slides/</code> for unexpected files, especially those ending in <a href="https://fieldeffect.com/blog/eight-additional-mitel-micollab-exploited" target="_blank" rel="noopener">.php, .sh, .log or .out</a>. Lupovis names <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener"><code>w1.php</code> and PHP files named <code>p</code> followed by digits</a>.</li>
+            <li>Look in web-accessible <code>pictures</code> folders for <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener"><code>shell.asp</code> or <code>shell.jsp</code></a>. That is where Accenture found the web shell.</li>
+            <li>Check <code>/tmp</code> for <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener"><code>r2.sh</code> and <code>r2.log</code></a>, and for <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">unfamiliar scripts and <code>.tgz</code> archives</a>.</li>
+            <li>Search web logs for unusual upload requests to <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener"><code>vcs_conf_schedule</code> and <code>upload_new_docs</code></a>.</li>
+            <li>Search network logs since early November for <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">204.76.203.204 and 204.76.203.216</a>, reported by Accenture, and <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">188.191.144.63</a>, reported by Lupovis.</li>
+            <li>On domain controllers, look for <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">bursts of failed logons or directory binds from the MiCollab server</a>.</li>
+            </ul>
+
+            <p>The last check matters because MiCollab can store credentials for your company directory. In the intrusion Accenture investigated, the attacker used them to <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">authenticate to a domain controller within 32 minutes</a>. Lupovis advises <a href="https://www.lupovis.io/blog/mitel-micollab-awv-exploitation-active-directory" target="_blank" rel="noopener">rotating the directory service account</a> that MiCollab uses, and resetting the domain passwords of users listed in MiCollab if their passcodes could match them.</p>
+
+            <p>A clean result has limits. Accenture says the attacker <a href="https://accenture.github.io/cyber-intelligence/micollab-exploitation/" target="_blank" rel="noopener">filtered its own requests out of the server's logs</a>, so compare them with logs from a gateway or proxy in front of it. These indicators also come from particular attackers, and another group could use different file names and addresses.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="movable-type-second-december-update-still-needed.html">Movable Type's December 1 update leaves two more attacked flaws open</a></li>
+                <li><a href="cisco-asa-hotfix-builds-above-fix-still-vulnerable.html">Some higher-numbered Cisco ASA builds still lack the VPN fix</a></li>
+                <li><a href="trellix-hx-exploited-but-not-in-kev.html">Trellix HX was exploited, but CISA's KEV list had no entry by December 23</a></li>
+                <li><a href="vcenter-vmdir-bypass-hunt-after-patching.html">Patching vCenter will not remove an attacker's new admin account</a></li>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

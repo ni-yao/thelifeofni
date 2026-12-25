@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP's URL-based client IDs make your auth server fetch strangers' files | Ni Yao</title>
+    <meta name="description" content="MCP is replacing Dynamic Client Registration with Client ID Metadata Documents. Compare Entra, Keycloak and Auth0, and check fetch and trust rules.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-client-id-metadata-documents">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-client-id-metadata-documents">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="MCP's URL-based client IDs make your auth server fetch strangers' files">
+    <meta property="og:description" content="MCP is replacing Dynamic Client Registration with Client ID Metadata Documents. Compare Entra, Keycloak and Auth0, and check fetch and trust rules.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>MCP's URL-based client IDs make your auth server fetch strangers' files</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>The Model Context Protocol (MCP), a standard for connecting AI agents to tools, has <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated" target="_blank" rel="noopener">deprecated Dynamic Client Registration</a> (DCR), which lets an unknown client register itself at your authorization server, the service that signs users in and issues tokens. In the replacement, a Client ID Metadata Document (CIMD), the client ID is an HTTPS address, and your server downloads a JSON file from it that describes the client. Before you switch it on, decide which addresses your server may fetch and who may connect.</p>
+
+            <h2>A client ID that is a web address</h2>
+            <p>The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration" target="_blank" rel="noopener">MCP specification</a> says the file must contain at least <code>client_id</code>, <code>client_name</code> and <code>redirect_uris</code> (where the sign-in result may be sent), and its <code>client_id</code> must match the address exactly. An authorization server announces support by setting <code>client_id_metadata_document_supported</code> to true in its OAuth metadata, the public description of what it can do. A client that supports every method should use pre-registered credentials if it has them, then CIMD, then DCR.</p>
+            <p>DCR has not stopped working. The earliest it can be removed is the <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated" target="_blank" rel="noopener">first specification revision released on or after July 28, 2027</a>, and it remains the fallback for authorization servers without CIMD. The underlying CIMD text is still an <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-03" target="_blank" rel="noopener">Internet Engineering Task Force (IETF) draft</a>, version 03 dated November 2, 2026, so its details can change.</p>
+
+            <h2>Three products draw the line in different places</h2>
+            <p>Support exists, but maturity and the default trust rules differ across these three examples.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Product</th><th scope="col">Status</th><th scope="col">What to know</th></tr></thead>
+            <tbody>
+            <tr><td>Microsoft Entra ID</td><td data-label="Status"><a href="https://learn.microsoft.com/entra/agent-id/client-id-metadata-documents" target="_blank" rel="noopener">Public preview</a>, not recommended for production</td><td data-label="What to know">No tenant-managed domain allowlist or blocklist for CIMD addresses, but administrators can block user consent and add clients one by one</td></tr>
+            <tr><td>Keycloak</td><td data-label="Status"><a href="https://www.keycloak.org/securing-apps/mcp-authz-server" target="_blank" rel="noopener">Experimental</a>, enabled with <code>--features=cimd</code></td><td data-label="What to know">Has a trusted domain list, and an empty list denies all domains</td></tr>
+            <tr><td>Auth0</td><td data-label="Status">Dynamic registration in <a href="https://auth0.com/blog/registering-mcp-clients-with-cimd-in-auth0/" target="_blank" rel="noopener">Early Access</a>, before general availability</td><td data-label="What to know">An administrator <a href="https://auth0.com/docs/get-started/auth0-overview/create-applications/cimd-overview" target="_blank" rel="noopener">imports a client from its address</a>, or, with dynamic registration turned on, clients register themselves on their first request</td></tr>
+            </tbody>
+            </table>
+            <p>Client authentication is the other thing to compare. The draft <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-03" target="_blank" rel="noopener">forbids shared client secrets</a>, so a client that must prove its identity needs a key pair, for example through a method called <code>private_key_jwt</code>. Keycloak accepts it, and Auth0 does <a href="https://auth0.com/blog/registering-mcp-clients-with-cimd-in-auth0/" target="_blank" rel="noopener">for Enterprise customers</a>. Entra's preview <a href="https://learn.microsoft.com/entra/agent-id/client-id-metadata-documents" target="_blank" rel="noopener">does not support it</a>, and Microsoft lists ChatGPT as not supported for that reason, while it lists Claude, Claude Code and Codex as supported. Keycloak <a href="https://www.keycloak.org/securing-apps/mcp-authz-server" target="_blank" rel="noopener">rejects ChatGPT's document</a> too, for a different reason.</p>
+            <p>By default, Entra lets users <a href="https://learn.microsoft.com/entra/agent-id/manage-client-id-metadata-document-clients" target="_blank" rel="noopener">sign in to any CIMD client</a>. It treats these clients as unverified, so users can grant them only a <a href="https://learn.microsoft.com/entra/agent-id/client-id-metadata-documents" target="_blank" rel="noopener">very limited set of permissions</a>. Plan on administrator approval for clients that need more.</p>
+
+            <h2>What to check before turning it on</h2>
+            <p>A stranger now chooses an address that your server will request. That opens the door to <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices#ssrf-against-authorization-servers" target="_blank" rel="noopener">server-side request forgery (SSRF)</a>, where an outsider makes a server call something on its internal network. If you run or build the authorization server, test these rules from version 03 of the IETF draft. The current MCP revision still cites the <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00" target="_blank" rel="noopener">October 2025 version</a>, which is looser on internal addresses and has no rule on HTTP redirects. The <a href="https://modelcontextprotocol.io/specification/draft/changelog" target="_blank" rel="noopener">draft changelog for the next revision</a> requires version 03.</p>
+            <ul>
+            <li>The server must not fetch any address, including one inside the document, that resolves to a special-use IP range, such as a private or loopback address. The draft also suggests network policies that block such requests.</li>
+            <li>It must not automatically follow redirects, which could send an approved address somewhere else.</li>
+            <li>It should limit how much it reads. The draft recommends a maximum of 5 kilobytes.</li>
+            <li>It must not cache error responses or invalid documents, so that one bad fetch does not stick.</li>
+            <li>Its consent screen should show the hostname of the client ID, because a client can choose a name and logo that imitate a better known one.</li>
+            </ul>
+            <p>Then decide on trust. A valid document shows that someone controls an address, and Microsoft's documentation states that it <a href="https://learn.microsoft.com/entra/agent-id/client-id-metadata-documents" target="_blank" rel="noopener">doesn't prove the client is trustworthy</a>. Local tools add a gap: they commonly receive the sign-in result on <code>localhost</code>, and MCP's security guidance warns that the document <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices#localhost-redirect-uri-impersonation" target="_blank" rel="noopener">cannot prove which local process is listening there</a>, so another program can pose as the real client. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">specification</a> requires authorization servers to show the redirect hostname and recommends an extra warning when every redirect address is local. For an internal or sensitive MCP server, start with an explicit list of allowed domains where your product offers one, or with preapproved clients where it does not.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="mcp-url-elicitation-same-user.html">An MCP server must check who opens its sign-in link</a></li>
+                <li><a href="mcp-tool-annotations-hints.html">A wrong readOnlyHint can skip a prompt or repeat an MCP tool call</a></li>
+                <li><a href="nist-agent-identity-tenets-mcp-gap.html">NIST proposes that delegated agent access only narrows. Test yours</a></li>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

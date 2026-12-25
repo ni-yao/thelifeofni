@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movable Type's December 1 update leaves two more attacked flaws open | Ni Yao</title>
+    <meta name="description" content="Movable Type's December 22, 2026 releases fix two flaws under attack. One allows code execution without a login and is missing from CISA's December 23 KEV list.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/movable-type-second-december-update-still-needed">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/movable-type-second-december-update-still-needed">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Movable Type's December 1 update leaves two more attacked flaws open">
+    <meta property="og:description" content="Movable Type's December 22, 2026 releases fix two flaws under attack. One allows code execution without a login and is missing from CISA's December 23 KEV list.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Movable Type's December 1 update leaves two more attacked flaws open</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run Movable Type, the content management system from Six Apart, and you stopped after the December 1, 2026 security update, update again. The December 22 releases fix four more flaws, and Six Apart <a href="https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html" target="_blank" rel="noopener">says two of them are being attacked</a>, including one that lets an attacker with no login run code on the server.</p>
+
+            <p>That code execution bug, CVE-2026-139968, was not in the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities (KEV) catalog</a>, the US government's list of flaws under attack, as of December 25. The latest catalog release, dated December 23, has two Movable Type entries, CVE-2026-125615 and CVE-2026-144980, both due December 26 for federal civilian agencies. The same update fixes CVE-2026-144980 and CVE-2026-139968, so updating to meet that deadline closes both. The risk is a team that treats CVE-2026-144980 as a mere data leak and lets the update wait.</p>
+
+            <h2>Which version closes which flaw</h2>
+
+            <p>CVE-2026-125615, fixed on December 1, is a command injection in the setup script <code>mt-wizard.cgi</code> that Six Apart <a href="https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html" target="_blank" rel="noopener">said was already under attack</a>. The <a href="https://jvn.jp/en/jp/JVN87281170/" target="_blank" rel="noopener">December 22 advisory from JVN</a>, Japan's vulnerability notes database, covers the four newer flaws. It rates CVE-2026-139968, the code execution bug, 9.8 out of 10 in CVSS 3.0 severity. CVE-2026-144980 exposes sensitive information through the Data API, the web interface that programs use to read and write content. The other two are a SQL injection and a way to tamper with password reset emails.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Your release line</th><th scope="col">December 1 fix (CVE-2026-125615)</th><th scope="col">Version you need now</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Movable Type 9.3</td><td data-label="December 1 fix (CVE-2026-125615)">9.3.2</td><td data-label="Version you need now">9.3.3</td></tr>
+            <tr><td>Movable Type 9.0</td><td data-label="December 1 fix (CVE-2026-125615)">9.0.12</td><td data-label="Version you need now">9.0.13</td></tr>
+            <tr><td>Movable Type 8.8</td><td data-label="December 1 fix (CVE-2026-125615)">8.8.8</td><td data-label="Version you need now">8.8.9</td></tr>
+            <tr><td>Movable Type Premium, 8.x based</td><td data-label="December 1 fix (CVE-2026-125615)">2.20</td><td data-label="Version you need now">2.21</td></tr>
+            </tbody>
+            </table>
+
+            <p>Premium 9.3 and 9.0 use the same numbers as the standard product, according to the <a href="https://jvn.jp/en/jp/JVN87281170/" target="_blank" rel="noopener">JVN version list</a>.</p>
+
+            <p>Older installations are exposed too. Six Apart says the December 22 flaws affect <a href="https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html" target="_blank" rel="noopener">version 5.1 and everything later</a>, including unsupported releases, so plan a move to a fixed line. The 8.0 series <a href="https://movabletype.org/news/2026/12/mt-933-released.html" target="_blank" rel="noopener">reached end of life on November 5, 2026</a>.</p>
+
+            <p>Six Apart says it has <a href="https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html" target="_blank" rel="noopener">already updated its cloud customers</a> and contacted those it suspects were attacked, and that its separate hosted service, MovableType.net, is not affected. The work falls mainly on people running the downloadable software or Six Apart's Amazon Machine Image (AMI), a prebuilt AWS server.</p>
+
+            <h2>If you cannot update yet</h2>
+
+            <p>Removing <code>mt-wizard.cgi</code>, the <a href="https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html" target="_blank" rel="noopener">December 1 workaround</a>, is not enough for the newer flaws. For those, Six Apart's <a href="https://movabletype.org/news/2026/12/mt-933-released.html" target="_blank" rel="noopener">temporary measures</a> are to disable the Data API if you do not use it, and to limit access to <code>mt.cgi</code> (the admin screen) and <code>mt-data-api.cgi</code> to trusted IP addresses. The company says only the update fully resolves the problems.</p>
+
+            <p>How you disable the Data API depends on how Movable Type runs. Under CGI, delete <code>mt-data-api.cgi</code> or remove its execute permission. Prefer deletion: for <code>mt-wizard.cgi</code>, Six Apart advised it on December 3 because some servers <a href="https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html" target="_blank" rel="noopener">may behave differently regardless of permissions</a>.</p>
+
+            <p>Under PSGI, where a long-running server process hosts the Perl application, neither step works. Movable Type <a href="https://movabletype.org/documentation/appendices/config-directives/restrictedpsgiapp.html" target="_blank" rel="noopener">loads the application even if you delete the CGI file</a>, and <a href="https://www.movabletype.jp/guide/movable-type-security-guide.html" target="_blank" rel="noopener">the file's permissions make no difference</a>. Add <code>RestrictedPSGIApp data_api</code> to <code>mt-config.cgi</code> and restart the PSGI server instead. The AMI <a href="https://movabletype.org/documentation/installation/aws" target="_blank" rel="noopener">includes a PSGI server</a>, so assume this applies there. Either way, request the address from outside to confirm it is blocked.</p>
+
+            <h2>Check the logs even after updating</h2>
+
+            <p>An update does not show whether someone got in first. Six Apart asks self-hosted users to look for suspicious requests in two places.</p>
+
+            <ul>
+            <li>For CVE-2026-125615, search access logs for requests to <a href="https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html" target="_blank" rel="noopener"><code>mt-wizard.cgi</code></a>.</li>
+            <li>For the December 22 flaws, search for requests to <a href="https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html" target="_blank" rel="noopener"><code>mt-data-api.cgi</code></a>.</li>
+            </ul>
+
+            <p>Neither notice describes what a malicious request looks like, so a quiet search is weak reassurance. I would also review requests to <code>mt.cgi</code> from unfamiliar addresses, because the newer flaws <a href="https://movabletype.org/news/2026/12/mt-933-released.html" target="_blank" rel="noopener">also apply when the admin screen is reachable from the internet</a>, and look for new or changed files and accounts. If something is wrong, preserve the logs and a copy of the server before cleaning it, and replace the passwords and keys stored there.</p>
+
+            <p>If your scanner or ticket system ranks flaws by KEV or by the exploitation field in CVE records, raise CVE-2026-139968 by hand. CISA's assessment in the <a href="https://www.cve.org/CVERecord?id=CVE-2026-139968" target="_blank" rel="noopener">CVE record</a> listed exploitation as "none" on December 23, the day before Six Apart reported attacks on that flaw.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="micollab-november-patch-not-enough.html">November's MiCollab patch is not enough: move to 10.3 HF1</a></li>
+                <li><a href="cisco-asa-hotfix-builds-above-fix-still-vulnerable.html">Some higher-numbered Cisco ASA builds still lack the VPN fix</a></li>
+                <li><a href="trellix-hx-exploited-but-not-in-kev.html">Trellix HX was exploited, but CISA's KEV list had no entry by December 23</a></li>
+                <li><a href="vcenter-vmdir-bypass-hunt-after-patching.html">Patching vCenter will not remove an attacker's new admin account</a></li>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

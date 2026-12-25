@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Salesforce API calls on versions 31 to 40 before Summer '28 | Ni Yao</title>
+    <meta name="description" content="Salesforce API versions 31.0 to 40.0 lose support in Summer '27 and fail from Summer '28. How to find the callers with a free one-day event log.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/salesforce-api-versions-31-40-retirement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/salesforce-api-versions-31-40-retirement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Find Salesforce API calls on versions 31 to 40 before Summer '28">
+    <meta property="og:description" content="Salesforce API versions 31.0 to 40.0 lose support in Summer '27 and fail from Summer '28. How to find the callers with a free one-day event log.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Find Salesforce API calls on versions 31 to 40 before Summer '28</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/salesforce.html">Salesforce</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Anything that still calls your Salesforce org on REST, SOAP or Bulk API versions 31.0 through 40.0 is due to stop working. Salesforce says those versions <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release" target="_blank" rel="noopener">are deprecated in Summer '27 and retired in Summer '28</a>, and the free event log that shows who is calling them keeps only one day, so start collecting it early.</p>
+            <p>The version is the number in the request, such as <code>v39.0</code> in a REST path. It is set by whoever wrote or configured the client, so an old integration keeps asking for an old version however new your org is.</p>
+
+            <h2>Summer '27 ends support, Summer '28 ends the calls</h2>
+            <p>From Summer '27, the developer guide to the Winter '27 release says, these versions get <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release" target="_blank" rel="noopener">no security updates or bug fixes</a>. From Summer '28 the calls fail. For versions that are already retired, the REST API answers with <a href="https://developer.salesforce.com/docs/platform/api-rest/guide/api-rest-eol.html" target="_blank" rel="noopener">410 GONE</a> and the SOAP API with <a href="https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/api_eol_soap.htm" target="_blank" rel="noopener">500 UNSUPPORTED_API_VERSION</a>, which tells you what to expect in your error logs. Salesforce <a href="https://developer.salesforce.com/blogs/2023/05/an-important-update-to-our-legacy-api-retirement-plan" target="_blank" rel="noopener">delayed the previous retirement</a>, of versions 21.0 through 30.0, from Summer '23 to Summer '25 and then <a href="https://developer.salesforce.com/docs/platform/api-rest/guide/api-rest-eol.html" target="_blank" rel="noopener">carried it out</a>, so I would not plan on a delay.</p>
+            <p>A second change comes sooner. The SOAP <code>login()</code> call, which signs in with a username and password, is <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release" target="_blank" rel="noopener">retiring in Summer '27 for versions 31.0 through 64.0</a>. An integration on version 39.0 that signs in this way is caught a year before its version is retired, and moving it to 50.0 does not help. Salesforce says to move such integrations to OAuth.</p>
+
+            <h2>The log to collect is API Total Usage</h2>
+            <p>Salesforce points to the <a href="https://developer.salesforce.com/docs/platform/api-rest/guide/api-rest-eol.html" target="_blank" rel="noopener">API Total Usage event type</a> for finding old traffic. It is a CSV log that records, for each request, <a href="https://developer.salesforce.com/docs/platform/object-reference/references/eventlogfile-supported-event-types/object-eventlogfile-apitotalusage.html" target="_blank" rel="noopener">the API version, the resource called, the client name, the connected app, the user and the client IP address</a>. Those last fields are what turn "something uses version 37.0" into a system with an owner.</p>
+            <p>Enterprise, Unlimited and Performance Edition orgs get this log <a href="https://trailhead.salesforce.com/content/learn/modules/event_monitoring/event_monitoring_intro" target="_blank" rel="noopener">free with 1-day retention</a>, and Developer Edition gets all log types on the same terms. Longer retention costs extra. You can download the CSV files by hand from the <a href="https://trailhead.salesforce.com/content/learn/modules/event-log-files-quick-look/access-and-use-your-event-log-files" target="_blank" rel="noopener">Event Log File Browser in Setup</a>. To automate that, run this query as a user with the <a href="https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-eventlogfile.html" target="_blank" rel="noopener">View Event Log Files and API Enabled permissions</a>:</p>
+            <pre class="code-block"><code>SELECT Id, LogDate, LogFile
+FROM EventLogFile
+WHERE EventType = 'ApiTotalUsage'</code></pre>
+            <p>For each <code>Id</code> in the answer, a REST request to <a href="https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api/dome_event_log_file_blob.htm" target="_blank" rel="noopener"><code>GET /sobjects/EventLogFile/{Id}/LogFile</code></a> returns the CSV. Save it every day, somewhere with restricted access because it contains usernames and IP addresses. Then filter on the <a href="https://developer.salesforce.com/blogs/2023/05/an-important-update-to-our-legacy-api-retirement-plan" target="_blank" rel="noopener">API_VERSION column</a>. This short script stops with an error if a file has no such column:</p>
+            <pre class="code-block"><code>import csv, glob
+
+for path in glob.glob("logs/*.csv"):
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            version = row["API_VERSION"].lstrip("v")
+            if version and 31 &lt;= float(version) &lt; 41:
+                print(path, row)</code></pre>
+
+            <h2>One clean day proves little</h2>
+            <p>A log only shows what ran. Suppose a finance export runs once a month. A single day's file has roughly a 1 in 30 chance of containing it, if you pick the day without knowing the schedule. Collecting every day for a full quarter, 90 to 92 files, catches each monthly job about three times. A yearly job can still slip through, so pair the logs with a text search.</p>
+            <p>Salesforce advises <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release" target="_blank" rel="noopener">searching integrations, scripts and middleware for hard-coded versions</a> in this range. Look at tools and client libraries too: in 2023 Salesforce warned that <a href="https://developer.salesforce.com/blogs/2023/05/an-important-update-to-our-legacy-api-retirement-plan" target="_blank" rel="noopener">applications such as Data Loader, and outdated libraries</a> such as the AJAX Toolkit and the Force.com Toolkit for PHP, may be making legacy calls.</p>
+            <p>Then sort what you find by who can change it. Your own code needs a new version number and <a href="https://developer.salesforce.com/blogs/2023/05/an-important-update-to-our-legacy-api-retirement-plan" target="_blank" rel="noopener">regression tests</a>. A vendor's product needs an upgrade or a written answer: ask which API version the release you run sends, which release moves past 40.0, and whether the version is a setting you control. The free log <a href="https://trailhead.salesforce.com/content/learn/modules/event_monitoring/event_monitoring_intro" target="_blank" rel="noopener">runs a day behind</a>, so after each fix, keep collecting until the old version stops appearing for that client.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Salesforce</h2>
+            <ul>
+                <li><a href="salesforce-chatgpt-beta-write-tool-controls.html">Salesforce in ChatGPT is still beta. Check the write tool first</a></li>
+                <li><a href="salesforce-agent-action-pricing-flow-triggers.html">A Salesforce trigger can make an agent's write cost 10 times as much</a></li>
+                <li><a href="salesforce-sso-password-fallback-mfa.html">SSO users need a Salesforce MFA method to keep password login</a></li>
+                <li><a href="salesforce-soap-login-token-deadline.html">Salesforce SOAP logins can fail on January 31, before Summer '27</a></li>
+                <li><a href="topics/salesforce.html">All articles in Salesforce</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

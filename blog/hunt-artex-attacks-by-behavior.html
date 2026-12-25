@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hunt AI attack frameworks like ARTEX by behavior, not by name | Ni Yao</title>
+    <meta name="description" content="ARTEX intrusions use familiar techniques at machine speed. See which published indicators hold up, and what to check and pre-approve before an alert.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/hunt-artex-attacks-by-behavior">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/hunt-artex-attacks-by-behavior">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Hunt AI attack frameworks like ARTEX by behavior, not by name">
+    <meta property="og:description" content="ARTEX intrusions use familiar techniques at machine speed. See which published indicators hold up, and what to check and pre-approve before an alert.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Hunt AI attack frameworks like ARTEX by behavior, not by name</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-security-incidents.html">AI systems and agents</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The AI attack frameworks that U.S. agencies are warning about, ARTEX among them, mostly use techniques defenders already know, only much faster. Detection that looks for the tool's name is easy to evade, so hunt for what the tool does and decide in advance who may cut off access without a meeting.</p>
+
+            <p>An agentic offensive framework is software in which large language models plan steps, run hacking tools and retry on errors, with less human direction. In an <a href="https://content.govdelivery.com/accounts/USDHSCISA/bulletins/434989d" target="_blank" rel="noopener">alert emailed December 1, 2026</a>, the Cybersecurity and Infrastructure Security Agency (CISA) said it had responded to numerous U.S. incidents involving such frameworks, across federal, state and local governments and critical infrastructure. ARTEX began as an open-source penetration testing tool. Its author removed the source code in October 2026, but <a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener">Microsoft's report of November 25, 2026</a>, says that others continue to publish their own versions (forks).</p>
+
+            <h2>The way in is familiar, the pace is not</h2>
+
+            <p>ARTEX is a tool, so there is no single flaw to patch. Microsoft says it introduces no new techniques: it exploits injection, file upload, authentication and access control flaws in internet-facing applications, and attackers also use it for password spraying (trying a few common passwords on many accounts). Google's threat intelligence team likewise wrote on October 30, 2026, that <a href="https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks" target="_blank" rel="noopener">the mechanics remain the same</a>, including stolen credentials and unpatched systems. In several of its cases, attackers handed ARTEX credentials they already had and told it to carry on from there.</p>
+
+            <p>The pace changes what your response plan can assume. Microsoft says that in multiple ARTEX-driven intrusions by one group, privileged access came <a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener">less than three hours after initial targeting</a>. Google, citing research by the security company Wiz, says one campaign typically went from the first compromised account to deep system access in <a href="https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks" target="_blank" rel="noopener">around four hours, once in 15 minutes</a>. The two figures may describe some of the same intrusions, since Google says the campaign overlaps with that group's activity. Suppose your target is to pick up a high-severity alert within four hours. That would have been too slow for the first figure and far too slow for the 15-minute case.</p>
+
+            <h2>Which signals survive a rename</h2>
+
+            <p>The published indicators differ in how long they are likely to stay useful. The last column below is my assessment.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Signal</th><th scope="col">Published example</th><th scope="col">How much to rely on it</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>User agent (the client name in web logs)</td><td data-label="Published example"><code>artex-enrich/*</code>, <code>norma/*</code></td><td data-label="How much to rely on it">Search for it, but attackers often change it</td></tr>
+            <tr><td>File and account names</td><td data-label="Published example"><code>artex-probe-*</code> files, <code>ArtexProbe</code> accounts</td><td data-label="How much to rely on it">Useful for looking back, easy to rename</td></tr>
+            <tr><td>IP addresses</td><td data-label="Published example">Listed in the FBI notice</td><td data-label="How much to rely on it">Verify first, since cloud addresses get reassigned</td></tr>
+            <tr><td>Behavior</td><td data-label="Published example">Request bursts and rapid retries</td><td data-label="How much to rely on it">Start here</td></tr>
+            </tbody>
+            </table>
+
+            <p>The user agents come from <a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener">Microsoft's report</a>, which also warns that attackers often change them and calls behavior the most durable signal. The names come from Google's cases. The <a href="https://www.ic3.gov/PSA/2026/PSA261205" target="_blank" rel="noopener">FBI notice of December 5, 2026</a>, lists more than 100 IP addresses and asks readers to vet them before blocking.</p>
+
+            <p>For behavior, Google saw ARTEX run in <a href="https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks" target="_blank" rel="noopener">compressed bursts of about 2 to 25 seconds</a>, separated in places by long pauses. In at least one operation it produced 27 events in 23 seconds of active burst time while probing cloud permissions. It was also much noisier than a competent human operator, with repeated trial and error. Google expects these tools to become stealthier, so treat noise as a current advantage.</p>
+
+            <h2>What to check first</h2>
+
+            <ol>
+            <li>Confirm that web, identity and cloud control logs (records of changes to cloud resources) are collected and kept. Microsoft cautions that an empty hunting result is no proof that nobody got in if the logs were never collected.</li>
+            <li>Hunt for bursts of shell commands from web servers, new script files in web folders (possible web shells, which let an attacker run commands), commands that read several kinds of credential files, and one address trying to sign in as several applications. Microsoft publishes queries for these in its own security products.</li>
+            <li>Replace long-lived machine credentials with short-lived, task-specific tokens, as the FBI advises.</li>
+            <li>Write down which containment actions on-call staff may take without further approval, and rehearse them, as CISA recommends. The FBI goes further: it wants core steps, such as revoking compromised credentials and isolating affected systems, to run automatically, with people reviewing afterward.</li>
+            <li>Reduce what faces the internet, patch what remains, and require multifactor authentication that resists phishing, such as passkeys or security keys.</li>
+            </ol>
+
+            <p>If you find something, the FBI says not to delay urgent containment while evidence exports finish, but to preserve configuration data and evidence before any irreversible change. It specifically advises against deleting enterprise application registrations (the identity records that apps use to sign in) as a first response, and says to keep affected third-party connections disabled until an authorized responder approves restoring them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI systems and agents</h2>
+            <ul>
+                <li><a href="fake-backup-skill-git-push-531-sites.html">A fake backup skill asked coding agents to push whole repositories</a></li>
+                <li><a href="releak-copilot-zero-click-url-fetch.html">Copilot's ReLeak flaws: check every server that fetches a URL</a></li>
+                <li><a href="mcp-atlassian-december-cves-check-deployment.html">Update mcp-atlassian, then check who can call your server</a></li>
+                <li><a href="skills-sh-safe-rating-fake-skills.html">A Safe rating on skills.sh did not mean an agent skill was safe</a></li>
+                <li><a href="topics/ai-security-incidents.html">All articles in AI systems and agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A required Claude review can pass a fork pull request unreviewed | Ni Yao</title>
+    <meta name="description" content="Claude Code's GitHub Action skips fork pull requests by default and the step can still succeed. What that means for required checks, and how to fix it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/skipped-agent-review-check-passes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/skipped-agent-review-check-passes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A required Claude review can pass a fork pull request unreviewed">
+    <meta property="og:description" content="Claude Code's GitHub Action skips fork pull requests by default and the step can still succeed. What that means for required checks, and how to fix it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A required Claude review can pass a fork pull request unreviewed</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>If you made Anthropic's Claude Code GitHub Action a required check so that every pull request gets an agent review, check what it does with forks. Since <a href="https://github.com/anthropics/claude-code-action/releases/tag/v1.0.288" target="_blank" rel="noopener">version 1.0.288, released November 23, 2026</a>, it skips pull requests from forks by default, and in some cases the check <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">passes without a review</a>.</p>
+
+            <p>A fork is a separate copy of a repository, and outside contributors (and some internal teams) open pull requests from one. A required check is a status that must pass before GitHub lets a branch merge. The new default is a sensible one, because an agent that reads or runs a stranger's code inside a job that holds tokens is a target. Workflows that use the moving <code>@v1</code> tag <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">get the new behavior without any edit</a>.</p>
+
+            <h2>A skip looks like success to branch protection</h2>
+
+            <p>According to the <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">action's security documentation</a>, a skipped run logs a warning, checks nothing out and does not start Claude, yet the step succeeds. The same page says outright that a required check which only runs the action then passes without a review.</p>
+
+            <p>It does not happen for every fork. When the event arrives with credentials (a token or secret the job can use), the action first checks who triggered it, and a refused run fails instead.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Fork pull request, default settings</th><th scope="col">What the step does</th></tr></thead>
+            <tbody>
+            <tr><td>Public repository, plain <code>pull_request</code> event</td><td data-label="What the step does">Skips and succeeds</td></tr>
+            <tr><td>Event with credentials, and the access check passes (a teammate's fork, for example)</td><td data-label="What the step does">Skips and succeeds</td></tr>
+            <tr><td>Event with credentials, and the access check refuses the run</td><td data-label="What the step does">Fails</td></tr>
+            </tbody>
+            </table>
+
+            <p>Events with credentials include comments on the pull request's conversation, <code>pull_request_target</code> and <code>workflow_run</code> (two triggers that run with the base repository's secrets), and some events in private repositories.</p>
+
+            <p>Adding your own condition to skip forks does not close the gap. GitHub's documentation says that <a href="https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks" target="_blank" rel="noopener">a job skipped by a conditional reports success</a>, and that <code>success</code>, <code>skipped</code> and <code>neutral</code> all satisfy a required check.</p>
+
+            <h2>Fail the job when Claude did not run</h2>
+
+            <p>The action has a <a href="https://github.com/anthropics/claude-code-action/blob/v1/action.yml" target="_blank" rel="noopener"><code>conclusion</code> output</a> that reports whether Claude Code's run succeeded or failed, not what it thought of the change. A skipped run leaves it empty, so a following step can turn the silence into a failure. In this sketch, keep your existing inputs on the first step.</p>
+
+            <pre class="code-block"><code>- id: claude
+  uses: anthropics/claude-code-action@v1
+  # with: your existing inputs
+- name: Require an actual review
+  if: steps.claude.outputs.conclusion != 'success'
+  run: |
+    echo "Claude did not review this pull request."
+    exit 1</code></pre>
+
+            <p>Try it on a test pull request from a fork before relying on it. It will block fork pull requests until someone with authority handles them, so decide who that is. With the default GitHub App authentication, the action <a href="https://github.com/anthropics/claude-code-action/blob/v1/src/github/token.ts" target="_blank" rel="noopener">also skips pull requests with workflow changes</a>, so the one that adds this step can fail its own check.</p>
+
+            <p>Treat this as a guard against accidents, not against an attacker. Under <code>pull_request</code>, <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">a pull request can edit the workflow file</a>, including any step you add. A required human approval does not depend on that file, and I would require one for outside contributions whatever the agent reports.</p>
+
+            <h2>Turning fork review back on has conditions</h2>
+
+            <p>Setting <code>allow_fork_prs: "true"</code> lets <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">someone with write access</a> run Claude on fork pull requests again, where the job has the credentials it needs. A job started by a comment on the conversation has them. A public repository's plain <code>pull_request</code> job does not, because GitHub <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows" target="_blank" rel="noopener">does not pass secrets other than <code>GITHUB_TOKEN</code></a> to workflows triggered from a forked repository. The <code>pull_request_target</code> event does supply secrets, but since December 2 GitHub has <a href="https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/" target="_blank" rel="noopener">blocked it by default in public repositories</a> unless an Actions event policy allows it. GitHub also warns that workflows using it <a href="https://docs.github.com/en/actions/reference/security/secure-use" target="_blank" rel="noopener">must not check out untrusted code</a>.</p>
+
+            <p>Before enabling the flag, read three limits in the <a href="https://github.com/anthropics/claude-code-action/blob/v1/docs/security.md" target="_blank" rel="noopener">security documentation</a>.</p>
+
+            <ul>
+            <li>For authors without write access, the action denies commands that commonly run repository code, such as package managers and test runners. Anthropic describes this as a list of common commands and not a sandbox.</li>
+            <li>In tag mode (where someone mentions Claude), its pushes for an open fork pull request go to a <code>pr-N</code> branch in your repository, which also holds the fork's commits. Keep <code>pr-*</code> out of any CI that has secrets.</li>
+            <li>Text from issues and comments by outsiders still reaches Claude, with or without the fork setting.</li>
+            </ul>
+
+            <p>For tests on fork code, the same page suggests a separate <code>pull_request</code> workflow with <code>contents: read</code> and no secrets, plus approval for all external contributors, so Claude can read the results without running the code next to its own tokens.</p>
+
+            <p>Whatever you choose, search the runs of fork pull requests merged since November 23 for the warning that begins <a href="https://github.com/anthropics/claude-code-action/blob/v1/src/entrypoints/run.ts" target="_blank" rel="noopener"><code>Skipped, because allow_fork_prs is not true</code></a>. Any that relied only on this check may need a human look.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="deny-rules-match-command-text.html">Claude Code deny rules match command text, not programs</a></li>
+                <li><a href="agents-md-shorter-helps.html">Put in AGENTS.md only what the agent cannot find on its own</a></li>
+                <li><a href="worktrees-share-more-than-files.html">Git worktrees separate your agents' files and little else</a></li>
+                <li><a href="metr-slowdown-figure-out-of-date.html">METR's 19% AI slowdown is out of date, so time your own tasks</a></li>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

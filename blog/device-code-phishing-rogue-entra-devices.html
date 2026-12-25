@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After device code phishing, find and remove the rogue Entra device | Ni Yao</title>
+    <meta name="description" content="A password reset may not evict an attacker who registered a device in Entra ID. What to search for, what to disable and which policy blocks it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/device-code-phishing-rogue-entra-devices">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/device-code-phishing-rogue-entra-devices">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="After device code phishing, find and remove the rogue Entra device">
+    <meta property="og:description" content="A password reset may not evict an attacker who registered a device in Entra ID. What to search for, what to disable and which policy blocks it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>After device code phishing, find and remove the rogue Entra device</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/identity-and-data-theft.html">Identity and data theft</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If a device code phishing attack has put an attacker's device into your Microsoft Entra ID tenant (Microsoft's cloud directory), resetting the user's password may not remove the access. Find the device object, disable or delete it, and revoke the user's sessions before you treat the account as cleaned up.</p>
+            <p>The security company Huntress <a href="https://www.huntress.com/blog/device-code-phishing-m365-registrations" target="_blank" rel="noopener">reported on December 3, 2026</a> that in November it observed 468 such registrations, on 326 identities in 305 organizations. In a device code sign-in, one machine shows a short code and the user types it into a Microsoft page elsewhere. Here the attacker started the sign-in, and lures such as a fake Adobe-protected non-disclosure agreement got victims to approve it. The attacker then used the resulting tokens to register a Windows device and obtain a Primary Refresh Token (PRT), the long-lived credential that gives a device single sign-on.</p>
+            <h2>Why the reset misses it</h2>
+            <p>Microsoft's documentation says a password change invalidates a PRT <a href="https://learn.microsoft.com/entra/identity/devices/concept-primary-refresh-token" target="_blank" rel="noopener">if the user obtained it with that password</a>. These were obtained with phished tokens, which is why Huntress says the access survives. The same page says a PRT is valid for 90 days, renews while the device stays in use, and is invalidated when its device is disabled or deleted. Do not count on an admin reset either: Microsoft's <a href="https://learn.microsoft.com/entra/identity-platform/refresh-tokens" target="_blank" rel="noopener">refresh token table</a> shows that only some kinds revoke tokens obtained without a password.</p>
+            <p>Huntress saw the attacker sign in to Microsoft Office, then reach OneDrive, SharePoint or Exchange. It does not say whether data was taken, and it names no group.</p>
+            <h2>Look for the devices, not only the logs</h2>
+            <p>Log retention is the catch. Entra keeps audit and sign-in logs for <a href="https://learn.microsoft.com/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener">30 days with a P1 or P2 license and seven days on the free tier</a>. On December 25, 30 days reaches back only to November 25, so earlier registrations appear only in logs that you exported or that Microsoft Purview Audit kept longer. Check the device list as well as any archive.</p>
+            <ol>
+            <li>Search both for device names matching <code>^MH-[0-9A-F]{16}$</code>. Most of the devices Huntress found followed this pattern and reported Windows build 10.0.19041.928, the default in ROADtools, a public Entra testing toolkit.</li>
+            <li>In audit logs, look for registrations that report this build, or another that Huntress lists (10.0.19045.2006, 10.0.19045.0 or 10.0.26100), and no hardware identifiers. A build number alone is not proof, and an attacker can change names and builds.</li>
+            <li>In sign-in logs, look for device code sign-ins followed by non-interactive sign-ins from <code>python-requests</code> or <code>node</code>, and for the five source addresses in the Huntress report. Finding none proves little: Huntress says most victims' device code sign-ins came through residential proxies.</li>
+            <li>For each hit, disable the device, which invalidates its PRT and keeps the record for your investigation. Then delete it, as Huntress advises, knowing that <a href="https://learn.microsoft.com/entra/identity/devices/manage-device-identities" target="_blank" rel="noopener">this cannot be undone</a>. The Cloud Device Administrator role covers both.</li>
+            <li>Once the device is disabled, <a href="https://learn.microsoft.com/entra/identity/users/users-revoke-access" target="_blank" rel="noopener">revoke the user's sessions</a>, reset credentials, and remove any multifactor authentication (MFA) method or inbox rule the user does not recognize.</li>
+            </ol>
+            <h2>Block the flow, and check the policy covers registration</h2>
+            <p>Microsoft recommends <a href="https://learn.microsoft.com/entra/identity/conditional-access/policy-block-authentication-flows" target="_blank" rel="noopener">getting as close as possible to a complete block</a> on device code flow, using Conditional Access, its sign-in policy engine, which needs at least a P1 license. Without one, Huntress advises <a href="https://learn.microsoft.com/entra/fundamentals/security-defaults" target="_blank" rel="noopener">security defaults</a>, a free preset that Microsoft says blocks the flow too. In a tenant older than July 2026, confirm that in the sign-in logs.</p>
+            <p>Two details can leave a gap in a Conditional Access policy. Microsoft's setup steps create it in report-only mode, which records results without blocking, so you have to switch it on. And enforcement on the Device Registration Service, the service these devices were registered through, applies <a href="https://learn.microsoft.com/entra/identity/conditional-access/concept-authentication-flows" target="_blank" rel="noopener">only to policies that target all resources</a>.</p>
+            <p>Before switching it on, filter sign-in logs by authentication protocol to find legitimate users of device code flow, such as shared room devices or older command-line tooling. Exempt only those accounts and your emergency access accounts. Microsoft's <a href="https://learn.microsoft.com/entra/identity/conditional-access/policy-teams-devices-device-code-flow" target="_blank" rel="noopener">guidance for Teams devices</a> also excludes the Device Registration Service, so that registration through this flow is not blocked. If you follow that guidance, keep watching for new devices.</p>
+            <p>Huntress also advises limiting who can register or join devices and requiring MFA to do it. By default, <a href="https://learn.microsoft.com/entra/identity/devices/manage-device-identities" target="_blank" rel="noopener">all users may join up to 50 devices each</a>. Do not rely on MFA alone: ROADtools author Dirk-jan Mollema <a href="https://dirkjanm.io/phishing-for-microsoft-entra-primary-refresh-tokens/" target="_blank" rel="noopener">wrote in 2023</a> that device code phishing is "one of the few methods that is not prevented by requiring a certain MFA strength," since users authenticate on Microsoft's real domains. If you enforce MFA through a Conditional Access policy, Microsoft says the older <a href="https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-device-registration" target="_blank" rel="noopener">MFA toggle in device settings must be set to No</a>, or the policy is not properly enforced.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Identity and data theft</h2>
+            <ul>
+                <li><a href="password-reset-leaves-attacker-passkeys-and-sessions.html">A password reset does not remove an attacker's passkey</a></li>
+                <li><a href="close-teams-external-access-fake-it-support.html">Restrict Teams external access before a fake IT caller uses it</a></li>
+                <li><a href="scylla-cloud-breach-rotate-build-server-secrets.html">The Scylla Cloud breach reached customer AWS accounts. Check your logs</a></li>
+                <li><a href="ivanti-itsm-stored-secrets-rotate-and-check-entra.html">If Ivanti's cloud ITSM held your secrets, rotate them and check every app</a></li>
+                <li><a href="topics/identity-and-data-theft.html">All articles in Identity and data theft</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

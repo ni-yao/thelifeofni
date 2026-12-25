@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test four behaviors before you move to ADK Python 2.17 | Ni Yao</title>
+    <meta name="description" content="ADK Python 2.17 changes A2A file links, OAuth resume, code sandbox sharing and Model Armor streaming. What to test before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/adk-python-217-upgrade-behavior-changes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/adk-python-217-upgrade-behavior-changes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test four behaviors before you move to ADK Python 2.17">
+    <meta property="og:description" content="ADK Python 2.17 changes A2A file links, OAuth resume, code sandbox sharing and Model Armor streaming. What to test before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test four behaviors before you move to ADK Python 2.17</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud-ai.html">Google Cloud AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Upgrading to version 2.17 of Google's Agent Development Kit (ADK) for Python can change what a working agent does without any change to your code. Before you move to it, test four paths: files passed between agents, sign-in resumption, code sandboxes and streamed responses.</p>
+
+            <p>Version 2.17.0 is <a href="https://github.com/google/adk-python/blob/main/CHANGELOG.md" target="_blank" rel="noopener">dated December 15, 2026 in the changelog</a>, which lists these changes under security hardening. As of December 25, 2026, the latest version on the <a href="https://pypi.org/project/google-adk/" target="_blank" rel="noopener">package page</a> is 2.17.1, so test that one.</p>
+
+            <h2>Files and sign-ins that used to pass can now stop</h2>
+
+            <p>Agent2Agent (A2A) is a protocol that lets one agent call another, and a message can carry a file as a link (a URI). ADK now <a href="https://github.com/google/adk-python/blob/v2.17.1/docs/guides/a2a/converters/file_uri_policy/index.md" target="_blank" rel="noopener">admits no file URIs over A2A by default</a>. Each one becomes a text placeholder, or is stripped if it is nested in a function response. The model backend fetches a link with the agent's own credentials, so an untrusted caller could point it at storage that the agent can read.</p>
+
+            <p>If your agents hand each other files in Cloud Storage, set <code>file_uri_policy</code> with the bucket prefixes you trust, both on the receiving server and on the client that reads a remote agent's replies. Each prefix needs a trailing slash. Even <code>allow_all()</code> refuses <code>file:</code> and <code>data:</code> links, IP address hosts and the cloud metadata host. In staging, I would set the server to <code>REJECT</code>, so that a missing prefix shows up as an error. Keep the placeholder on the client, where a rejected file is skipped without an error.</p>
+
+            <p>The second change concerns OAuth, the standard that lets a user grant an agent access to another service. Client code that answers ADK's credential request with an access token must now <a href="https://github.com/google/adk-python/blob/main/CHANGELOG.md" target="_blank" rel="noopener">send back the <code>oauth2.state</code> value</a> from that request. Code that returns only an authorization code, without the full redirect address, must forward the state from the redirect too. If the state is missing or wrong, ADK <a href="https://github.com/google/adk-python/blob/v2.17.1/src/google/adk/auth/_auth_resume.py" target="_blank" rel="noopener">ignores the response and logs a warning</a>, and the tool call does not resume. The changelog says this stops an attack that could bind the attacker's credentials to a session.</p>
+
+            <h2>Replicas no longer share auto-created sandboxes</h2>
+
+            <p>On a scaled-out service, I would check this change first. <code>AgentEngineSandboxCodeExecutor</code> runs model-written code in a sandbox on Google Cloud, and creates one per session unless you name one yourself. It used to record the sandbox name in session state, which a caller might alter to point at another sandbox. It now <a href="https://github.com/google/adk-python/blob/v2.17.1/src/google/adk/code_executors/agent_engine_sandbox_code_executor.py" target="_blank" rel="noopener">keeps that record in the memory of one process</a>, for at most 1,024 sessions, and ignores a preset <code>sandbox_name</code>.</p>
+
+            <p>Suppose you run four replicas without session affinity (routing that keeps a user on one replica). One conversation could end up with four sandboxes, and files and variables from one would be missing in the others. A restart or an evicted entry also leads to a new sandbox. Each is created with a one-year time to live, and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/agent-quotas" target="_blank" rel="noopener">Google's default quota is 1,000 per project and region</a>, so watch how many accumulate.</p>
+
+            <p>The changelog suggests setting <code>sandbox_resource_name</code> to share a sandbox across replicas. The code warns that one fixed sandbox may leak state across user sessions, and <a href="https://github.com/google/adk-python/blob/v2.17.1/contributing/samples/code_execution/agent_engine_code_execution/agent.py" target="_blank" rel="noopener">Google's sample agent</a> says to use it only for testing or prototyping. For many users, session affinity with one worker process per replica is the safer thing to try. Cloud Run calls its version <a href="https://docs.cloud.google.com/run/docs/configuring/session-affinity" target="_blank" rel="noopener">best effort</a>, so the agent must still be able to rebuild its files. If you use the sample's prompt, delete the line saying that the model never needs to reload them.</p>
+
+            <h2>Screened streaming now arrives in one piece</h2>
+
+            <p>Model Armor is Google Cloud's service for screening prompts and responses, and ADK connects to it through <code>ModelArmorPlugin</code>. With a response template set, text streamed over server-sent events is now <a href="https://github.com/google/adk-python/blob/v2.17.1/docs/guides/integrations/model_armor/index.md" target="_blank" rel="noopener">held until the whole answer has passed screening</a>. Users see no answer text until then, so measure the time to first visible text and check any interface or <code>after_model_callback</code> hook that expects partial text.</p>
+
+            <p>The same guide lists what is still not screened, including media in tool results and the output of live streaming and long-running tools.</p>
+
+            <p>One smaller change: the <a href="https://github.com/google/adk-python/blob/v2.17.1/docs/guides/labs/classifiers/gemini_decisions_classifier/index.md" target="_blank" rel="noopener">experimental <code>GeminiDecisionsClassifier</code></a> now <a href="https://github.com/google/adk-python/blob/main/CHANGELOG.md" target="_blank" rel="noopener">defaults to <code>gemini-decision-2</code></a>. If you tuned thresholds against <code>gemini-decision-1</code>, name that model explicitly or recalibrate before you ship.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud AI</h2>
+            <ul>
+                <li><a href="gemini-deferred-tier-half-price-agent-traps.html">Gemini's Deferred tier halves the price if your agent can wait</a></li>
+                <li><a href="gemini-4-cache-write-charge-google-cloud.html">Some Gemini cache writes will cost extra on Google Cloud from January 12</a></li>
+                <li><a href="google-semantic-governance-skips-streaming.html">Google's new agent policy check does not inspect streamed responses</a></li>
+                <li><a href="memory-bank-sessions-iam-roles.html">Agent Platform User no longer grants access to sessions and memories</a></li>
+                <li><a href="topics/google-cloud-ai.html">All articles in Google Cloud AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Databricks CLI 1.33 revokes unlisted grants when a bundle adopts them | Ni Yao</title>
+    <meta name="description" content="A new grants block on an existing Unity Catalog object now revokes what it omits. What asks for approval, what does not, and what to check in CI.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/databricks-cli-bundle-grants-adoption">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/databricks-cli-bundle-grants-adoption">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Databricks CLI 1.33 revokes unlisted grants when a bundle adopts them">
+    <meta property="og:description" content="A new grants block on an existing Unity Catalog object now revokes what it omits. What asks for approval, what does not, and what to check in CI.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Databricks CLI 1.33 revokes unlisted grants when a bundle adopts them</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you manage Databricks resources with <a href="https://docs.databricks.com/aws/en/dev-tools/bundles/" target="_blank" rel="noopener">Declarative Automation Bundles</a> (project definitions that the command-line tool, or CLI, deploys into a workspace), check your grants before you move to CLI 1.33.0. In that version, released December 22, 2026, the first deploy of a new <code>grants</code> block on an existing object <a href="https://github.com/databricks/cli/blob/v1.33.0/CHANGELOG.md" target="_blank" rel="noopener">revokes every principal and privilege the block does not list</a>, after approval. A principal is a user, group or service principal.</p>
+
+            <p>The block controls permissions in Unity Catalog, Databricks' governance layer. It applies to <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/direct/dresources/grants.go#L16-L28" target="_blank" rel="noopener">catalogs, schemas, volumes, external locations, registered models, secrets and several AI-related objects</a>.</p>
+
+            <h2>Unlisted principals used to lose access one deploy later</h2>
+
+            <p>Listing only some grants did not protect the others in the previous version. On the first deploy, CLI 1.32.0 <a href="https://github.com/databricks/cli/blob/v1.32.0/bundle/direct/bundle_plan.go#L297-L305" target="_blank" rel="noopener">did not read what was there</a>. It set the listed principals' privileges, which <a href="https://github.com/databricks/cli/blob/v1.32.0/bundle/direct/dresources/grants.go#L195-L207" target="_blank" rel="noopener">cleared most others they held</a>. Principals missing from the block kept their access until a later deploy, which <a href="https://github.com/databricks/cli/blob/v1.32.0/acceptance/bundle/resources/grants/schemas/out_of_band_principal/out.plan.json" target="_blank" rel="noopener">treated it like access added by hand</a> and revoked it.</p>
+
+            <p>Version 1.33.0 reads the existing grants first and shows you what will go. A block that 1.32.0 already deployed <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/direct/dresources/README.md#adopting-existing-resources-import_on_plan" target="_blank" rel="noopener">counts as managed by the bundle</a>, though, so the next deploy revokes any leftover access without a prompt.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Situation</th><th scope="col">What CLI 1.33.0 does</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>First <code>grants</code> block on an existing object, something would be revoked</td><td data-label="What CLI 1.33.0 does">Lists each revocation and needs approval or <code>--auto-approve</code></td></tr>
+            <tr><td>Same, but nothing would be revoked</td><td data-label="What CLI 1.33.0 does">Deploys without asking</td></tr>
+            <tr><td>Grants already managed by the bundle, later revocation</td><td data-label="What CLI 1.33.0 does">Applies it without a grants prompt</td></tr>
+            <tr><td><code>grants</code> block removed from the bundle</td><td data-label="What CLI 1.33.0 does">Revokes nothing</td></tr>
+            <tr><td>Managed block emptied to <code>grants: []</code></td><td data-label="What CLI 1.33.0 does">Revokes every grant on the object, without a grants prompt</td></tr>
+            <tr><td>Reading existing grants fails, for example with HTTP 403</td><td data-label="What CLI 1.33.0 does"><code>bundle plan</code> and <code>bundle deploy</code> fail</td></tr>
+            </tbody>
+            </table>
+
+            <p>The third row matters most over time. The approval check <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/phases/deploy.go#L57-L62" target="_blank" rel="noopener">covers only grants being adopted</a>, meaning taken under the bundle's management for the first time. After that, a permission someone adds by hand can disappear on the next deploy with no question asked. The fourth row follows from the code having <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/direct/dresources/grants.go#L165-L168" target="_blank" rel="noopener">no delete operation for grants</a>. An emptied list is different, because <a href="https://github.com/databricks/cli/blob/v1.33.0/acceptance/bundle/resources/grants/schemas/import_existing/output.txt#L63-L74" target="_blank" rel="noopener">the CLI still applies it</a>.</p>
+
+            <p>Databricks' Terraform provider has a similar rule. Its <code>databricks_grants</code> resource is documented as <a href="https://github.com/databricks/terraform-provider-databricks/blob/main/docs/resources/grants.md" target="_blank" rel="noopener">authoritative, overwriting existing grants</a>, and the same page points to the singular <code>databricks_grant</code> for finer control. Treat a bundle's <code>grants</code> block like the plural one, as the full list for that object.</p>
+
+            <h2>Check the plan before CI approves it for you</h2>
+
+            <p>A pipeline that always passes <code>--auto-approve</code> will adopt and revoke without stopping. A pipeline without the flag, on a console that cannot prompt, <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/phases/deploy.go#L88-L96" target="_blank" rel="noopener">fails with an error instead</a>. Before the first production deploy with 1.33.0, I would do the following.</p>
+
+            <ol>
+            <li>Run <code>databricks -v</code> where deploys run, so you know which behavior you have.</li>
+            <li>For each object with a <code>grants</code> block, list the current grants, for example with <code>databricks grants get schema main.sales</code>.</li>
+            <li>Add every principal and privilege that must survive. Include <code>MANAGE</code> for the deploy identity if it relies on that privilege, because <code>ALL_PRIVILEGES</code> <a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/privileges" target="_blank" rel="noopener">does not include it</a>.</li>
+            <li>Save the plan and look for the adoption marker, <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/direct/dresources/README.md#adopting-existing-resources-import_on_plan" target="_blank" rel="noopener"><code>"adopt": true</code></a>.</li>
+            </ol>
+
+            <pre class="code-block"><code>databricks bundle plan -o json &gt; plan.json
+jq '.plan | to_entries[] | select(.value.adopt) | .key' plan.json</code></pre>
+
+            <p>The marker shows which objects are being adopted, not that something will be revoked, so compare those entries with the list from step 2. A revocation on grants the bundle already manages shows up as <a href="https://github.com/databricks/cli/blob/v1.33.0/acceptance/bundle/resources/grants/schemas/out_of_band_principal/out.plan.json" target="_blank" rel="noopener">an <code>update</code> without the marker</a>.</p>
+
+            <p>Two cases behave differently. A brand new object simply gets the listed grants, since there is nothing to read yet. And if you rename an object while adding its first block, planning fails, so <a href="https://github.com/databricks/cli/blob/v1.33.0/bundle/direct/dresources/README.md#adopting-existing-resources-import_on_plan" target="_blank" rel="noopener">deploy the rename first</a>.</p>
+
+            <p>Staying on 1.32.0 only postpones the question, since it also removes unlisted principals on a later deploy, without listing them for approval. For secret scopes, 1.33.0 revokes less than before: a scope with no <code>permissions</code> in the bundle <a href="https://github.com/databricks/cli/blob/v1.33.0/CHANGELOG.md" target="_blank" rel="noopener">now keeps its access control list as it is</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="lakebase-postgres-migration-copy-once.html">Lakebase's Postgres migration copies once, so plan the write cutover</a></li>
+                <li><a href="databricks-simba-driver-end-dates.html">Databricks' new JDBC driver can look like a routine version bump</a></li>
+                <li><a href="snowflake-parquet-direct-registration-fee.html">Snowflake's new Parquet Direct fee can apply again to rewritten files</a></li>
+                <li><a href="databricks-token-lifetime-cap-deadlines.html">Databricks caps new token lifetimes at one year on March 15, 2027</a></li>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

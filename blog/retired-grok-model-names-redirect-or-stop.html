@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retired Grok model names can keep answering as another model | Ni Yao</title>
+    <meta name="description" content="Which old Grok API model names redirect, which one stopped, what the redirects cost, and how to find them in your code.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/retired-grok-model-names-redirect-or-stop">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/retired-grok-model-names-redirect-or-stop">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Retired Grok model names can keep answering as another model">
+    <meta property="og:description" content="Which old Grok API model names redirect, which one stopped, what the redirects cost, and how to find them in your code.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Retired Grok model names can keep answering as another model</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/x-and-xai.html">X and xAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A Grok API call that still succeeds may be running a different model from the one named in your code, at a different price. Under the <a href="https://docs.grok.com/developers/migration/may-15-retirement" target="_blank" rel="noopener">May 15, 2026 retirement guide</a>, old model names (called slugs) redirect to newer models, while the <a href="https://docs.grok.com/developers/release-notes" target="_blank" rel="noopener">release notes</a> say <code>grok-build-0.1</code> stopped being served on November 19, 2026. Search your configuration for these names instead of waiting for errors to find them.</p>
+
+            <h2>What each old name does</h2>
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Name you send</th><th scope="col">What the docs say happens</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>grok-4-0709</code>, <code>grok-4-fast-reasoning</code>, <code>grok-4-1-fast-reasoning</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/migration/may-15-retirement" target="_blank" rel="noopener">Served by <code>grok-4.3</code></a> with low reasoning effort</td></tr>
+            <tr><td><code>grok-3</code>, <code>grok-4-fast-non-reasoning</code>, <code>grok-4-1-fast-non-reasoning</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/migration/may-15-retirement" target="_blank" rel="noopener">Served by <code>grok-4.3</code></a> with reasoning turned off</td></tr>
+            <tr><td><code>grok-imagine-image-quality</code>, <code>grok-imagine-image-pro</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/migration/imagine-image-quality-nov-2" target="_blank" rel="noopener">Served by <code>grok-imagine-image-2.0</code></a> at low quality since November 2, 2026</td></tr>
+            <tr><td><code>grok-voice-transcribe-1.0</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/release-notes" target="_blank" rel="noopener">Routed to <code>grok-voice-transcribe-2.0</code></a> at the same price, with end of life on October 2, 2026</td></tr>
+            <tr><td><code>grok-code-fast-1</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/migration/may-15-retirement" target="_blank" rel="noopener">Routed to <code>grok-build-0.1</code></a>, which is no longer served</td></tr>
+            <tr><td><code>grok-build-0.1</code></td><td data-label="What the docs say happens"><a href="https://docs.grok.com/developers/release-notes" target="_blank" rel="noopener">No longer served</a> since November 19, 2026</td></tr>
+            </tbody>
+            </table>
+            <p>Reasoning effort is how much the model thinks before it answers. The guide assigns that setting by old name, and for <code>grok-3</code> it is none. The guide says redirected text requests are <a href="https://docs.grok.com/developers/migration/may-15-retirement" target="_blank" rel="noopener">billed at <code>grok-4.3</code> rates</a>, which are <a href="https://docs.grok.com/developers/pricing" target="_blank" rel="noopener">$1.25 per million input tokens and $2.50 per million output tokens</a>, doubling when the prompt reaches 200,000 tokens.</p>
+
+            <h2>The coding model chain has a gap</h2>
+            <p>The May guide sends <code>grok-code-fast-1</code> to <code>grok-build-0.1</code> and tells coding users to adopt that model, which has since reached end of life. The pages linked here do not say whether requests for either name now fail or go to another model, so send a test request with any you still use and move to a model on the current price list.</p>
+            <p>Be careful with the obvious substitute. The alias (alternative name) <code>grok-build-latest</code> belongs to <a href="https://docs.grok.com/developers/models/grok-4.5" target="_blank" rel="noopener">Grok 4.5</a>, which defaults to high reasoning effort, while the docs <a href="https://docs.grok.com/developers/models" target="_blank" rel="noopener">recommend Grok 4.7 for code</a>. Both cost <a href="https://docs.grok.com/developers/pricing" target="_blank" rel="noopener">$2 per million input tokens and $6 per million output tokens</a>.</p>
+            <p>Suppose a job uses 10 million input and 1 million output tokens a month, with no caching and every prompt under 200,000 tokens. At <code>grok-4.3</code> rates that is $15. At Grok 4.5 or 4.7 rates it is $26, before counting any change in how many tokens the model produces.</p>
+
+            <h2>Check the name, then the bill</h2>
+            <p>Start with a search for <code>grok-</code> in code, environment variables, gateway routes and evaluation scripts, and compare each hit with the table. A search for exact names can miss aliases.</p>
+            <p>Next, call <a href="https://docs.grok.com/developers/rest-api-reference/inference/models" target="_blank" rel="noopener"><code>GET /v1/language-models</code></a> with your API key. It lists the chat and image-understanding models available to that key, with their aliases. Image and video models have separate listing endpoints.</p>
+            <p>Then log what comes back. Chat Completions, Responses, image and video replies carry <a href="https://docs.grok.com/developers/cost-tracking" target="_blank" rel="noopener"><code>usage.cost_in_usd_ticks</code></a>, the cost of the request, where 10 billion ticks equal $1. For the image redirect, the vendor says this field shows the low-quality price, and the xAI SDK's gRPC (binary protocol) responses <a href="https://docs.grok.com/developers/migration/imagine-image-quality-nov-2" target="_blank" rel="noopener">report the model as <code>grok-imagine-image-2.0-low</code></a>. The May guide describes no response field that reveals a text redirect, so do not assume your logs will show one.</p>
+            <p>Finally, write the replacement model and its setting into the request yourself. For images, <code>grok-imagine-image-2.0</code> defaults to <code>quality: auto</code>, which <a href="https://docs.grok.com/developers/migration/imagine-image-quality-nov-2" target="_blank" rel="noopener">currently means low for generation and medium for editing</a>. Set the value you have tested.</p>
+            <p>Aliases also move. The docs say a plain model name <a href="https://docs.grok.com/developers/models" target="_blank" rel="noopener">points to the latest stable version and <code>-latest</code> to the latest version</a>, while a name with a date stays on one release. Retirement ends that: <code>grok-4-0709</code> has the dated form and now redirects. Use a dated name where one exists and results must stay comparable, and watch for retirement notices.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in X and xAI</h2>
+            <ul>
+                <li><a href="x-chat-connected-app-keys-break-rotation.html">An app the other user authorized can break your X Chat bot</a></li>
+                <li><a href="grok-sdk-default-host-moves-to-api-grok-com.html">The renamed Grok TypeScript SDK now calls api.grok.com by default</a></li>
+                <li><a href="grok-api-ramp-limit-slow-down.html">Grok API can return 429 even when you are under your rate limit</a></li>
+                <li><a href="topics/x-and-xai.html">All articles in X and xAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

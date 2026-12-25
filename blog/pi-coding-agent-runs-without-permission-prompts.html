@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pi has no built-in permission system, so plan the sandbox first | Ni Yao</title>
+    <meta name="description" content="Earendil's Pi coding agent runs with your account's permissions. How its isolation options differ, and what to check before a team adopts it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/pi-coding-agent-runs-without-permission-prompts">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/pi-coding-agent-runs-without-permission-prompts">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pi has no built-in permission system, so plan the sandbox first">
+    <meta property="og:description" content="Earendil's Pi coding agent runs with your account's permissions. How its isolation options differ, and what to check before a team adopts it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pi has no built-in permission system, so plan the sandbox first</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Pi, the open source coding agent from a startup called Earendil, has <a href="https://github.com/earendil-works/pi#permissions--containerization" target="_blank" rel="noopener">no built-in permission system</a>. Its security guide says Pi <a href="https://docs.earendil.com/pi/latest/security" target="_blank" rel="noopener">does not ask for approval before every tool call</a>, and can read, change and execute files with the permissions of the account that started it. The security policy says the agent <a href="https://github.com/earendil-works/pi/blob/main/SECURITY.md" target="_blank" rel="noopener">"intentionally does not have a sandbox"</a> and that monitoring or containing it is the user's responsibility. A team that adopts Pi has to decide what that account can reach before the first session.</p>
+            <p>Earendil <a href="https://earendil.com/posts/announcing-roam-and-seed/" target="_blank" rel="noopener">announced a $25 million seed round</a> led by USV, Accel and Balderton on December 21, 2026. Pi is an agent harness, meaning the program that connects a language model to your files and shell. It is <a href="https://github.com/earendil-works/pi/blob/main/LICENSE" target="_blank" rel="noopener">MIT licensed</a>, and you can connect it to <a href="https://github.com/earendil-works/pi#getting-started" target="_blank" rel="noopener">your own subscription or API key</a>. TechCrunch <a href="https://techcrunch.com/2026/12/21/earendil-releases-pi-roam-an-open-source-agentic-operating-system/" target="_blank" rel="noopener">describes it as an open source alternative</a> to Claude Code and Codex.</p>
+            <h2>Project trust is not a sandbox</h2>
+            <p>Pi does have a prompt that looks like a safety gate. Project trust asks before loading most settings and extensions that a repository supplies. The documentation is explicit that this <a href="https://docs.earendil.com/pi/latest/security" target="_blank" rel="noopener">does not limit what tool calls can access or affect</a>. Instruction files such as <code>AGENTS.md</code> load whether or not you trust the folder, unless you turn context loading off, so text planted in a repository can still steer the model. That attack is called prompt injection. The security policy says it <a href="https://github.com/earendil-works/pi/blob/main/SECURITY.md" target="_blank" rel="noopener">"cannot be protected against"</a>, so use Pi only in repositories you trust.</p>
+            <p>Scripted runs behave differently too. Print, JSON and RPC modes cannot show the trust prompt, so with the default setting and no saved decision they <a href="https://docs.earendil.com/pi/latest/security" target="_blank" rel="noopener">skip the protected project resources</a>. A CI job that depends on a repository's Pi settings then needs <code>--approve</code>. Approval also loads the repository's extensions, which are executable, and a pull request can change them, so use it only on code you have reviewed.</p>
+            <h2>Where to put the boundary</h2>
+            <p>Earendil's <a href="https://docs.earendil.com/pi/latest/containerization" target="_blank" rel="noopener">isolation guide</a> offers several setups, and they protect different things.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setup</th><th scope="col">What is contained</th><th scope="col">What to watch</th></tr></thead>
+            <tbody>
+            <tr><td>Plain Docker</td><td data-label="What is contained">All of Pi, including extensions</td><td data-label="What to watch">Credentials you pass in are readable inside</td></tr>
+            <tr><td>Docker Sandboxes</td><td data-label="What is contained">All of Pi, including extensions</td><td data-label="What to watch">A proxy can keep the real provider key on the host, but running <code>/login</code> inside the sandbox stores a real credential in it</td></tr>
+            <tr><td>NVIDIA OpenShell</td><td data-label="What is contained">All of Pi, under file, process and network policies</td><td data-label="What to watch">You need a gateway to run it</td></tr>
+            <tr><td>Gondolin micro-VM</td><td data-label="What is contained">Built-in tools and <code>!</code> shell commands only</td><td data-label="What to watch">Other extension tools still run on the host, and commands inherit its environment variables</td></tr>
+            </tbody>
+            </table>
+            <p>The security guide calls isolating the whole process <a href="https://docs.earendil.com/pi/latest/security" target="_blank" rel="noopener">"usually the strongest practical option"</a>. I would start there, with one working folder mounted and a short-lived, narrowly scoped key. A mounted folder is still writable unless you make it read-only, and network access still lets data leave.</p>
+            <h2>Check these before a team rollout</h2>
+            <p>Extensions can <a href="https://docs.earendil.com/pi/latest/extensions" target="_blank" rel="noopener">add permission gates</a>, such as a confirmation before <code>rm -rf</code>. A gate does not narrow what the process itself can reach, and extensions <a href="https://docs.earendil.com/pi/latest/security" target="_blank" rel="noopener">execute inside the Pi process</a>, so review them like any other dependency. The project's installer pins all dependencies, while a plain npm install <a href="https://github.com/earendil-works/pi#getting-started" target="_blank" rel="noopener">does not pin transitive ones</a> (the packages your packages pull in).</p>
+            <p>Look at <code>/share</code> as well. It uploads the session to your organization on Radius, Earendil's hosted service, if you are signed in there, and otherwise to <a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/usage.md" target="_blank" rel="noopener">what the documentation calls a private GitHub gist</a>. GitHub calls these gists secret and says they <a href="https://docs.github.com/en/get-started/writing-on-github/editing-and-sharing-content-with-gists/creating-gists" target="_blank" rel="noopener">"aren't private"</a>, because anyone who has the URL can see them. Sessions can hold file contents and credentials.</p>
+            <p>Radius is where Earendil charges. The optional service includes model inference and <a href="https://earendil.com/posts/radius/" target="_blank" rel="noopener">left alpha on December 10, 2026</a>, with memberships from $15 to $195 a month. Unused membership credit <a href="https://radius.earendil.com/docs/membership" target="_blank" rel="noopener">does not carry over</a>, and the organization's budgets do not apply to it. A setting decides whether requests stop or move to pay-as-you-go credit once it runs out. The provider page in Pi's repository <a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md" target="_blank" rel="noopener">still called Radius early alpha</a> on December 25, so ask which support terms apply.</p>
+            <p>Data terms differ by model. The Radius <a href="https://radius.earendil.com/docs/model-catalog" target="_blank" rel="noopener">model catalog</a> shows how long each provider may keep prompts and whether it may train on them. As of December 23, the provider of Flint, a model that is free for a limited time, may do both. On the organization's Privacy page, owners and admins can limit models by retention and training. The catalog covers the model providers only, so read <a href="https://radius.earendil.com/privacy" target="_blank" rel="noopener">Radius's privacy policy</a> for what the service itself keeps.</p>
+            <p>Pi Roam, announced with the funding, is a different product: a server on your own machine that <a href="https://docs.earendil.com/pi/latest/roam" target="_blank" rel="noopener">people and agents use together from a browser</a>. Its documentation calls it experimental. The announcement says it is accessible over the internet and <a href="https://earendil.com/posts/announcing-roam-and-seed/" target="_blank" rel="noopener">in public alpha, under active development</a>. Keep it away from production credentials until you have reviewed it for yourself.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="vapi-voice-agent-limits-before-you-buy.html">Size Vapi's call lines before a voice agent answers your phones</a></li>
+                <li><a href="coval-voice-agent-testing-questions.html">Before buying Coval, price the repeat calls your pass rate needs</a></li>
+                <li><a href="devin-what-pauses-when-budget-runs-out.html">Before buying Devin, find out what pauses when the budget runs out</a></li>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
