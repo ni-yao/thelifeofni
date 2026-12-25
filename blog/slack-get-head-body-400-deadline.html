@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slack will reject GET requests with a body from February 17, 2027 | Ni Yao</title>
+    <meta name="description" content="How to find Slack Web API calls that send a body with GET or HEAD, including empty JSON added by HTTP libraries, and fix them before the deadline.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/slack-get-head-body-400-deadline">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/slack-get-head-body-400-deadline">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Slack will reject GET requests with a body from February 17, 2027">
+    <meta property="og:description" content="How to find Slack Web API calls that send a body with GET or HEAD, including empty JSON added by HTTP libraries, and fix them before the deadline.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Slack will reject GET requests with a body from February 17, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/salesforce.html">Salesforce</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>From February 17, 2027, Slack's Web API <a href="https://docs.slack.dev/changelog/2026-11-get-head-requests-with-body/" target="_blank" rel="noopener">will reject <code>GET</code> and <code>HEAD</code> requests that include a request body</a>. If a script, bot or integration of yours reads from Slack with <code>GET</code>, check what it puts on the wire, because an HTTP library can attach a body that nobody meant to send.</p>
+
+            <p>Slack's changelog says these calls will <a href="https://docs.slack.dev/changelog/2026-11-get-head-requests-with-body/" target="_blank" rel="noopener">fail with HTTP status 400, or 403 once the rule is enforced at the CloudFront edge</a> (CloudFront is Amazon's content delivery network). Requests without a body and all <code>POST</code> requests are not affected. Alert on both status codes. CloudFront's own documentation says it <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html" target="_blank" rel="noopener">answers a <code>GET</code> that has a body with 403 Forbidden</a>, which an on-call engineer could easily mistake for a token or permission problem.</p>
+
+            <h2>Where the unwanted body comes from</h2>
+
+            <p>The body can be as small as an empty JSON object, <code>{}</code>. The changelog names <a href="https://docs.slack.dev/changelog/2026-11-get-head-requests-with-body/" target="_blank" rel="noopener">these patterns as likely to be affected</a> when the method is <code>GET</code>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Client</th><th scope="col">What to search for</th></tr></thead>
+            <tbody>
+            <tr><td>axios (JavaScript)</td><td data-label="What to search for">a <code>data</code> option</td></tr>
+            <tr><td>Guzzle (PHP)</td><td data-label="What to search for">a <code>json</code> or <code>form_params</code> option</td></tr>
+            <tr><td>requests or aiohttp (Python)</td><td data-label="What to search for">a <code>data=</code> or <code>json=</code> argument</td></tr>
+            <tr><td>Any client</td><td data-label="What to search for">method arguments in a form-encoded body</td></tr>
+            </tbody>
+            </table>
+
+            <p>Python's requests library shows why reading the code takes some care. Its <a href="https://github.com/psf/requests/blob/main/src/requests/models.py" target="_blank" rel="noopener">body preparation code</a> builds a JSON body whenever <code>json</code> is anything other than <code>None</code> and no <code>data</code> was given. A shared helper that defaults to <code>json={}</code> therefore sends two bytes of body on every read.</p>
+
+            <pre class="code-block"><code># Sends a body ("{}"), so it is affected
+requests.get(url, headers=auth, json={})
+
+# Arguments in the query string, no body
+requests.get(url, headers=auth,
+             params={"channel": "C123", "limit": 100})</code></pre>
+
+            <p>Shell scripts deserve the same search. Look for <code>curl</code> commands that combine <code>-X GET</code> with <code>-d</code> or <code>--json</code>. If the data is in <code>key=value</code> form, replace <code>-X GET</code> with the <a href="https://github.com/curl/curl/blob/master/docs/cmdline-opts/get.md" target="_blank" rel="noopener"><code>--get</code> option</a> (<code>-G</code>), which moves the data into the URL's query string. Move any <code>token</code> field to the <code>Authorization</code> header first, or it ends up in the URL as well. If you call Slack with the <code>slack api</code> command of the Slack CLI, the changelog says to <a href="https://docs.slack.dev/changelog/2026-11-get-head-requests-with-body/" target="_blank" rel="noopener">upgrade to version 4.12.0 or later and pass <code>GET</code> arguments as <code>key=value</code></a> instead of using <code>--json</code>.</p>
+
+            <h2>Two fixes and two traps</h2>
+
+            <p>You can keep <code>GET</code> and move the arguments into the query string, or switch the call to <code>POST</code>. The first trap is carrying a JSON body over to <code>POST</code>. Slack's method pages say that <a href="https://docs.slack.dev/reference/methods/users.info/" target="_blank" rel="noopener">arguments in a JSON body are ignored by methods that do not list <code>application/json</code> as a content type</a>. The page for <code>users.info</code> lists only <code>application/x-www-form-urlencoded</code>, while <a href="https://docs.slack.dev/reference/methods/conversations.history/" target="_blank" rel="noopener"><code>conversations.history</code> lists both</a>, so check the page of each method that you call. Where you do send JSON, Slack's Web API guide says to <a href="https://docs.slack.dev/apis/web-api/" target="_blank" rel="noopener">set the <code>Content-type: application/json</code> header and not to mix in arguments from the query string or a form-encoded body</a>.</p>
+
+            <p>The second trap is the token. Do not move it into the URL along with the other arguments. Send it as a bearer token in the <code>Authorization</code> header; the guide says <a href="https://docs.slack.dev/apis/web-api/" target="_blank" rel="noopener">tokens cannot be sent as a query parameter</a>. This matters most in old code that puts the token and the arguments together in one form body, where a mechanical rewrite would carry both into the query string.</p>
+
+            <h2>How to find the callers</h2>
+
+            <p>I would start at whatever can see outbound requests, such as an egress proxy that decrypts traffic or the debug log of your HTTP client. Keep tokens out of those logs. Filter for <code>GET</code> or <code>HEAD</code> requests to <code>slack.com/api/</code> that carry a nonzero <code>Content-Length</code> or use chunked transfer encoding (a way of sending a body without stating its size first). That catches bodies added by wrappers and defaults that a text search misses.</p>
+
+            <p>Then search the code for the patterns above, including jobs that run monthly or only during incidents, which a week of logs may not show. Code that uses only the <code>WebClient</code> class of Slack's <a href="https://github.com/slackapi/node-slack-sdk/blob/main/packages/web-api/src/WebClient.ts" target="_blank" rel="noopener">Node SDK</a> or <a href="https://github.com/slackapi/python-slack-sdk/blob/main/slack_sdk/web/base_client.py" target="_blank" rel="noopener">Python SDK</a> can come last: in the current source code, both send every Web API call as <code>POST</code>. For integrations that someone else hosts, ask the vendor whether any of its Slack Web API reads send a body. A good answer says how the vendor checked the actual requests.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Salesforce</h2>
+            <ul>
+                <li><a href="salesforce-api-versions-31-40-retirement.html">Find Salesforce API calls on versions 31 to 40 before Summer '28</a></li>
+                <li><a href="salesforce-chatgpt-beta-write-tool-controls.html">Salesforce in ChatGPT is still beta. Check the write tool first</a></li>
+                <li><a href="salesforce-agent-action-pricing-flow-triggers.html">A Salesforce trigger can make an agent's write cost 10 times as much</a></li>
+                <li><a href="salesforce-sso-password-fallback-mfa.html">SSO users need a Salesforce MFA method to keep password login</a></li>
+                <li><a href="salesforce-soap-login-token-deadline.html">Salesforce SOAP logins can fail on January 31, before Summer '27</a></li>
+                <li><a href="topics/salesforce.html">All articles in Salesforce</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

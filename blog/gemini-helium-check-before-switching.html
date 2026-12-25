@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Gemini Helium at a lower thinking level than you run Hydrogen | Ni Yao</title>
+    <meta name="description" content="Same token prices, so Google's newer model saves money mainly at lower thinking levels, where an independent test also found more guessing.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gemini-helium-check-before-switching">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gemini-helium-check-before-switching">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test Gemini Helium at a lower thinking level than you run Hydrogen">
+    <meta property="og:description" content="Same token prices, so Google's newer model saves money mainly at lower thinking levels, where an independent test also found more guessing.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test Gemini Helium at a lower thinking level than you run Hydrogen</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run Gemini 4 Hydrogen, Google's newer Gemini Helium is worth testing, but changing the model ID alone may not lower your bill. Both models <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">list at $1.50 per million input tokens and $7.50 per million output tokens</a>, so any saving has to come from using fewer tokens, mainly by running Helium at a lower thinking level (the setting for how much the model reasons before it answers).</p>
+
+            <p>Google <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/" target="_blank" rel="noopener">announced Helium on December 18, 2026</a>. The API model ID is <code>gemini-helium</code>, and Google's developer notes say that it <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" target="_blank" rel="noopener">succeeds Hydrogen for high-volume workloads</a>. Hydrogen <a href="https://thenewstack.io/google-gemini-helium-model/" target="_blank" rel="noopener">will remain available in the API</a>, The New Stack reports.</p>
+
+            <h2>Where the saving comes from</h2>
+
+            <p>Google says that Helium at its default setting <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/" target="_blank" rel="noopener">matches Hydrogen's top intelligence score with over 40% fewer output tokens</a>. The default is <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" target="_blank" rel="noopener"><code>high</code></a>, one of five levels from <code>minimal</code> to <code>xhigh</code>. The independent testing firm Artificial Analysis reports the same match on its Intelligence Index, a composite of several benchmarks: Helium at <code>high</code> and Hydrogen at <code>xhigh</code> <a href="https://artificialanalysis.ai/articles/gemini-helium" target="_blank" rel="noopener">both score 50, at $2.28 and $3.61 per task</a>.</p>
+
+            <p>That saving applies only if you run Hydrogen at <code>xhigh</code>. Hydrogen <a href="https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen" target="_blank" rel="noopener">also defaults to <code>high</code></a>, and at the same level <a href="https://artificialanalysis.ai/articles/gemini-helium" target="_blank" rel="noopener">the two models write about as many output tokens</a>, so the gain is mostly a higher score: at <code>xhigh</code>, 55 against 50, for $3.80 against $3.61 per task. To save from the default, test <code>medium</code>, where Google says that estimated costs in its internal coding tests were <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/" target="_blank" rel="noopener">20% to 30% lower than Hydrogen's</a>.</p>
+
+            <p>Output is also only part of a bill. Suppose two uncached workloads each get exactly 40% fewer output tokens on Helium, with unchanged input.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Tokens per task on Hydrogen</th><th scope="col">Hydrogen cost</th><th scope="col">Helium cost</th><th scope="col">Saving</th></tr></thead>
+            <tbody>
+            <tr><td>20,000 input, 4,000 output</td><td data-label="Hydrogen cost">$0.060</td><td data-label="Helium cost">$0.048</td><td data-label="Saving">20%</td></tr>
+            <tr><td>200,000 input, 8,000 output</td><td data-label="Hydrogen cost">$0.360</td><td data-label="Helium cost">$0.336</td><td data-label="Saving">About 7%</td></tr>
+            </tbody>
+            </table>
+
+            <p>Agents that resend large codebases or long histories look like the second row. For them, caching matters more than shorter answers: repeated input read from the cache is <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">listed at $0.075 per million tokens</a> instead of $1.50. From January 12, 2027, tokens written to the cache <a href="https://aistudio.google.com/docs/caching" target="_blank" rel="noopener">will be billed at 1.25 times the input price</a>, and Google Cloud <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">lists that rate for both models</a>.</p>
+
+            <h2>Lower levels guess more often</h2>
+
+            <p>Artificial Analysis also measures how often a model gives a wrong answer when it does not know the right one, instead of holding back. It calls this the <a href="https://artificialanalysis.ai/evaluations/omniscience" target="_blank" rel="noopener">hallucination rate</a> on AA-Omniscience, a test of factual recall. Hydrogen scored a low 8%, with no level given. <a href="https://artificialanalysis.ai/articles/gemini-helium" target="_blank" rel="noopener">Helium scored 18% at <code>xhigh</code>, 30% at <code>low</code> and 59% at <code>minimal</code></a>, a level that Hydrogen does not have. The article has no rate for the default <code>high</code>. For scale, it reports 55% for GPT-6.2 Sol at <code>max</code>. Helium also answered more questions correctly than Hydrogen, 56% at <code>xhigh</code> against 50%.</p>
+
+            <p>Google says that in its internal evaluations Helium <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/" target="_blank" rel="noopener">cut fabricated claims nearly in half</a> compared with Hydrogen. Neither result tells you the error rate on your own documents, so add unanswerable questions to your test set and count how often each model makes something up.</p>
+
+            <h2>What to check before you switch</h2>
+
+            <ul>
+            <li>Set the thinking level explicitly, then run your own tasks at the level you use on Hydrogen and at least one level below. Record pass rate, output tokens (thinking is billed) and time. <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">Batch pricing is half the standard input and output rates</a>.</li>
+            <li>If you feed it video or PDFs, compare results on the same files. Unless you set otherwise, Helium <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" target="_blank" rel="noopener">receives PDF pages as images without their embedded text and picks the video processing mode itself</a>.</li>
+            <li>If you are coming from Gemini 3.8 Flash or earlier, also remove <code>temperature</code>, <code>top_p</code>, <code>top_k</code> and <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" target="_blank" rel="noopener">explicit context caching</a>. Automatic caching still works for prompts of 4,096 tokens or more.</li>
+            <li>As with Hydrogen, a single request <a href="https://aistudio.google.com/docs/whats-new-gemini-helium" target="_blank" rel="noopener">returns at most 65,536 output tokens</a>, and longer answers need background execution. Google's model card <a href="https://deepmind.google/models/model-cards/gemini-helium/" target="_blank" rel="noopener">says 128K</a>, so plan on the smaller figure.</li>
+            </ul>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Anthropic and Google</h2>
+            <ul>
+                <li><a href="claude-opus-45-retirement-migration.html">Claude Opus 4.5 retires January 22: fix these requests before moving</a></li>
+                <li><a href="gemini-flash-introductory-price-ends.html">Gemini 3.8 Flash list price doubles on January 1, 2027</a></li>
+                <li><a href="opus-refusals-need-a-fallback-plan.html">Claude Opus 5.6 refusals return HTTP 200, so check the stop reason</a></li>
+                <li><a href="sonnet-5-6-same-price-breaking-changes.html">Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5</a></li>
+                <li><a href="topics/anthropic-and-google-models.html">All articles in Anthropic and Google</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

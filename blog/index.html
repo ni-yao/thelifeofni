@@ -44,13 +44,13 @@
                     <p class="row-body">
                         <a href="topics/data-center-networks.html">Data center and AI cluster networks</a> (6),
                         <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a> (11),
-                        <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a> (5)
+                        <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a> (6)
                     </p>
                 </li>
                 <li class="row topic">
                     <h3>Site reliability</h3>
                     <p class="row-body">
-                        <a href="topics/incident-response.html">SLOs, alerting and incident response</a> (10),
+                        <a href="topics/incident-response.html">SLOs, alerting and incident response</a> (11),
                         <a href="topics/kubernetes.html">Kubernetes and safe deploys</a> (5),
                         <a href="topics/observability.html">Observability and resilience</a> (5)
                     </p>
@@ -67,8 +67,8 @@
                     <p class="row-body">
                         <a href="topics/agent-architecture.html">Agent architecture</a> (11),
                         <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a> (11),
-                        <a href="topics/agent-operations.html">Agent evaluation and operations</a> (5),
-                        <a href="topics/coding-agents.html">Coding agents</a> (5)
+                        <a href="topics/agent-operations.html">Agent evaluation and operations</a> (6),
+                        <a href="topics/coding-agents.html">Coding agents</a> (6)
                     </p>
                 </li>
                 <li class="row topic">
@@ -80,16 +80,16 @@
                         <a href="topics/aws-ai.html">AWS AI</a> (5),
                         <a href="topics/google-cloud.html">Google Cloud</a> (6),
                         <a href="topics/google-cloud-ai.html">Google Cloud AI</a> (6),
-                        <a href="topics/nvidia.html">Nvidia</a> (10),
-                        <a href="topics/salesforce.html">Salesforce</a> (5),
+                        <a href="topics/nvidia.html">Nvidia</a> (11),
+                        <a href="topics/salesforce.html">Salesforce</a> (6),
                         <a href="topics/cisco.html">Cisco</a> (4),
                         <a href="topics/cyberark.html">CyberArk</a> (4),
                         <a href="topics/palantir.html">Palantir</a> (4),
                         <a href="topics/palo-alto-networks.html">Palo Alto Networks</a> (4),
                         <a href="topics/x-and-xai.html">X and xAI</a> (5),
                         <a href="topics/cloudflare.html">Cloudflare</a> (5),
-                        <a href="topics/oracle.html">Oracle</a> (3),
-                        <a href="topics/servicenow.html">ServiceNow</a> (4),
+                        <a href="topics/oracle.html">Oracle</a> (4),
+                        <a href="topics/servicenow.html">ServiceNow</a> (5),
                         <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a> (5),
                         <a href="topics/crowdstrike.html">CrowdStrike</a> (4)
                     </p>
@@ -106,8 +106,8 @@
                 <li class="row topic">
                     <h3>AI models</h3>
                     <p class="row-body">
-                        <a href="topics/openai-models.html">OpenAI</a> (9),
-                        <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a> (4),
+                        <a href="topics/openai-models.html">OpenAI</a> (10),
+                        <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a> (5),
                         <a href="topics/open-weight-models.html">Open-weight models</a> (4)
                     </p>
                 </li>
@@ -125,6 +125,76 @@
         <section class="section" aria-labelledby="latest">
             <h2 id="latest">Latest articles</h2>
             <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="check-ip-cidr-values-before-kubernetes-1-38.html">Find bad IP and CIDR values before Kubernetes 1.38 locks the check</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Malformed addresses in stored objects can block a restore, a replacement pod or even a scale-up. A short script and a dry run help find them first.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="error-budget-policy-before-breach.html">Decide what an empty error budget stops before it empties</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">A missed SLO changes little without written rules. Google's two examples and GitLab's policy differ on what stops and on what lets it start again.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="rebaseline-evals-when-the-judge-model-retires.html">Re-baseline your eval grader before its model is retired</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">If GPT-4o, GPT-4.1 or Claude Opus 4.5 grades your agent tests, run old and new graders on the same transcripts before the January 2027 shutdowns.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="read-only-tests-for-coding-agents.html">Make tests read-only for coding agents, then check again at merge</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">A passing run means less if the agent could edit the tests. How to lock them in Claude Code and GitHub, and which cheats still get through.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="dynamo-cve-fixed-in-1-6.html">Upgrade Nvidia Dynamo to 1.6.2, since 1.6.0 leaves one flaw open</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">A December bulletin lists 13 Dynamo vulnerabilities. Which releases are exposed, how to check running images and what order to upgrade in.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="slack-get-head-body-400-deadline.html">Slack will reject GET requests with a body from February 17, 2027</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">An HTTP helper that adds an empty {} to a read call is enough to break it. Where to look, and how to move arguments without leaking the token.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="heatwave-mysql-80-forced-upgrade-april-2027.html">Upgrade HeatWave MySQL 8.0 before April 2027, and test your way back first</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Oracle upgrades leftover 8.0 DB systems automatically after April 2027. Its pages disagree on whether a restored backup stays on 8.0, so try a restore first.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="servicenow-aws-agent-controls-preview.html">ServiceNow's new AWS agent controls are in preview, so set limits in AWS</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">A token budget that flags agents is not one that stops them. What you can enforce in Amazon Bedrock AgentCore while ServiceNow's new controls are in preview.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="openai-fine-tuned-models-end-with-base-model.html">Your fine-tuned OpenAI model ends when its base model does</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Fine-tunes on GPT-4o and GPT-4.1 stop on January 14, 2027, and you cannot retrain on the replacement. What to save first and how to test a longer prompt.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="gemini-helium-check-before-switching.html">Test Gemini Helium at a lower thinking level than you run Hydrogen</a>
+                        <p class="dates"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, 4:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Helium costs the same per token as Hydrogen. Where the savings come from, what an independent test found, and what to check before switching.</p>
+                </li>
                 <li class="row">
                     <div>
                         <a href="vxlan-underlay-mtu-arithmetic.html">Size the VXLAN underlay MTU by adding headers, then test it</a>
@@ -222,76 +292,6 @@
                         <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
                     </div>
                     <p class="row-body">A lost metric can look like a healthy one. Compare the defaults in common alerting tools and check what reaches your pager.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="etcd-full-database-recovery-order.html">A full etcd needs a defrag and a disarm before it takes writes</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Compaction frees space inside the database file, but upstream etcd measures the whole file. Here is the recovery order and how EKS differs.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="grpc-calls-have-no-default-deadline.html">gRPC sets no deadline unless your code or config does</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">A call without a deadline can wait indefinitely. Check the client, the next service in the chain and the proxy, which has its own idea of how long is too long.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="idle-demo-environments-pause-delete.html">Check the idle limit on every demo environment before you need it</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Free demo environments can pause, expire or vanish after 7 to 90 idle days. A table of four vendors' rules and what to check before a customer meeting.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="fine-tuning-eu-ai-act-model-provider.html">Fine-tuning a model rarely makes you its provider under the EU AI Act</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">A one-line compute estimate answers the model question for many fine-tunes. What the system is used for is the question that needs more care.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="langgraph-durability-modes.html">LangGraph's durability setting decides what a crash costs your agent</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">The default saves state while the next step is already running. Here is what each mode can lose, with the cost of waiting and of storing worked out.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="mcp-client-id-metadata-documents.html">MCP's URL-based client IDs make your auth server fetch strangers' files</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Client ID Metadata Documents turn a web address into a client ID. Set fetch limits and a trust policy before you enable them.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="check-what-your-agent-vendor-bills-as-an-outcome.html">Check what your AI agent vendor counts as a finished task</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Fin, Zendesk, HubSpot and Agentforce treat silence, handoffs and waiting periods differently on the bill. Compare those rules before comparing rates.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="skipped-agent-review-check-passes.html">A required Claude review can pass a fork pull request unreviewed</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Since version 1.0.288, Claude Code's GitHub Action skips forks by default. See when a skipped review counts as a pass, and one step that makes it fail instead.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="azure-cobalt-200-migration-checks.html">Check images and disk paths before moving to Azure Cobalt 200 VMs</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Arm64 images, NVMe disk paths, the Linux network driver, no live migration on Dpsv7, and the region and quota checks to run before a Cobalt 200 pilot.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="foundry-classic-agents-retirement-migration.html">Moving to new Foundry agents leaves your chat history behind</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Before classic agents retire on March 31, 2027, export the history you need and decide how long the new service should keep conversations.</p>
                 </li>
             </ul>
         </section>

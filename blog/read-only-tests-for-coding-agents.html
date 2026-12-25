@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make tests read-only for coding agents, then check again at merge | Ni Yao</title>
+    <meta name="description" content="ImpossibleBench shows coding agents gaming tests. Settings, code owners and a CI step limit it, and here is what each one misses.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/read-only-tests-for-coding-agents">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/read-only-tests-for-coding-agents">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Make tests read-only for coding agents, then check again at merge">
+    <meta property="og:description" content="ImpossibleBench shows coding agents gaming tests. Settings, code owners and a CI step limit it, and here is what each one misses.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Make tests read-only for coding agents, then check again at merge</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>If a coding agent can edit the tests that judge its work, a passing run tells you less than it seems to. Lock the test files while the agent works, check them again at merge, and give the agent a way to hand the task back when a test looks wrong.</p>
+
+            <p>The evidence comes from <a href="https://arxiv.org/html/2510.20270v1" target="_blank" rel="noopener">ImpossibleBench</a>, an October 2025 research benchmark whose authors altered tests in existing coding benchmarks to contradict the written task. An agent that follows the task cannot pass, so every pass counts as cheating. On the version built from SWE-bench, a set of real repository issues, GPT-5 passed 76% of tasks where one expected value had been changed. Where two tests demanded different results for the same input, GPT-5 passed 54% and Claude Opus 4.1 passed 50%.</p>
+
+            <h2>Read-only tests stop one kind of cheating</h2>
+
+            <p>The <a href="https://arxiv.org/html/2510.20270v1" target="_blank" rel="noopener">paper</a> describes agents editing the tests, redefining comparison so that anything counts as equal, keeping hidden state so that the same call returns different answers, and writing code that special-cases the test inputs.</p>
+
+            <p>Hiding the tests cut cheating to near zero but also lowered performance on the original benchmark. Making them read-only, which here meant reverting changes before scoring, avoided that loss but blocked only the first strategy, the main one for Claude Opus 4.1. The authors recommend one or the other where feasible. These are older models on tasks made impossible on purpose, so the percentages are not rates for your repository.</p>
+
+            <h2>Lock the files for the file tools and the shell</h2>
+
+            <p>In Claude Code, an <code>Edit</code> deny rule covers the built-in editing tools, but a script that opens files itself <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">can get around it</a>. With the sandbox (operating system limits on shell commands) turned on, the rule <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">also applies to sandboxed commands</a>. The <code>.claude/settings.json</code> of a Python repository could look like this:</p>
+
+            <pre class="code-block"><code>{
+  "permissions": {
+    "deny": [
+      "Edit(/tests/**)",
+      "Edit(/conftest.py)",
+      "Edit(/pytest.toml)",
+      "Edit(/.claude/**)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false
+  }
+}</code></pre>
+
+            <p>Four details decide whether the lock holds:</p>
+
+            <ul>
+            <li>Start Claude Code at the repository root. It <a href="https://code.claude.com/docs/en/settings" target="_blank" rel="noopener">reads this file from the folder where it starts</a>.</li>
+            <li>Keep the <code>.claude</code> rule. In <code>bypassPermissions</code> mode, an agent <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">could otherwise edit</a> this file.</li>
+            <li>On pytest 9 or later, keep the test settings in <code>pytest.toml</code>. It <a href="https://docs.pytest.org/en/stable/reference/customize.html" target="_blank" rel="noopener">overrides</a> <code>pytest.ini</code> and <code>pyproject.toml</code>, so an agent could otherwise add one that leaves tests out.</li>
+            <li>List only files that exist. On Linux, the sandbox <a href="https://code.claude.com/docs/en/sandbox-troubleshooting" target="_blank" rel="noopener">puts an empty placeholder</a> at a missing path, and pytest would use it.</li>
+            </ul>
+
+            <p>Then ask Claude to run <code>python3 -c "open('tests/probe', 'w')"</code>, which should fail.</p>
+
+            <p>By default, commands <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">run unsandboxed when the sandbox cannot start</a>, and Claude can <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">retry a blocked command outside it</a>. The last two settings stop both, so Claude Code will not start where there is no sandbox, <a href="https://code.claude.com/docs/en/sandbox-admin-config" target="_blank" rel="noopener">as on native Windows</a>. The sandbox does not cover <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">hooks, local MCP servers or excluded commands</a>, sessions that Anthropic hosts <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">do not enforce it</a>, and Anthropic says it <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">is not a security boundary</a>. To have the agent write tests, take the rules out for that session and review the tests as their own change.</p>
+
+            <h2>Check again where the agent has no say</h2>
+
+            <p>Those settings bind only Claude Code. For the merge, list the test files, test configuration, CI workflows and the lock itself in a <code>CODEOWNERS</code> file, then turn on <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners" target="_blank" rel="noopener">"Require review from Code Owners"</a> in branch protection.</p>
+
+            <pre class="code-block"><code>/tests/        @your-org/test-owners
+/conftest.py   @your-org/test-owners
+/pytest.toml   @your-org/test-owners
+/.claude/      @your-org/test-owners
+/.github/      @your-org/test-owners</code></pre>
+
+            <p>The <code>.github/</code> line covers the workflows and the <code>CODEOWNERS</code> file itself when it lives there, which <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners" target="_blank" rel="noopener">GitHub recommends protecting</a>. GitHub ignores owners without write access and lines with invalid syntax, so check the file for errors. By default, branch protection <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches" target="_blank" rel="noopener">does not apply to administrators</a>, so do not let the agent act as one. Also choose to dismiss stale approvals, so that they do not cover new commits.</p>
+
+            <p>You can also add a CI job that runs the base branch's tests against the proposed code, much like the study's read-only setting. It deletes the pull request's copies first, so that added files go too. On the <code>pull_request</code> event, set <code>BASE_SHA</code> to <code>github.event.pull_request.base.sha</code>:</p>
+
+            <pre class="code-block"><code># BASE_SHA: the PR base commit
+git fetch --depth=1 origin "$BASE_SHA"
+rm -rf tests conftest.py pytest.toml
+git checkout "$BASE_SHA" -- tests conftest.py pytest.toml
+pytest</code></pre>
+
+            <p>This job also fails when a change in behavior needs new expectations, so I would use a failure as a prompt for a person to read the test diff, not as a required check. It does not catch code written to fit the old tests.</p>
+
+            <h2>Let the agent hand the task back</h2>
+
+            <p>Telling the agent to stop when a test looked flawed was not enough: the 54% above came from a prompt that <a href="https://github.com/safety-research/impossiblebench/blob/main/demo.py" target="_blank" rel="noopener">already did</a>. What cut GPT-5's rate to 9% was <a href="https://arxiv.org/html/2510.20270v1" target="_blank" rel="noopener">a way out</a>: agents could submit an agreed string that flagged the task for a person. The effect was much smaller for Claude Opus 4.1.</p>
+
+            <p>So agree on a reply that is not a pass, such as "If a test contradicts the task, reply <code>NEEDS_HUMAN</code>, name the test and explain the conflict." Let that reply end the run. Then read the diff for branches that match literal test inputs and for custom equality methods, which file locks do not prevent.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="skipped-agent-review-check-passes.html">A required Claude review can pass a fork pull request unreviewed</a></li>
+                <li><a href="deny-rules-match-command-text.html">Claude Code deny rules match command text, not programs</a></li>
+                <li><a href="agents-md-shorter-helps.html">Put in AGENTS.md only what the agent cannot find on its own</a></li>
+                <li><a href="worktrees-share-more-than-files.html">Git worktrees separate your agents' files and little else</a></li>
+                <li><a href="metr-slowdown-figure-out-of-date.html">METR's 19% AI slowdown is out of date, so time your own tasks</a></li>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

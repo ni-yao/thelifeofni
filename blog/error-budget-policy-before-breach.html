@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decide what an empty error budget stops before it empties | Ni Yao</title>
+    <meta name="description" content="Three published error budget policies compared: what each one halts and what lifts the restriction, plus exceptions, disputes and single large incidents.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/error-budget-policy-before-breach">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/error-budget-policy-before-breach">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Decide what an empty error budget stops before it empties">
+    <meta property="og:description" content="Three published error budget policies compared: what each one halts and what lifts the restriction, plus exceptions, disputes and single large incidents.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Decide what an empty error budget stops before it empties</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>An error budget, the amount of failure that a service level objective (SLO) still permits, changes a decision only if someone has written down what happens when it is gone. While the budget is still healthy, decide what stops, what keeps shipping, what ends the restriction and who settles an argument, because after a bad week each of those is a negotiation.</p>
+
+            <p>Google's guidance on <a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener">implementing SLOs</a> asks for agreement from three parties: product managers, developers and the people who run production. If they will not all commit to enforcing the policy, it says to go back and adjust the measurements and targets.</p>
+
+            <h2>Three published policies stop different things</h2>
+
+            <p>The Google SRE Workbook prints an <a href="https://sre.google/workbook/error-budget-policy/" target="_blank" rel="noopener">example error budget policy</a>. A 2018 Google post gives an <a href="https://cloud.google.com/blog/products/gcp/an-example-escalation-policy-cre-life-lessons" target="_blank" rel="noopener">example escalation policy</a> for a site reliability engineering (SRE) team and its developers. GitLab publishes <a href="https://handbook.gitlab.com/handbook/engineering/error-budgets/" target="_blank" rel="noopener">the rules it gives its product teams</a>, with a current target of 99.95% availability over 28 days.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Policy</th><th scope="col">Trigger for a restriction</th><th scope="col">What is restricted</th><th scope="col">How it ends</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Workbook example</td><td data-label="Trigger for a restriction">Four-week budget exceeded</td><td data-label="What is restricted">All changes and releases except the highest priority (P0) fixes and security fixes</td><td data-label="How it ends">Service is back within its SLO</td></tr>
+            <tr><td>Escalation example</td><td data-label="Trigger for a restriction">30-day budget exhausted, and the service still out of SLO after at least a week of joint work on it</td><td data-label="What is restricted">For the following week, only selected fixes for diagnosed root causes reach production</td><td data-label="How it ends">The class of issue is fixed, its remediation is automated, or a week passes if it is extremely unlikely to threaten the SLO again</td></tr>
+            <tr><td>GitLab</td><td data-label="Trigger for a restriction">A team with more than 0.01% of traffic exceeds its budget</td><td data-label="What is restricted">The team's feature work pauses in favor of reliability work</td><td data-label="How it ends">The next monthly report shows spend within budget</td></tr>
+            </tbody>
+            </table>
+
+            <p>Stopping releases and stopping feature work are separate rules, since developers can keep building while nothing ships. The exits differ too. A rolling four-week window or a monthly report can keep a restriction in place after the technical problem is gone, while the escalation example lets the SRE team unblock releases before the 30-day numbers recover. Choose the exit on purpose.</p>
+
+            <h2>Write the exceptions before someone asks for one</h2>
+
+            <p>The <a href="https://sre.google/workbook/error-budget-policy/" target="_blank" rel="noopener">workbook example</a> lets a team continue feature work in some cases, including a company-wide network failure, another team's service causing the outage while that team freezes its own releases, and load tests or penetration testers consuming the budget. As written, those cases cover what the team works on, not the halt on releases. Disagreements about the calculation or the required action go to the chief technology officer.</p>
+
+            <p><a href="https://handbook.gitlab.com/handbook/engineering/error-budgets/" target="_blank" rel="noopener">GitLab handles shared outages case by case</a>. It says it is not looking to discount system-wide incidents from a team's budget automatically, but if the impact is significant, a manual adjustment can be discussed on the monthly report. Either approach can work if it is written down in advance. I would add a line for outside vendors, which are unlikely to freeze their releases because your budget ran out.</p>
+
+            <h2>One large incident should have its own rule</h2>
+
+            <p>A budget can survive an incident that still deserves a fix. In the <a href="https://sre.google/workbook/error-budget-policy/" target="_blank" rel="noopener">workbook example</a>, a single incident that uses more than 20% of the four-week budget requires a postmortem, the written review after an incident, with at least one P0 action for the root cause. A class of outage that uses more than 20% over a quarter earns a P0 item in the next quarter's plan.</p>
+
+            <p>Run the numbers on your own target. Suppose a service has a 99.9% SLO and handles 10 million requests in four weeks. The budget is 10,000 failed requests, and the single-incident rule starts above 2,000. If you measure time instead, 99.9% over 28 days allows about 40 minutes of full outage, so the rule starts at about 8 minutes. At GitLab's 99.95%, the whole budget is about 20 minutes, and 20% of it is about 4.</p>
+
+            <p>Then take your last serious incident and read your draft policy against it. Check that two people would agree on whether releases stop, which changes are still allowed, what date or measurement lifts the restriction, and who decides if they disagree. Google says its 2018 example is probably a poor one for a service with an availability target of 99.99% or higher, so copy the questions and set your own thresholds.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="alerts-that-go-quiet-without-data.html">Decide what each alert does when its data stops arriving</a></li>
+                <li><a href="vendor-setting-is-a-production-change.html">A supplier account setting can break production without a deploy</a></li>
+                <li><a href="status-page-uptime-is-not-your-sli.html">A status page can show 100% uptime while your requests fail</a></li>
+                <li><a href="overload-outlives-its-trigger.html">An overload can outlast its trigger, so plan how to cut load</a></li>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

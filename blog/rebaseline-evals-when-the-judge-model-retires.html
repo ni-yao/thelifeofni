@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Re-baseline your eval grader before its model is retired | Ni Yao</title>
+    <meta name="description" content="OpenAI and Anthropic shut down GPT-4o, GPT-4.1 and Claude Opus 4.5 in January 2027. How to move an LLM grader without mistaking its changes for your agent's.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/rebaseline-evals-when-the-judge-model-retires">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/rebaseline-evals-when-the-judge-model-retires">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Re-baseline your eval grader before its model is retired">
+    <meta property="og:description" content="OpenAI and Anthropic shut down GPT-4o, GPT-4.1 and Claude Opus 4.5 in January 2027. How to move an LLM grader without mistaking its changes for your agent's.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Re-baseline your eval grader before its model is retired</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>If your agent's regression suite (the tasks you rerun after every change to catch breakage) uses a language model to grade the results, check which model that is. OpenAI <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">shuts down GPT-4o, GPT-4.1 and their mini versions</a> in its API on January 14, 2027, and Anthropic <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">retires Claude Opus 4.5</a> on January 22, 2027. A new grader can change your pass rate while the agent stays exactly the same, so measure that change while the old grader still answers.</p>
+
+            <h2>Two January dates for model graders</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Grader model</th><th scope="col">Stops in the vendor's own API</th><th scope="col">Vendor's suggested replacement</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>gpt-4o, gpt-4o-mini, gpt-4.1, gpt-4.1-mini</td><td data-label="Stops in the vendor&#x27;s own API">January 14, 2027</td><td data-label="Vendor&#x27;s suggested replacement">gpt-6-luna</td></tr>
+            <tr><td>claude-opus-4-5-20251101</td><td data-label="Stops in the vendor&#x27;s own API">January 22, 2027</td><td data-label="Vendor&#x27;s suggested replacement">claude-opus-5-6, or claude-opus-5-5</td></tr>
+            </tbody>
+            </table>
+
+            <p>OpenAI's page <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">lists the dated snapshots too</a>, and says fine-tuned versions follow their base model's schedule, so pinning a snapshot or tuning your own judge does not move the date. Cloud platforms can differ. Microsoft's <a href="https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule" target="_blank" rel="noopener">schedule</a>, updated December 16, 2026, lists April 14, 2027 for those GPT snapshots in Azure. For Opus 4.5 in Foundry it lists February 22, 2027, although Anthropic <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">says its January date applies there</a>, so plan for the earlier one. Amazon Bedrock and Google-managed Claude on Google Cloud set their own dates.</p>
+
+            <p>Search test files and scheduled jobs for these model names, as well as the production configuration.</p>
+
+            <h2>Changing only the model name can break the grader</h2>
+
+            <p>A grader written for Opus 4.5 may send settings that Opus 5.6 refuses. Anthropic's <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide" target="_blank" rel="noopener">migration guide</a> says that sending <code>temperature</code>, <code>top_p</code> or <code>top_k</code> can return a 400 error, even at the default value. A thinking budget, a forced <code>tool_choice</code>, or a prefilled answer (an old trick for getting a bare PASS or FAIL) also returns a 400. Use structured outputs, which hold the reply to a schema you define, and accept a verdict only when the stop reason is <code>end_turn</code>.</p>
+
+            <p>The same guide says thinking is always on in Opus 5.6 and counts toward <code>max_tokens</code>, so a tight limit set for a one-word verdict can cut the answer off. The same text can also take up to about 35 percent more tokens. The model requires 30-day data retention unless your organization is eligible to use it with zero data retention. That matters when transcripts hold customer data; if you cannot meet it, Anthropic <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">suggests Opus 5.5 instead</a>.</p>
+
+            <p>On the OpenAI side, GPT-6 Luna <a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">uses medium reasoning effort by default</a>, and its reasoning <a href="https://developers.openai.com/api/docs/guides/reasoning" target="_blank" rel="noopener">counts toward the output limit</a> too. In the Chat Completions API it supports function calling only with the effort set to <code>none</code>. Opus 5.6 <a href="https://platform.claude.com/docs/en/build-with-claude/effort" target="_blank" rel="noopener">also defaults to medium</a>, where Opus 4.5 defaults to high. Set the effort explicitly, compare cost and verdicts at several levels, and send one real grading request with your current parameters before you run the whole suite.</p>
+
+            <h2>Grade the same transcripts with both models</h2>
+
+            <p>Take a fixed set of stored agent transcripts, with the final state of whatever the agent changed, and include clear passes, clear failures and borderline cases. Have a person who knows the task label them. Then run the old grader and the new one over that identical set, without rerunning the agent. Differences now come from the grader, including its own run-to-run variation, so grade each item more than once.</p>
+
+            <p>Count the two kinds of disagreement with the human labels separately. A false fail sends engineers after a regression that does not exist. A false pass lets a real one ship. Suppose the old grader passes 98 percent of a stored set and the new one passes 93 percent. Nothing about the agent has changed, yet a release gate set at 95 percent would now block it. An unchanged average can also mislead, because false passes and false fails can cancel out.</p>
+
+            <p>Read the disagreements before editing anything. Sometimes the old grader was wrong. Anthropic's <a href="https://anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener">guide to agent evals</a> advises calibrating model graders closely against human experts, and giving the grader a way to answer "Unknown" when it lacks the information to judge. Route those answers to a person instead of counting them as passes.</p>
+
+            <p>Once the new grader agrees with your labels well enough for the decision it gates, start a new baseline. Store the grader's model ID, its settings, the rubric version and the code version with every score, and mark the switch on any trend chart so that nobody compares across it unknowingly.</p>
+
+            <p>Save the old grader's verdicts and explanations now, even if you plan to migrate later. After retirement, Anthropic says, <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">requests to the model fail</a>, so what you saved is all that a later comparison can use. Graders that are plain code, such as a check that the right database row exists, are not tied to a model's retirement. Where a task has a checkable end state, I would move that part of the grade into code before setting the new baseline.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="check-what-your-agent-vendor-bills-as-an-outcome.html">Check what your AI agent vendor counts as a finished task</a></li>
+                <li><a href="test-your-agent-monitor-with-planted-actions.html">Test your agent monitor with planted actions before trusting it</a></li>
+                <li><a href="approval-wait-is-a-resume-bug.html">Test what your agent does after a person clicks approve</a></li>
+                <li><a href="price-the-cold-cache-before-routing-agent-turns.html">Price the cold cache before routing an agent turn to a cheaper model</a></li>
+                <li><a href="check-the-simulated-user-before-trusting-agent-pass-rate.html">Test the simulated user before you trust your agent's pass rate</a></li>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
