@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acquia customers: the rotation list grew through December 16 | Ni Yao</title>
+    <meta name="description" content="Acquia extended its credential cleanup steps into mid-December. What to delete, what can break, and what the preliminary report leaves open.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/acquia-rotation-list-grew-reopen-cleanup">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/acquia-rotation-list-grew-reopen-cleanup">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Acquia customers: the rotation list grew through December 16">
+    <meta property="og:description" content="Acquia extended its credential cleanup steps into mid-December. What to delete, what can break, and what the preliminary report leaves open.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Acquia customers: the rotation list grew through December 16</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/identity-and-data-theft.html">Identity and data theft</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your team runs sites or marketing tools on Acquia, a hosting and software company, and finished rotating credentials in early December, open that ticket again. The <a href="https://docs.acquia.com/resources/help/102016-customer-actions-november-2026-security-incident" target="_blank" rel="noopener">customer action page</a> for Acquia's November security incident kept growing, and its change log shows additions as late as December 16, 2026.</p>
+            <p>Acquia's <a href="https://www.acquia.com/blog/preliminary-incident-report-security-incident-november-2026" target="_blank" rel="noopener">preliminary incident report</a>, published that day, says an unauthorized third party gained access to part of its hosting platform between November 18 and 23 through "the unauthorized use of login credentials," then "created new identities and read stored secrets and signing keys." That part of the platform also stores credentials that customers provide, such as those for log forwarding, which Acquia says were "potentially accessed and should be replaced." The report separately describes "potential unauthorized access" between November 26 and 27 to the data warehouse for Acquia DAM, its digital asset management product.</p>
+            <h2>Delete the old credential at the system that issued it</h2>
+            <p>The <a href="https://www.acquia.com/blog/preliminary-incident-report-security-incident-november-2026" target="_blank" rel="noopener">report</a> advises customers who host with Acquia to treat every credential stored in an Acquia environment, or readable by code running in one, as at risk. Each "should be deleted and reissued at the provider; disabling it is not enough." The provider is whoever issued the secret, such as your email service, payment processor or monitoring vendor. Disabling can be undone: AWS, for example, lets you <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html" target="_blank" rel="noopener">reactivate a deactivated access key</a>.</p>
+            <p>Scope is wider than environment variables. The <a href="https://docs.acquia.com/resources/help/102016-customer-actions-november-2026-security-incident" target="_blank" rel="noopener">action page</a> was amended on December 3 to add credentials held in files, configuration and the database, including the <code>nobackup</code> directory and keys for SAML, the standard behind many single sign-on setups. Its rule for doubtful cases is to rotate. The report also recommends rotating database passwords: it has no indication that they were affected, but could not rule it out.</p>
+            <h2>Some rotations can break something</h2>
+            <p>Plan these with the owner of the affected system. The <a href="https://docs.acquia.com/resources/help/102016-customer-actions-november-2026-security-incident" target="_blank" rel="noopener">action page</a> says what else has to change in each case.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Credential</th><th scope="col">What to do</th><th scope="col">What to watch</th></tr></thead>
+            <tbody>
+            <tr><td>Log forwarding, including legacy</td><td data-label="What to do">Delete and recreate it for each destination, then update the destination</td><td data-label="What to watch">Logs do not reach your provider until you update the destination</td></tr>
+            <tr><td>Credentials in the command of a scheduled job</td><td data-label="What to do">Rotate, then update the job</td><td data-label="What to watch">A job holding the old value can fail</td></tr>
+            <tr><td>SAML key and certificate</td><td data-label="What to do">Generate a new pair, register the new certificate, confirm sign-in, then delete the old pair</td><td data-label="What to watch">Do not reuse the old key, or delete it before sign-in works</td></tr>
+            <tr><td>Cloud API tokens created before May 9, 2025</td><td data-label="What to do">Replace them</td><td data-label="What to watch">Update scripts, integrations and CI/CD (build and deploy) pipelines</td></tr>
+            </tbody>
+            </table>
+            <p>The log forwarding row deserves an early slot. A half-finished change leaves a gap in your monitoring at the moment you want to see what old credentials are doing, so recreate the credential and update the destination in one sitting.</p>
+            <p>The same December 16 entry that added legacy log forwarding also added a rotation for "independently managed" New Relic license keys. Two more items arrived on December 7, and guidance on scheduled jobs on December 4. If your checklist came from an earlier version of the page, compare it with the current one by title, because the actions were renumbered on December 2.</p>
+            <h2>Other products have their own lists</h2>
+            <p>Customers who never touch Acquia's hosting can still have work to do. The <a href="https://www.acquia.com/blog/preliminary-incident-report-security-incident-november-2026" target="_blank" rel="noopener">report</a> tells users of Acquia's customer data platform (CDP) to treat every credential for it, and for any third-party product connected to it, as at risk and to rotate immediately. It treats Campaign Studio credentials the same way, although Acquia says it has not linked the unauthorized third party to anything beyond the platform-wide reading of stored credentials. DAM customers with API integrations were advised to rotate their tokens, and users of its Drupal module had to update to version 1.1.21, released December 1. Web Governance API users need new tokens because the old ones stopped working.</p>
+            <h2>What the report does not tell you</h2>
+            <p>As of December 16, Acquia was still investigating how the first credentials were obtained, and it promises a final root cause analysis without giving a date. The report lists no network addresses to search your logs for. Acquia's <a href="https://status.acquia.com/incidents/y4by2386v6ht" target="_blank" rel="noopener">status page</a> does tell customers to block "the listed malicious IP addresses," so ask Acquia Support for that list if you do not have it. The same page says customer sites kept serving visitors while the Cloud API administration was offline, so a site that looked healthy tells you nothing about whether its secrets were read.</p>
+            <p>Acquia also asks customers to check the other end. Its <a href="https://status.acquia.com/incidents/y4by2386v6ht" target="_blank" rel="noopener">November 26 update</a> says to review each third-party provider's logs from November 19, 09:59 UTC, for activity you do not recognize, and to look for traffic from the listed addresses since November 16. The later report dates the access from November 18, so I would start provider reviews on that day at the latest, and save the export before the provider's retention period removes it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Identity and data theft</h2>
+            <ul>
+                <li><a href="ibc-offsite-cloud-copy-turn-on-read-logs.html">Log who reads the copies of customer data outside your core systems</a></li>
+                <li><a href="device-code-phishing-rogue-entra-devices.html">After device code phishing, find and remove the rogue Entra device</a></li>
+                <li><a href="password-reset-leaves-attacker-passkeys-and-sessions.html">A password reset does not remove an attacker's passkey</a></li>
+                <li><a href="close-teams-external-access-fake-it-support.html">Restrict Teams external access before a fake IT caller uses it</a></li>
+                <li><a href="scylla-cloud-breach-rotate-build-server-secrets.html">The Scylla Cloud breach reached customer AWS accounts. Check your logs</a></li>
+                <li><a href="topics/identity-and-data-theft.html">All articles in Identity and data theft</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

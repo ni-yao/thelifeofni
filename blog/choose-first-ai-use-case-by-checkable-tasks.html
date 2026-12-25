@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pick a first AI use case by how cheaply you can check the output | Ni Yao</title>
+    <meta name="description" content="Field studies show AI gains that vary by task and by user. Scope a first project around tasks whose output can be checked quickly, with a stop rule.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/choose-first-ai-use-case-by-checkable-tasks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/choose-first-ai-use-case-by-checkable-tasks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pick a first AI use case by how cheaply you can check the output">
+    <meta property="og:description" content="Field studies show AI gains that vary by task and by user. Scope a first project around tasks whose output can be checked quickly, with a stop rule.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pick a first AI use case by how cheaply you can check the output</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>Choose a first AI use case task by task, and start with a task only if someone can tell cheaply whether each output is right. A department or job title is too coarse a unit: in two field studies, the same tool helped with some tasks or workers and did nothing, or made results worse, for others.</p>
+
+            <h2>Gains vary inside one job</h2>
+            <p>A <a href="https://pubsonline.informs.org/doi/full/10.1287/orsc.2025.21838" target="_blank" rel="noopener">preregistered experiment with 758 Boston Consulting Group consultants</a>, published in Organization Science, split the work by whether it was within reach of the AI (the authors call the boundary a "jagged technological frontier"). On 18 tasks inside it, people with AI completed 12.2% more tasks, worked 25.1% faster and produced better work. On one managerial task chosen to be outside it, 84.5% of people without AI were correct, against 60% and 70.6% in the two groups that had it.</p>
+            <p>Tasks on either side of that boundary can seem equally difficult, the authors say. In the managerial task, a business case described in the <a href="https://mitsloan.mit.edu/sites/default/files/2023-10/SSRN-id4573321.pdf" target="_blank" rel="noopener">2023 working paper</a>, participants told a chief executive which of three brands to focus on for growth. Their spreadsheet looked complete, but details in accompanying interview notes changed the answer. Segmenting a market was among the tasks inside the boundary, and a buyer could easily file both under business analysis.</p>
+            <p>A <a href="https://arxiv.org/html/2304.11771v2" target="_blank" rel="noopener">study of an AI assistant for customer support</a>, with data on 5,172 agents, found a 15% average rise in issues resolved per hour. The gain was concentrated among less skilled and less experienced agents. The most skilled saw no productivity increase, with small but statistically significant drops in resolution rates and customer satisfaction. So ask who will use the tool, as well as what it will do.</p>
+            <p>Both studies used older tools: GPT-4 as of April 2023, and an assistant rolled out mostly in 2020 and 2021. They cannot place the boundary for a current model on your work. Only checking outputs on your own examples can, so start where checking is cheap.</p>
+
+            <h2>Price the check before the model</h2>
+            <p>The check is the step where a person or a program decides whether to accept an output. Take an invented example: a team writes 1,000 replies a month by hand at 12 minutes each, which is 200 hours. With AI, someone reviews every draft, rejects 20% and writes those replies by hand.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Review time per draft</th><th scope="col">Review hours</th><th scope="col">Rewrite hours</th><th scope="col">Total</th><th scope="col">Against 200 hours by hand</th></tr></thead>
+            <tbody>
+            <tr><td>2 minutes</td><td data-label="Review hours">33</td><td data-label="Rewrite hours">40</td><td data-label="Total">73</td><td data-label="Against 200 hours by hand">127 saved</td></tr>
+            <tr><td>6 minutes</td><td data-label="Review hours">100</td><td data-label="Rewrite hours">40</td><td data-label="Total">140</td><td data-label="Against 200 hours by hand">60 saved</td></tr>
+            <tr><td>10 minutes</td><td data-label="Review hours">167</td><td data-label="Rewrite hours">40</td><td data-label="Total">207</td><td data-label="Against 200 hours by hand">7 lost</td></tr>
+            </tbody>
+            </table>
+            <p>The same rejection rate gives a large saving or a loss, depending on review time. The table also leaves out wrong replies that pass review, which can cost more than the hours saved. In the support study, agents were <a href="https://arxiv.org/html/2304.11771v2" target="_blank" rel="noopener">free to ignore or edit suggestions</a>, and on average they adopted 38% of them. A design like that lets a weak suggestion be discarded, but someone still has to read it.</p>
+
+            <h2>Questions for each candidate task</h2>
+            <p>NIST's voluntary AI Risk Management Framework 1.0 asks teams to document <a href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/" target="_blank" rel="noopener">the system's knowledge limits and how people will use and oversee its output</a>, and the organization's risk tolerances. The <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.2400-101.ipd.pdf" target="_blank" rel="noopener">draft of its successor</a>, open for comment until February 8, 2027, covers the same ground. For every task on the list, I would ask:</p>
+            <ul>
+            <li>What tells a reviewer that an output is wrong, such as a source record or a test?</li>
+            <li>How long does that check take, measured on 20 real examples?</li>
+            <li>Does the answer depend on something the system will not be given, such as a phone call or an unwritten exception?</li>
+            <li>Who reviews, and do they know enough to catch a plausible error?</li>
+            <li>What happens to the customer or the business if a wrong output gets through?</li>
+            </ul>
+            <p>Extracting fields from invoices into a form that must match a purchase order has a ready check. Recommending which supplier to drop does not, since the evidence may sit partly in people's heads and the result shows up months later. The second task may be worth more, but it is a poor place to learn whether the system works.</p>
+            <p>Before the pilot starts, write the stop rule: the result that ends it. The framework also calls for <a href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/" target="_blank" rel="noopener">a determination of whether the system achieves its intended purposes</a> and whether development or deployment should proceed. For the replies above, the pilot could continue only with an average review time under 6 minutes and a rejection rate under 20% on a random sample drawn by the buyer, plus a limit on serious errors found by rechecking accepted drafts. If the pilot misses, you have learned that at small cost, and the next task on the list gets the same test.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="price-data-residency-into-ai-quote.html">Settle data residency before you quote an AI project</a></li>
+                <li><a href="fine-tuning-eu-ai-act-model-provider.html">Fine-tuning a model rarely makes you its provider under the EU AI Act</a></li>
+                <li><a href="ai-output-indemnity-has-conditions.html">AI output indemnity depends on how you build the product</a></li>
+                <li><a href="check-iso-42001-certificate-scope.html">An ISO 42001 certificate only covers what its scope names</a></li>
+                <li><a href="size-ai-pilot-for-peak-rate-limits.html">The same AI traffic counts differently against each provider's limits</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

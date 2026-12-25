@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A fine-tuned model in Palantir Foundry brings its own serving bill | Ni Yao</title>
+    <meta name="description" content="Palantir Model Studio fine-tunes open-weight LLMs, but you run the deployment. Work out replica minimums and GPU compute-seconds first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/palantir-fine-tuned-llm-serving-bill">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/palantir-fine-tuned-llm-serving-bill">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A fine-tuned model in Palantir Foundry brings its own serving bill">
+    <meta property="og:description" content="Palantir Model Studio fine-tunes open-weight LLMs, but you run the deployment. Work out replica minimums and GPU compute-seconds first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A fine-tuned model in Palantir Foundry brings its own serving bill</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palantir.html">Palantir</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A language model that you fine-tune in Palantir Foundry is served from a deployment that you run, and that deployment is metered for as long as a copy of it is up, busy or idle. Before training, decide whether it may shut down when nobody calls it, because that setting can change the usage several times over.</p>
+            <p>Palantir <a href="https://www.palantir.com/docs/foundry/announcements/2026-12" target="_blank" rel="noopener">announced fine-tuning in Model Studio</a>, its no-code tool for training models, on December 8, 2026. It covers open-weight large language models (LLMs), whose weights can be downloaded, on all <a href="https://www.palantir.com/docs/foundry/administration/enrollments-and-organizations" target="_blank" rel="noopener">enrollments</a>, meaning instances of the platform. The option appears once a supported trainer is installed. There are <a href="https://www.palantir.com/docs/foundry/model-studio/overview" target="_blank" rel="noopener">three trainers</a>: supervised fine-tuning from good examples, preference optimization from pairs of better and worse answers, and a method that scores an agent's attempts and favors the better ones. Training needs a project with <a href="https://www.palantir.com/docs/foundry/model-studio/configuration-compute-resources" target="_blank" rel="noopener">a GPU resource queue</a>.</p>
+            <h2>The model is served by your replicas</h2>
+            <p>To use the result, you start a <a href="https://www.palantir.com/docs/foundry/aip/model-studio-backed-models/" target="_blank" rel="noopener">direct model deployment</a> from the model's main branch, wait for it to serve the intended version, and register it as a model in AIP, Palantir's AI platform. A replica is one running copy of that deployment. <a href="https://www.palantir.com/docs/foundry/manage-models/create-a-model-deployment" target="_blank" rel="noopener">Direct deployments scale</a> between a minimum and maximum replica count that you set, can be configured to scale from zero, and can scale down after 30 minutes without a live request.</p>
+            <p>They run on compute modules, Foundry's service for running containers, where usage is <a href="https://www.palantir.com/docs/foundry/compute-modules/usage" target="_blank" rel="noopener">measured while a replica is starting or active</a>. A minimum above zero is metered even when nobody calls the model. The unit is the compute-second, and each GPU type has a default rate per GPU per second, for example 2.1 for an L4 and 4.7 for an H100.</p>
+            <h2>A month on one L4</h2>
+            <p>Suppose the model fits on one L4 GPU and never needs a second replica over a 30-day month, or 2,592,000 seconds. These figures apply the <a href="https://www.palantir.com/docs/foundry/compute-modules/usage" target="_blank" rel="noopener">documented GPU formula</a> and leave out start-up time and the separate charge for vCPUs and memory. That charge can be large: 8 vCPUs with up to 60 GiB of memory add 1.6 compute-seconds per second at the default rate.</p>
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Traffic and setting</th><th scope="col">Active time</th><th scope="col">GPU compute-seconds</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Minimum of one replica</td><td data-label="Active time">All month</td><td data-label="GPU compute-seconds">5,443,200</td></tr>
+            <tr><td>Minimum of zero, one 2-hour block of steady calls a day</td><td data-label="Active time">2.5 hours a day</td><td data-label="GPU compute-seconds">567,000</td></tr>
+            <tr><td>Minimum of zero, a call every 20 minutes around the clock</td><td data-label="Active time">All month</td><td data-label="GPU compute-seconds">5,443,200</td></tr>
+            </tbody>
+            </table>
+            <p>The middle row is the 2 hours of use plus the 30-minute idle wait, and it comes to about a tenth of the first. It is a best case, because compute modules may also start replicas without a request when past traffic predicts load. Scaling to zero saves nothing if a scheduled job or health check calls the model more often than every 30 minutes, as in the last row. On an H100 the first row would be 12,182,400. Enterprise contracts may use different rates, so put your own into the calculation.</p>
+            <p>Scaling from zero also means that some caller waits while a replica starts. The pages cited here give no start time for an LLM, so measure it with your model before promising a response time. If it is too slow for office hours, the deployment allows one schedule override, which can set different replica limits on chosen days and times.</p>
+            <h2>Check the branch and the permissions</h2>
+            <p>A new model version published to the deployment's branch <a href="https://www.palantir.com/docs/foundry/manage-models/create-a-model-deployment" target="_blank" rel="noopener">automatically upgrades the deployment</a> with no downtime, so a retrained model on main can change what your users call. You can <a href="https://www.palantir.com/docs/foundry/model-studio/branching/" target="_blank" rel="noopener">train on another branch</a> and test the result in a deployment there first. Merging then saves that training configuration to main, which needs its own training run, so evaluate the version from that run as well.</p>
+            <p>Only enrollment administrators <a href="https://www.palantir.com/docs/foundry/aip/bring-your-own-model" target="_blank" rel="noopener">can register models</a>. The registration <a href="https://www.palantir.com/docs/foundry/aip/model-studio-backed-models/" target="_blank" rel="noopener">controls who can use the model in AIP</a>, so enable it only for the users or groups that need it. Registered models work in AIP Logic, AIP Chatbot Studio and AIP Analyst, and in Pipeline Builder through a <a href="https://www.palantir.com/docs/foundry/model-studio/overview" target="_blank" rel="noopener">Use LLM node</a>, but not in AIP Assist.</p>
+            <p>Before committing to an always-on replica, compare the fine-tuned model with the untuned one and with a hosted model on the same test cases. <a href="https://www.palantir.com/docs/foundry/model-studio/tutorial-fine-tune-a-language-model" target="_blank" rel="noopener">Palantir's tutorial</a> does so in AIP Evals, its evaluation tool, on 160 tickets from a fictional store: the fine-tuned Gemma 4 E4B got 157 right, the same model untuned 137, and a larger hosted model, Gemma 4 31B, 152. If your gain over a hosted model is small and traffic is thin, the serving work may not be worth taking on.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palantir</h2>
+            <ul>
+                <li><a href="palantir-deal-value-is-not-committed-revenue.html">Palantir's $13.4 billion deal value is not all committed revenue</a></li>
+                <li><a href="palantir-object-types-without-datasources.html">Palantir object types with no datasource need access rules you set</a></li>
+                <li><a href="palantir-slate-legacy-phase.html">Check public Slate forms before you plan a move off Slate</a></li>
+                <li><a href="palantir-user-scoped-ontology-mcp.html">User-scoped Ontology MCP lets an agent use your Foundry permissions</a></li>
+                <li><a href="palantir-agent-sdk-scope-before-actions.html">Palantir's Agent SDK is GA, but actions need scoped mode first</a></li>
+                <li><a href="topics/palantir.html">All articles in Palantir</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
