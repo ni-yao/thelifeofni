@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your fine-tuned OpenAI model ends when its base model does | Ni Yao</title>
+    <meta name="description" content="OpenAI closed self-serve fine-tuning. GPT-4o and GPT-4.1 fine-tunes stop January 14, 2027: what to save, test and budget.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/openai-fine-tuned-models-end-with-base-model">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/openai-fine-tuned-models-end-with-base-model">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Your fine-tuned OpenAI model ends when its base model does">
+    <meta property="og:description" content="OpenAI closed self-serve fine-tuning. GPT-4o and GPT-4.1 fine-tunes stop January 14, 2027: what to save, test and budget.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Your fine-tuned OpenAI model ends when its base model does</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your application calls a fine-tuned OpenAI model built on GPT-4o or GPT-4.1, full size or mini, it has until January 14, 2027 to move. OpenAI <a href="https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning" target="_blank" rel="noopener">shut down self-serve fine-tuning</a>, the API and dashboard that let customers train a model on their own examples, on December 15, 2026. You can still call an existing fine-tuned model, but only until its base model (the model it was trained from) shuts down.</p>
+
+            <h2>Which fine-tuned models stop, and when</h2>
+
+            <p>OpenAI's <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">deprecation page</a> says fine-tuned versions follow the same shutdown schedule as their base models. A fine-tuned model ID carries the base model's name, as in OpenAI's example <a href="https://developers.openai.com/api/docs/guides/supervised-fine-tuning" target="_blank" rel="noopener"><code>ft:gpt-4.1-nano-2025-04-14:openai::BTz2REMH</code></a>, so you can list the models your project can access and sort them by ID.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Base model</th><th scope="col">Shuts down</th><th scope="col">OpenAI's named replacement</th></tr></thead>
+            <tbody>
+            <tr><td><code>gpt-3.5-turbo-0125</code>, <code>o4-mini</code>, <code>gpt-4.1-nano</code></td><td data-label="Shuts down">October 23, 2026 (passed)</td><td data-label="OpenAI&#x27;s named replacement"><code>gpt-5.6-terra</code>; <code>gpt-5.6-luna</code> for nano</td></tr>
+            <tr><td><code>gpt-4o-2024-08-06</code>, <code>gpt-4o-mini-2024-07-18</code></td><td data-label="Shuts down">January 14, 2027</td><td data-label="OpenAI&#x27;s named replacement"><code>gpt-6-luna</code></td></tr>
+            <tr><td><code>gpt-4.1-2025-04-14</code>, <code>gpt-4.1-mini-2025-04-14</code></td><td data-label="Shuts down">January 14, 2027</td><td data-label="OpenAI&#x27;s named replacement"><code>gpt-6-luna</code></td></tr>
+            </tbody>
+            </table>
+
+            <p>The replacement is a base model, so it has not learned your examples. You also cannot train it yourself, since the self-serve route is closed and the <a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">GPT-6 Luna model page</a> marks fine-tuning as not supported. This applies to OpenAI's own API; check other providers' schedules separately.</p>
+
+            <h2>Save your training files first</h2>
+
+            <p>Your training and validation files are the closest thing you have to a written specification of what the old model was taught. Job history is gone and the fine-tuning job endpoints now return HTTP 410 (gone), but OpenAI says <a href="https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning" target="_blank" rel="noopener">saved file IDs still let you download</a> the available training, validation and result files that you have permission to keep. If nobody saved the IDs, try the Files API <a href="https://developers.openai.com/api/reference/python/resources/files/methods/list" target="_blank" rel="noopener">list call</a>, which can filter by purpose, including <code>fine-tune</code> and <code>fine-tune-results</code>. By default, uploaded training files <a href="https://developers.openai.com/api/reference/python/resources/files/methods/create" target="_blank" rel="noopener">stay until someone deletes them</a>.</p>
+
+            <p>Then collect recent production inputs, with personal data removed, and the fine-tuned model's outputs while it still answers. After January 14 you cannot generate new ones for comparison.</p>
+
+            <h2>Test a longer prompt against the old model</h2>
+
+            <p>OpenAI's <a href="https://developers.openai.com/api/docs/guides/model-optimization" target="_blank" rel="noopener">model optimization guide</a> offers few-shot prompting as the alternative to fine-tuning: put a few inputs and their ideal responses into the prompt. It suggests running the prompt against examples that reflect your workload, then changing the instructions and comparing on held-out examples (ones kept out of the prompt).</p>
+
+            <p>OpenAI's hosted Evals product is no help here, because it <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">shut down on November 30, 2026</a>, with Promptfoo, an evaluation tool, named as the replacement. OpenAI's <a href="https://developers.openai.com/api/docs/guides/promptfoo-evals" target="_blank" rel="noopener">Promptfoo guide</a> shows how to run one set of test cases against several models and compare outputs side by side. Run the old fine-tuned model, which Promptfoo <a href="https://www.promptfoo.dev/docs/providers/openai/" target="_blank" rel="noopener">accepts by its full ID</a>, and Luna on the same cases, with pass or fail checks for format and for the decisions that matter.</p>
+
+            <p>A longer prompt may still cost less. Suppose a service handles 1 million requests a month, each with 1,500 input tokens and 200 output tokens, on a fine-tuned GPT-4.1 mini. A token is a chunk of text, the unit of billing. At <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">standard list prices</a> per million tokens:</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setup</th><th scope="col">Input price</th><th scope="col">Output price</th><th scope="col">Monthly cost</th></tr></thead>
+            <tbody>
+            <tr><td>Fine-tuned GPT-4.1 mini</td><td data-label="Input price">$0.80</td><td data-label="Output price">$3.20</td><td data-label="Monthly cost">$1,840</td></tr>
+            <tr><td>GPT-6 Luna, same prompt</td><td data-label="Input price">$0.10</td><td data-label="Output price">$0.50</td><td data-label="Monthly cost">$250</td></tr>
+            <tr><td>GPT-6 Luna, 4,000 extra prompt tokens</td><td data-label="Input price">$0.10</td><td data-label="Output price">$0.50</td><td data-label="Monthly cost">$650</td></tr>
+            </tbody>
+            </table>
+
+            <p>The table assumes equal token counts on both models and leaves out prompt caching and reasoning. Caching, the discounted reuse of repeated text, is <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">on by default</a>, but Luna bills text written to the cache at <a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">1.25 times the input price</a>. Luna's reasoning effort defaults to medium, and reasoning tokens <a href="https://developers.openai.com/api/docs/guides/reasoning" target="_blank" rel="noopener">are billed as output tokens</a>. Writing every input token to the cache would lift the last row to $787.50, and each 1,000 reasoning tokens per request would add $500 a month. For classification and similar simple jobs, test <code>none</code> first, and read the token counts from your test runs.</p>
+
+            <p>Price says nothing about quality. If Luna fails cases that the fine-tuned model passes, try better instructions, then more reasoning or a larger model, and price it again. If it still fails, you have until January 14 to decide whether that step needs a different design or another supplier.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-6-2-cyber-daybreak-access-tiers.html">GPT-6.2 Cyber needs its own approval and doubles input and output prices</a></li>
+                <li><a href="gpt-5-1-april-shutdown-sol-price.html">Swapping gpt-5.1 for gpt-6.2-sol can break tool calls</a></li>
+                <li><a href="gpt-live-1-2-video-minutes.html">GPT-Live-1.2 can see video, but only speech wakes it from standby</a></li>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-independent-benchmarks.html">GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

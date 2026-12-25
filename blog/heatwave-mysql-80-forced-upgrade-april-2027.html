@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upgrade HeatWave MySQL 8.0 before April 2027, and test your way back first | Ni Yao</title>
+    <meta name="description" content="Oracle will move remaining HeatWave MySQL 8.0 systems to 8.4 after April 2027. How to rehearse the upgrade and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/heatwave-mysql-80-forced-upgrade-april-2027">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/heatwave-mysql-80-forced-upgrade-april-2027">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Upgrade HeatWave MySQL 8.0 before April 2027, and test your way back first">
+    <meta property="og:description" content="Oracle will move remaining HeatWave MySQL 8.0 systems to 8.4 after April 2027. How to rehearse the upgrade and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Upgrade HeatWave MySQL 8.0 before April 2027, and test your way back first</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/oracle.html">Oracle</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run MySQL 8.0 on MySQL HeatWave, Oracle's managed MySQL service on Oracle Cloud Infrastructure (OCI), April 2027 is the date to plan around. Oracle's documentation says any 8.0 DB system (its name for a database instance) still left after that month <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/mysql-server-versions.html" target="_blank" rel="noopener">will be upgraded automatically to MySQL 8.4</a>, a long-term support release. Run that upgrade yourself first, and rehearse it: a DB system <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/major-version-upgrade.html" target="_blank" rel="noopener">cannot be downgraded</a>, and Oracle's own pages disagree on whether a backup brings 8.0 back.</p>
+
+            <h2>What an 8.0 system can still do until April 2027</h2>
+            <p>MySQL 8.0 itself <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/mysql-server-versions.html" target="_blank" rel="noopener">reached end of life in April 2026</a>. In a February 2026 post, Oracle <a href="https://blogs.oracle.com/mysql/extending-mysql-8-0-support-in-mysql-heatwave" target="_blank" rel="noopener">extended support inside HeatWave to April 2027</a>, limited to essential security patches for the operating system and database.</p>
+            <p>The extension is narrow. The post says you <a href="https://blogs.oracle.com/mysql/extending-mysql-8-0-support-in-mysql-heatwave" target="_blank" rel="noopener">cannot create new 8.0 instances, change the shape (the compute size) of existing ones or add 8.0 read replicas</a>. If an 8.0 system needs a larger shape or another replica, the upgrade comes first.</p>
+
+            <h2>Do not count on a restore to take you back</h2>
+            <p>The February post says any restored backup <a href="https://blogs.oracle.com/mysql/extending-mysql-8-0-support-in-mysql-heatwave" target="_blank" rel="noopener">ends up running the latest 8.4 version</a>. Oracle's October 2026 walkthrough for high availability systems says a restored system <a href="https://blogs.oracle.com/mysql/upgrading-mysql-heatwave-high-availability-from-mysql-8-0-46-to-mysql-8-4-lts" target="_blank" rel="noopener">keeps the backup's version by default</a>, and the general upgrade page says a backup <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/major-version-upgrade.html" target="_blank" rel="noopener">lets you restore the original version</a>. Even if 8.0 does come back, the walkthrough notes, the backup lacks transactions written after the cutover. I would treat the move as one way, and ask Oracle support in writing before relying on any route back.</p>
+            <p>A trial restore answers that for your own backups and doubles as a rehearsal. Restore a recent production backup into a separate DB system, check which version it comes up on, and upgrade it if that is still 8.0. Then point a test copy of the application at it and time each step. Your existing system stays as it is. The copy holds production data and <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/restoring-backup.html" target="_blank" rel="noopener">keeps the original administrator credentials</a>, so protect it like production and delete it afterward.</p>
+
+            <h2>What to check before the upgrade</h2>
+            <p>The October walkthrough recommends running <a href="https://blogs.oracle.com/mysql/upgrading-mysql-heatwave-high-availability-from-mysql-8-0-46-to-mysql-8-4-lts" target="_blank" rel="noopener">MySQL Shell's upgrade checker</a>, <code>util.checkForServerUpgrade()</code>, against a test environment and then production, with your 8.4 target version. Then look at these items.</p>
+            <ol>
+            <li>Accounts on the old <code>mysql_native_password</code> login method. The upgrade <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/major-version-upgrade.html" target="_blank" rel="noopener">keeps that plugin enabled if any user needs it</a>, so logins should not break on the day. <a href="https://blogs.oracle.com/mysql/upgrading-mysql-heatwave-high-availability-from-mysql-8-0-46-to-mysql-8-4-lts" target="_blank" rel="noopener">Later major versions remove it</a>, so move those accounts to <code>caching_sha2_password</code> and test that your client libraries support it.</li>
+            <li>The <code>default_authentication_plugin</code> setting in your HeatWave configuration. Version 8.4 <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/major-version-upgrade.html" target="_blank" rel="noopener">ignores it and defaults to the newer method</a>, which affects accounts created afterward.</li>
+            <li>Tables or columns named <code>QUALIFY</code> or <code>TABLESAMPLE</code>. Both are <a href="https://blogs.oracle.com/mysql/upgrading-mysql-heatwave-high-availability-from-mysql-8-0-46-to-mysql-8-4-lts" target="_blank" rel="noopener">reserved words in 8.4</a>, so unquoted SQL that uses them will fail. The upgrade page also lists <code>MANUAL</code> and <code>PARALLEL</code>, which are <a href="https://docs.oracle.com/cd/E17952_01/mysql-8.4-relnotes-en/news-8-4-11.html" target="_blank" rel="noopener">not reserved from 8.4.11 on</a>.</li>
+            <li><code>FLOAT</code> or <code>DOUBLE</code> columns with <code>AUTO_INCREMENT</code>. One such table <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/major-version-upgrade.html" target="_blank" rel="noopener">makes the upgrade fail</a>.</li>
+            <li>Free addresses in the database subnet. The service <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/troubleshooting-upgrades.html" target="_blank" rel="noopener">needs two per DB system</a>, one of them for maintenance and upgrades, and a full subnet can leave the system on its old version.</li>
+            <li>Reconnect handling. On high availability systems, the walkthrough says <a href="https://blogs.oracle.com/mysql/upgrading-mysql-heatwave-high-availability-from-mysql-8-0-46-to-mysql-8-4-lts" target="_blank" rel="noopener">primary connections close</a> when another node takes over, so applications must connect again. For a standalone system, check whether you can use a <a href="https://docs.oracle.com/iaas/mysql-database/doc/blue-green-deployments.html" target="_blank" rel="noopener">blue/green deployment</a>, which prepares and validates a target system before moving connections to it.</li>
+            </ol>
+            <p>With read replicas or high availability, confirm that every instance reached the new version. Oracle says a failed instance is rolled back while those already upgraded stay upgraded, and the fix is to <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/troubleshooting-upgrades.html" target="_blank" rel="noopener">run the upgrade again with the same target</a>.</p>
+
+            <h2>Pick your own window</h2>
+            <p>An automatic upgrade runs in the <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/mysql-server-versions.html" target="_blank" rel="noopener">maintenance window set on the DB system</a>. Oracle says it sends affected customers <a href="https://blogs.oracle.com/mysql/extending-mysql-8-0-support-in-mysql-heatwave" target="_blank" rel="noopener">periodic reminders</a>, but notice of the maintenance itself reaches configured contacts about a week ahead, which is too late to start testing. The documentation lists 8.0.46, the last 8.0 release in its table, as <a href="https://docs.oracle.com/en-us/iaas/mysql-database/doc/mysql-server-versions.html" target="_blank" rel="noopener">becoming unavailable in April 2027</a>, so aim to finish in March. List your 8.0 systems now, set those contacts, and leave time to repeat a failed rehearsal. This covers the OCI service; check separate documentation for MySQL you run yourself or HeatWave on AWS.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Oracle</h2>
+            <ul>
+                <li><a href="oracle-universal-credits-keep-total-value.html">Oracle's wider Universal Credits moves money but keeps the total</a></li>
+                <li><a href="oracle-jdk-21-free-updates-ended.html">Oracle's free-for-production JDK 21 builds have fallen behind on fixes</a></li>
+                <li><a href="oracle-backlog-is-mostly-more-than-a-year-out.html">Oracle expects 15% of its $638 billion backlog within a year</a></li>
+                <li><a href="topics/oracle.html">All articles in Oracle</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

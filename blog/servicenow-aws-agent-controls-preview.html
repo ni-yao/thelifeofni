@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceNow's new AWS agent controls are in preview, so set limits in AWS | Ni Yao</title>
+    <meta name="description" content="The December 2026 ServiceNow and AWS agent governance features have no release date. What AgentCore can enforce now, and what to ask before waiting.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-aws-agent-controls-preview">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-aws-agent-controls-preview">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="ServiceNow's new AWS agent controls are in preview, so set limits in AWS">
+    <meta property="og:description" content="The December 2026 ServiceNow and AWS agent governance features have no release date. What AgentCore can enforce now, and what to ask before waiting.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>ServiceNow's new AWS agent controls are in preview, so set limits in AWS</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>It is too early to plan around the controls for AI agents on Amazon Web Services (AWS) that ServiceNow announced on December 1, 2026. The <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-brings-real-time-governance-and-management-to-AI-agents-built-on-AWS/default.aspx" target="_blank" rel="noopener">announcement</a> says they "are in development and being tested with select customers", and that availability details will come later. If your agents need limits before then, AWS already documents several that you can set yourself.</p>
+
+            <h2>What ServiceNow described</h2>
+            <p>The design joins ServiceNow's Super Intelligence Control Tower, its hub for governing AI (<a href="https://www.servicenow.com/community/upgrades-and-patching-blogs/discover-what-s-new-in-the-servicenow-brazil-release-blog-series/ba-p/3617256" target="_blank" rel="noopener">formerly AI Control Tower</a>), to Amazon Bedrock AgentCore, the AWS set of services for running agents. A policy written once would sync to both. The release's example is a token budget (tokens are the units of text that model use is billed in) for one team's agents, with any agent over the budget flagged.</p>
+            <p>The release also describes an AI Passport that carries an agent's limits, is checked before the agent uses a tool, and can be disabled at once. AgentCore would review activity logs and is designed to flag the action where an agent left its bounds.</p>
+            <p>Read the verbs closely. Flagging an agent that has overspent does not stop its next model call. The release speaks of enforcing policies from one place and of passports that carry token limits, but its budget example only promises a flag.</p>
+
+            <h2>What you can enforce in AgentCore now</h2>
+            <p>AgentCore Gateway sits between agents and the tools and models they call. Two of its controls overlap with ServiceNow's description, and both act only on traffic that goes through the gateway.</p>
+            <p>The first is Policy in AgentCore, <a href="https://aws.amazon.com/about-aws/whats-new/2026/03/policy-amazon-bedrock-agentcore-generally-available" target="_blank" rel="noopener">generally available since March 2026</a>. It <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html" target="_blank" rel="noopener">checks each request</a> against your rules before allowing access to a tool. Rules can run in <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html" target="_blank" rel="noopener">log-only mode</a>, which records a decision without enforcing it. A whole gateway or <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-test-a-policy.html" target="_blank" rel="noopener">a single policy</a> can be in that mode, so check both.</p>
+            <p>The second is rate limiting, which AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/08/temporal-policies-agentcore" target="_blank" rel="noopener">announced in August 2026</a>. It can cap requests, connections and, for model traffic, <a href="https://aws.amazon.com/blogs/machine-learning/configure-rate-limits-for-ai-traffic-on-agentcore-gateway/" target="_blank" rel="noopener">tokens per minute</a>. Limits can be keyed on a caller's identity, a model or a tool, but AWS lists <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-rate-limits-dimensions.html" target="_blank" rel="noopener">no key for an agent</a>. An agent that needs its own limit should have its own identity, or a field in its sign-in token (a JWT claim) that names it.</p>
+            <p>To cut an agent off, you can <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-quarantining-records.html" target="_blank" rel="noopener">quarantine it in AWS Agent Registry</a>, if the registry auto-detected it on AgentCore Runtime, the service that hosts agents. Its live sessions stop and new calls are denied. AWS says this can take more than 5 minutes to reach all callers and does not revoke the agent's credentials.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Need</th><th scope="col">ServiceNow, in preview</th><th scope="col">AWS, documented now</th></tr></thead>
+            <tbody>
+            <tr><td>Token control</td><td data-label="ServiceNow, in preview">Team budget, excess flagged</td><td data-label="AWS, documented now">Tokens per minute, excess throttled</td></tr>
+            <tr><td>Tool access</td><td data-label="ServiceNow, in preview">Passport checked before use</td><td data-label="AWS, documented now">Policy checked at the gateway</td></tr>
+            <tr><td>Cutting an agent off</td><td data-label="ServiceNow, in preview">Disable its passport</td><td data-label="AWS, documented now">Quarantine it in AWS Agent Registry</td></tr>
+            <tr><td>One policy across both products</td><td data-label="ServiceNow, in preview">Yes, synced</td><td data-label="AWS, documented now">No ServiceNow sync documented</td></tr>
+            </tbody>
+            </table>
+
+            <h2>A rate limit is a weak budget</h2>
+            <p>Suppose you give one agent 10,000 tokens per minute. Running flat out, it can still use 14.4 million tokens in a day (10,000 times 1,440 minutes), or 432 million in 30 days. A per-minute cap slows a runaway loop but does not hold a monthly figure. Temporal policies, AgentCore rules that weigh an agent's earlier actions, can keep a running total under a budget, but <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-temporal.html" target="_blank" rel="noopener">a new session begins a new count</a> and the longest time window is 24 hours, so they do not give you a team's monthly allowance either.</p>
+            <p>AWS also <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-rate-limits-best-practices.html" target="_blank" rel="noopener">documents limits on the limits</a>. Short bursts can exceed the configured rate. Token limits apply only on recognized model request paths. A request that lacks the field a limit is keyed on, such as a JWT claim, skips that limit. If the rate limit service is unavailable, traffic is allowed through, and AWS says not to rely on these limits as your only security control.</p>
+            <p>For hard dollar budgets, AWS <a href="https://aws.amazon.com/blogs/machine-learning/reinvent-2026-recap-control-ai-costs-and-govern-agent-fleets-with-amazon-bedrock-agentcore-and-strands/" target="_blank" rel="noopener">described in December</a> a feature that stops requests before they reach a model once the budget is spent. It belongs to Bedrock Gateway, a different product from AgentCore Gateway, and was in gated preview, so access is restricted.</p>
+
+            <h2>What to ask ServiceNow before counting on it</h2>
+            <p>I would put these questions to the account team and ask for written answers.</p>
+            <ul>
+            <li>When a team exceeds its budget, is the next call blocked or only flagged? A good answer names the component that blocks it and how long that takes.</li>
+            <li>What happens to agent traffic that does not pass through AgentCore Gateway?</li>
+            <li>If the Control Tower or the sync fails, do agents keep running under the last policy, stop, or run without limits?</li>
+            <li>Which ServiceNow license and AWS Regions will be required, and what will it cost? The announcement gives no price or date.</li>
+            <li>Which parts already work on AWS? ServiceNow said in May that AI Control Tower with AgentCore was <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-hits-1-billion-in-AWS-Marketplace-transactions-as-enterprises-rapidly-adopt-AI-at-scale/default.aspx" target="_blank" rel="noopener">available in AWS Marketplace</a>, and its <a href="https://www.servicenow.com/community/si-control-tower-articles/what-s-new-in-ai-control-tower-for-august-amp-september-2026/ta-p/3597749" target="_blank" rel="noopener">September product update</a> describes a kill switch that covers AWS Bedrock. Ask to see both on one of your agents.</li>
+            </ul>
+            <p>Until there are answers, keep your enforcement rules in AWS where you can test them, and write down who owns each limit so that a later sync does not leave two teams editing the same rule.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="servicenow-autonomous-engineer-gates.html">Check three gates before planning on ServiceNow's Autonomous Engineer</a></li>
+                <li><a href="servicenow-craft-sharing-protocol.html">ServiceNow's CSP can prove a craft is intact, not that it is safe</a></li>
+                <li><a href="servicenow-brazil-catalog-role-acls.html">Check catalog role users before upgrading to ServiceNow Brazil</a></li>
+                <li><a href="servicenow-sandbox-escape-check-build.html">A ServiceNow patch number alone does not prove you have the fix</a></li>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

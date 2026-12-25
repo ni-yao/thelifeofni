@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find bad IP and CIDR values before Kubernetes 1.38 locks the check | Ni Yao</title>
+    <meta name="description" content="Kubernetes 1.38 always enforces its strict IP and CIDR checks. See which formats fail, which stored objects refuse edits, and how to scan for them.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-ip-cidr-values-before-kubernetes-1-38">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-ip-cidr-values-before-kubernetes-1-38">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Find bad IP and CIDR values before Kubernetes 1.38 locks the check">
+    <meta property="og:description" content="Kubernetes 1.38 always enforces its strict IP and CIDR checks. See which formats fail, which stored objects refuse edits, and how to scan for them.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T04:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Find bad IP and CIDR values before Kubernetes 1.38 locks the check</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T04:57:00-05:00">December 25, 2026, <span class="clock">4:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>Kubernetes 1.38 removes the option of turning off its stricter checks on IP addresses and CIDR blocks (address ranges written like <code>10.0.0.0/8</code>). A bad value already stored in your cluster can sit there unnoticed, then block a restore, a replacement pod or a routine edit, so look for such values before the upgrade.</p>
+
+            <p>Version 1.38 <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">came out on December 16, 2026</a>, and its changelog says the <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md" target="_blank" rel="noopener">StrictIPCIDRValidation gate is now generally available</a>, so the rules always apply. A feature gate is a switch for turning a behavior on or off. This one was <a href="https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/" target="_blank" rel="noopener">off by default from 1.33, on by default in 1.36 and 1.37, and locked on in 1.38</a>. If you run 1.36 or 1.37 with the default, new values are already checked. If you run 1.35 or earlier, the checks arrive with 1.36. If you switched the gate off, remove that setting before the upgrade, because <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/component-base/featuregate/feature_gate.go#L425" target="_blank" rel="noopener">1.38 treats it as an error</a> and the API server does not start.</p>
+
+            <h2>Four kinds of value the API server now rejects</h2>
+
+            <p>The <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/apimachinery/pkg/util/validation/ip.go" target="_blank" rel="noopener">validation code in 1.38.0</a> refuses the following in the built-in fields it covers.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Example</th><th scope="col">Problem</th><th scope="col">Write instead</th></tr></thead>
+            <tbody>
+            <tr><td><code>010.1.2.3</code></td><td data-label="Problem">Leading zero in an IPv4 address</td><td data-label="Write instead">The address you meant</td></tr>
+            <tr><td><code>::ffff:10.1.2.3</code></td><td data-label="Problem">IPv4 address mapped into IPv6 form</td><td data-label="Write instead"><code>10.1.2.3</code></td></tr>
+            <tr><td><code>10.1.2.5/24</code></td><td data-label="Problem">Bits set beyond the prefix length</td><td data-label="Write instead"><code>10.1.2.0/24</code> or <code>10.1.2.5/32</code></td></tr>
+            <tr><td><code>10.0.0.0/08</code></td><td data-label="Problem">Leading zero in the prefix length</td><td data-label="Write instead"><code>10.0.0.0/8</code></td></tr>
+            </tbody>
+            </table>
+
+            <p>Two of these need a decision from a person. The Kubernetes design proposal explains that the old parser ignored leading zeros, while <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/4858-ip-cidr-validation/README.md" target="_blank" rel="noopener">most software built on the C library reads them as octal</a>, so <code>010</code> can mean 10 to one program and 8 to another. With <code>10.1.2.5/24</code>, choosing <code>/24</code> or <code>/32</code> is the difference between 256 addresses and one, which matters in a NetworkPolicy (a rule for which traffic pods may send or receive).</p>
+
+            <h2>Stored bad values can block edits as well as restores</h2>
+
+            <p>Kubernetes uses what it calls ratcheting validation: an update may <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/4858-ip-cidr-validation/README.md" target="_blank" rel="noopener">keep an invalid value it does not change</a>. You can edit a Service's selector without fixing its old address. Creating the object afresh gets no such pass, so a restore into a new cluster or a delete and reapply fails. So does a replacement pod, for example after a node drain, if its template holds a bad DNS server address.</p>
+
+            <p>Ratcheting does not cover a pod's nameservers and host aliases (extra entries in its hosts file). The <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/apis/core/validation/validation.go#L4429" target="_blank" rel="noopener">1.38.0 code checks both on every update</a>, as do 1.36 and 1.37 by default, even though the <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">release announcement</a> says stored values can stay as long as an update does not touch them. A Deployment, DaemonSet or CronJob with a bad one in its pod template therefore refuses every edit, even a new image or replica count, until you fix the template.</p>
+
+            <p>EndpointSlices, the lists of backend addresses behind a Service, sit in between. If an update changes the list at all, old bad entries cannot stay. Check any that you maintain by hand or with your own tooling.</p>
+
+            <p>Some fields cannot be repaired in place. A Service's <code>clusterIP</code> and a running pod's nameservers and host aliases are <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/4858-ip-cidr-validation/README.md" target="_blank" rel="noopener">immutable</a>, so fixing one means replacing the object. Plan that for a Service, because clients may depend on its address.</p>
+
+            <h2>Scan the live cluster, then your manifests</h2>
+
+            <p>An API server without the strict check warns about most bad values as they are written, but an object nobody touches produces no warning. This read-only Python script, saved as <code>scan.py</code>, checks the stored objects instead. It is a starting point that looks at common field names. It needs Python 3.9.5 or later, because <a href="https://docs.python.org/3/library/ipaddress.html" target="_blank" rel="noopener">some earlier versions accept leading zeros</a>.</p>
+
+            <pre class="code-block"><code>import ipaddress, json, sys
+
+KEYS = {"ip", "cidr", "except", "clusterIP", "clusterIPs", "externalIPs",
+        "loadBalancerSourceRanges", "nameservers", "addresses",
+        "podCIDR", "podCIDRs",
+        "service.beta.kubernetes.io/load-balancer-source-ranges"}
+
+def bad(value):
+    addr, slash, length = value.partition("/")
+    try:
+        ip = ipaddress.ip_address(addr)  # rejects IPv4 leading zeros
+        if getattr(ip, "ipv4_mapped", None):
+            return True
+        if slash:
+            ipaddress.ip_network(value)  # rejects bits past the prefix
+            return length != str(int(length))
+        return False
+    except ValueError:
+        return True
+
+def walk(node, key, owner):
+    if isinstance(node, dict):
+        if node.get("addressType") == "FQDN":
+            return
+        for k, v in node.items():
+            walk(v, k, owner)
+    elif isinstance(node, list):
+        for v in node:
+            walk(v, key, owner)
+    elif key in KEYS and node not in ("", "None"):
+        for value in str(node).split(","):  # the annotation holds a list
+            if bad(value.strip()):
+                print(owner, key, value.strip())
+
+for item in json.load(sys.stdin)["items"]:
+    meta = item["metadata"]
+    name = f'{meta.get("namespace", "-")}/{meta["name"]}'
+    walk(item, "", f'{item["kind"]} {name}')
+</code></pre>
+
+            <p>Feed it the objects that carry these values.</p>
+
+            <pre class="code-block"><code>R=services,networkpolicies,endpoints,endpointslices,ingresses,nodes,pods
+R=$R,deployments,daemonsets,statefulsets,cronjobs,jobs
+kubectl get "$R" -A -o json | python3 scan.py</code></pre>
+
+            <p>Then check what lives in Git or a chart. Render the manifests and apply them to an empty 1.38 test cluster with <code>kubectl apply --dry-run=server</code>, which <a href="https://kubernetes.io/docs/reference/using-api/api-concepts/#dry-run" target="_blank" rel="noopener">runs admission and validation without saving anything</a>. Create the namespaces there first. An empty cluster matters, because against existing objects ratcheting can let the old value through.</p>
+
+            <p>The strict rules <a href="https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/" target="_blank" rel="noopener">do not cover custom resources, configuration files or command-line arguments</a>, so a clean result says nothing about addresses held there, such as in a network plugin's own resource types. IPv6 addresses written in a long or uppercase form <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/apimachinery/pkg/util/validation/ip.go" target="_blank" rel="noopener">draw only a warning</a> in most older fields, so they can wait.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="find-service-externalips-before-kube-proxy-drops-them.html">Find your Service externalIPs before kube-proxy stops serving them</a></li>
+                <li><a href="aws-interconnect-multicloud-check-before-ordering.html">The AWS to Azure interconnect goes down past 250 prefixes per gateway</a></li>
+                <li><a href="istio-ambient-patch-enforces-ignored-policies.html">Istio's December patch turns on ambient policies it had ignored</a></li>
+                <li><a href="cilium-toservices-patch-closes-open-egress.html">Cilium patches close a toServices gap that left egress ports open</a></li>
+                <li><a href="set-kube-proxy-mode-before-kubernetes-1-40.html">Set your kube-proxy mode before the changes planned for Kubernetes 1.40</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
