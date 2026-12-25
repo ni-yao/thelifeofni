@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fill demo data with reserved domains and numbers, not invented ones | Ni Yao</title>
+    <meta name="description" content="The reserved domains, IP ranges, phone numbers and test cards to seed a sales demo with, and where each reservation stops.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/demo-data-reserved-names-numbers">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/demo-data-reserved-names-numbers">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Fill demo data with reserved domains and numbers, not invented ones">
+    <meta property="og:description" content="The reserved domains, IP ranges, phone numbers and test cards to seed a sales demo with, and where each reservation stops.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Fill demo data with reserved domains and numbers, not invented ones</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>A demo environment should be filled with domains, IP addresses, phone numbers and card numbers that have been set aside for examples, tests or fiction. Invented values that only look fake can belong to someone, and a demo that sends notifications can then email or call a stranger in front of your prospect.</p>
+
+            <p>The risk sits in seed data, the sample records loaded before a demo. A made-up company domain may already be registered, and a random phone number may ring. A copy of a real customer list is worse, because every row reaches a person. Reserved values remove that guesswork, and they stay harmless in the screenshots, recordings and slide decks that get passed around later.</p>
+
+            <h2>Reserved values for each kind of field</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Field</th><th scope="col">Use</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            <tr><td>Email and web domains</td><td data-label="Use"><code>example.com</code>, <code>example.net</code>, <code>example.org</code>, or names ending in <code>.example</code>, <code>.test</code> or <code>.invalid</code></td><td data-label="Source"><a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">RFC 2606</a></td></tr>
+            <tr><td>IPv4 addresses</td><td data-label="Use"><code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code></td><td data-label="Source"><a href="https://www.rfc-editor.org/rfc/rfc5737" target="_blank" rel="noopener">RFC 5737</a></td></tr>
+            <tr><td>IPv6 addresses</td><td data-label="Use"><code>2001:db8::/32</code> or <code>3fff::/20</code></td><td data-label="Source"><a href="https://www.rfc-editor.org/rfc/rfc9637.html" target="_blank" rel="noopener">RFC 9637</a></td></tr>
+            <tr><td>North American phone numbers</td><td data-label="Use">555-0100 through 555-0199</td><td data-label="Source"><a href="https://nanpa.com/numbering/555-line-numbers" target="_blank" rel="noopener">NANPA</a></td></tr>
+            <tr><td>UK phone numbers</td><td data-label="Use">Mobile 07700 900xxx, London 020 7946 0xxx, where each x is any digit</td><td data-label="Source"><a href="https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama" target="_blank" rel="noopener">Ofcom</a></td></tr>
+            <tr><td>Payment cards (Stripe)</td><td data-label="Use"><code>4242 4242 4242 4242</code> to succeed, <code>4000 0000 0000 0002</code> to decline</td><td data-label="Source"><a href="https://docs.stripe.com/testing" target="_blank" rel="noopener">Stripe</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>RFCs are published technical documents about how the internet works. The /24 or /32 after an address gives the size of the block: a /24 holds 256 IPv4 addresses.</p>
+
+            <h2>Where the reservations stop</h2>
+
+            <p><code>example.com</code>, <code>example.net</code> and <code>example.org</code> are reserved, but they are also live websites. The Internet Assigned Numbers Authority, which runs them, says the service is <a href="https://www.iana.org/news/2024/example-domain-http-methods" target="_blank" rel="noopener">not provided to be a testing endpoint for software</a>. A webhook (an automatic call to another system's web address) sent there leaves your environment. Point callback URLs at a receiver you control or at a name ending in <code>.invalid</code>, which <a href="https://www.rfc-editor.org/rfc/rfc6761" target="_blank" rel="noopener">should never resolve</a> to a server.</p>
+
+            <p>The familiar "555" prefix is narrower than film habit suggests. The North American numbering administrator, NANPA, reserves only <a href="https://nanpa.com/numbering/555-line-numbers" target="_blank" rel="noopener">555-0100 through 555-0199</a> for entertainment and advertising, so a seed script that generates 555 followed by any four digits goes outside the safe range. Ofcom, the UK regulator, recommends its ranges <a href="https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama" target="_blank" rel="noopener">for television and radio drama</a> and says they will not be allocated to providers in the foreseeable future. For area codes it does not list, it suggests 01632 960000 to 960999. Neither set was reserved for software demos, though Google's <a href="https://developers.google.com/style/examples" target="_blank" rel="noopener">documentation style guide</a> recommends the same 555 range for example phone numbers. Check the national regulator before inventing numbers for any other country.</p>
+
+            <p>Documentation IP addresses are for showing, such as in a log line, an asset inventory or a firewall rule on screen. Do not build the lab network on them. RFC 5737 says its blocks <a href="https://www.rfc-editor.org/rfc/rfc5737" target="_blank" rel="noopener">are not for local use</a> and should be added to packet filters, and RFC 9637 says traffic using its IPv6 block <a href="https://www.rfc-editor.org/rfc/rfc9637.html" target="_blank" rel="noopener">should be dropped on the public internet</a>. A demo that depends on reaching one of these addresses can fail for that reason. Give the parts that must carry traffic their own lab addresses.</p>
+
+            <p>Test card numbers belong to the payment provider whose sandbox (its test copy of the service) you are using, so take them from that provider's page. Stripe's page says not to use real card details, and that its services agreement <a href="https://docs.stripe.com/testing" target="_blank" rel="noopener">prohibits testing in live mode</a> with real payment details. The 4242 number is a Visa test card and works with any three-digit security code and any future expiry date.</p>
+
+            <h2>Check the outbound paths before the first demo</h2>
+
+            <p>Reserved data only protects the records you remembered to change. Start by listing everything in the environment that can send something out: email, text messages, voice calls, webhooks and payment requests. Then search the seed data for each matching field, including the less obvious ones such as manager email, billing contact, emergency phone and callback URL.</p>
+
+            <p>Check what the test mode of each service really suppresses. Stripe, for example, holds back the confirmation and verification emails of a test ACH debit (a US bank payment) unless the address carries a <a href="https://docs.stripe.com/testing" target="_blank" rel="noopener"><code>+test_email</code> suffix</a> before the @ sign. Use your own inbox with that suffix only when the prospect needs to see a message arrive, and remove it afterward.</p>
+
+            <p>Finally, add a test to the seed script that fails when an email domain, callback URL, phone number or IP address falls outside your allowed list. It is a few lines of pattern matching, and it catches the record someone pastes into the seed file the night before a meeting. If a prospect asks to load their own data into the environment, treat that as a separate decision with its own owner, access rules and deletion date, because none of the protections above apply to real records.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="idle-demo-environments-pause-delete.html">Check the idle limit on every demo environment before you need it</a></li>
+                <li><a href="check-terms-before-publishing-benchmarks.html">Read the vendor's terms before you publish a competitive benchmark</a></li>
+                <li><a href="salesforce-demo-sandbox-preview-cutoff.html">Pick your Salesforce demo sandbox's release before January 7</a></li>
+                <li><a href="caiq-answer-library-remap-v4-1.html">Remap your CAIQ answers before reusing them in version 4.1</a></li>
+                <li><a href="free-cloud-trials-proof-of-concept.html">Check free trial limits before you promise a pilot date</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

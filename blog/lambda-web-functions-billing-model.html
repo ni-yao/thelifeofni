@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lambda Web Functions charge for memory even between requests | Ni Yao</title>
+    <meta name="description" content="How AWS Lambda Web Functions bill CPU and memory, a worked monthly cost, and what to check before moving a web app to them.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/lambda-web-functions-billing-model">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/lambda-web-functions-billing-model">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Lambda Web Functions charge for memory even between requests">
+    <meta property="og:description" content="How AWS Lambda Web Functions bill CPU and memory, a worked monthly cost, and what to check before moving a web app to them.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Lambda Web Functions charge for memory even between requests</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>With AWS Lambda Web Functions, the number of server environments kept alive can matter more to your bill than the work they do. CPU is charged only while your code uses it, but each environment is also charged for the memory it consumes, <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html" target="_blank" rel="noopener">for as long as it exists, including idle time between requests</a>.</p>
+            <p>A Web Function runs an ordinary HTTP server behind an HTTPS address, with no Lambda event handler. AWS <a href="https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/" target="_blank" rel="noopener">announced it on October 12, 2026</a> with five Regions at launch: N. Virginia, Ohio, Oregon, Tokyo and Ireland. The documentation lists <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-runtimes.html" target="_blank" rel="noopener">Node.js 24 and 26 as supported and Python 3.15 as a preview</a> that AWS says not to use in production.</p>
+            <h2>A worked month with two environments, then eight</h2>
+            <p>AWS's <a href="https://aws.amazon.com/lambda/pricing/" target="_blank" rel="noopener">pricing examples for US East (N. Virginia)</a> use $0.0000276944 per active vCPU-second, $0.0000036667 per GB-second of memory and $0.30 per million requests. Every environment has a <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html" target="_blank" rel="noopener">fixed 2 vCPUs and 2 GB</a>, but AWS bills the memory it consumes, and those examples assume 0.14 to 0.50 GB. At 0.5 GB, an environment that lives through a 30-day month costs about $4.75 in memory. At the full 2 GB it would cost about $19.01.</p>
+            <p>Suppose a service takes 10 million requests a month, each using 40 milliseconds of CPU, and Lambda keeps an average of two environments alive at 0.5 GB each. Free tier and data transfer are left out.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Calculation</th><th scope="col">Monthly cost</th></tr></thead>
+            <tbody>
+            <tr><td>Requests</td><td data-label="Calculation">10 million at $0.30 per million</td><td data-label="Monthly cost">$3.00</td></tr>
+            <tr><td>Active CPU</td><td data-label="Calculation">400,000 vCPU-seconds</td><td data-label="Monthly cost">$11.08</td></tr>
+            <tr><td>Memory</td><td data-label="Calculation">2 environments, 0.5 GB, 2,592,000 seconds</td><td data-label="Monthly cost">$9.50</td></tr>
+            <tr><td>Total</td><td data-label="Calculation"></td><td data-label="Monthly cost">$23.58</td></tr>
+            </tbody>
+            </table>
+            <p>If the same traffic kept eight such environments alive, memory would rise to about $38 and the total to about $52, with no extra work done. You cannot count on a particular number: Lambda <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-env-lifecycle.html" target="_blank" rel="noopener">removes environments it no longer needs and can remove one at any time</a>. In <a href="https://dev.classmethod.jp/articles/lambda-web-functions-billing-comparison-measured/" target="_blank" rel="noopener">a test published by Classmethod (in Japanese)</a>, a burst of 300 requests started 150 environments that each stayed for about six minutes, and memory was billed at each environment's peak. Run a realistic load test and read the bill before you extrapolate.</p>
+            <h2>Your code now shares a process between requests</h2>
+            <p>A standard Lambda function normally hands an environment <a href="https://aws.amazon.com/blogs/compute/exploring-aws-lambda-web-functions-for-building-web-applications/" target="_blank" rel="noopener">one request at a time</a>. A Web Function environment can take <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html" target="_blank" rel="noopener">up to 64 concurrent requests by default, or 128 if you raise the setting</a>. Code that was harmless before can now leak one user's data into another's response. AWS's <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-best-practices.html" target="_blank" rel="noopener">best practices</a> say not to keep credentials, customer data or per-request state in global variables, and to give temporary files unique names because requests share the environment's 512 MB <code>/tmp</code> directory.</p>
+            <p>Shutdown is short. After the termination signal, your process has <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-env-lifecycle.html" target="_blank" rel="noopener">up to 1 second to finish cleanup</a>. Buffered logs, metrics or writes that need longer can be lost.</p>
+            <h2>Check the front door before you move an app</h2>
+            <p>The <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-networking.html" target="_blank" rel="noopener">networking documentation</a> and <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html" target="_blank" rel="noopener">quotas page</a> rule out or restrict several common setups.</p>
+            <ul>
+            <li>Endpoints are reachable from the public internet and have no AWS PrivateLink option. IAM authentication controls who may call, but does not make the endpoint private.</li>
+            <li>WebSocket upgrades are not supported. Server-sent events work for one-way streaming from server to client.</li>
+            <li>Custom domain names and AWS WAF, the web application firewall, cannot attach directly. AWS says to <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html" target="_blank" rel="noopener">put CloudFront, its content delivery network, in front</a>. Budget for it, and make sure callers cannot simply go around it to the endpoint.</li>
+            <li>To reach private resources you add a connector to your virtual private cloud (VPC). That replaces the default internet path, so outbound internet access has to come from your VPC.</li>
+            </ul>
+            <p>Requests time out after 30 seconds unless you raise the limit, <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-configuration.html" target="_blank" rel="noopener">up to 900 seconds</a>. The default account quota is <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html" target="_blank" rel="noopener">2,000 vCPUs per Region</a>, or 1,000 environments, and new accounts start lower. An optional per-endpoint maximum on environments helps limit what a traffic spike can cost, but once those environments are full, <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-scaling.html" target="_blank" rel="noopener">new requests get HTTP 429 errors</a>.</p>
+            <p>For queue messages, file uploads and other event-driven work, AWS says to <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html" target="_blank" rel="noopener">stay with standard functions</a>, which it now calls Event Functions. For a web app, I would audit global state first, then load test with the maximum environment setting in place.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="elasticache-redis-6-standard-support-ends.html">Redis 6 on ElastiCache starts costing 80% more on February 1, 2027</a></li>
+                <li><a href="aurora-branching-preview-set-limits-first.html">Set limits and masking before agents branch your Aurora database</a></li>
+                <li><a href="aws-support-plans-end-check-api-calls.html">AWS Business Support ends January 1, 2027: check your API calls first</a></li>
+                <li><a href="ebs-gp3a-billed-on-stored-data.html">EBS gp3a bills for stored data, but the free IOPS are gone</a></li>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Prisma AIRS skill verdict can arrive before the behavior check | Ni Yao</title>
+    <meta name="description" content="First scans in Prisma AIRS can judge an agent skill on static rules alone for up to 45 minutes. What an approval gate should check instead.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/prisma-airs-skill-scan-verdict-before-dynamic">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/prisma-airs-skill-scan-verdict-before-dynamic">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A Prisma AIRS skill verdict can arrive before the behavior check">
+    <meta property="og:description" content="First scans in Prisma AIRS can judge an agent skill on static rules alone for up to 45 minutes. What an approval gate should check instead.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A Prisma AIRS skill verdict can arrive before the behavior check</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palo-alto-networks.html">Palo Alto Networks</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A first scan of an agent skill in Palo Alto Networks' Prisma AIRS, its AI security product, can return a verdict before the skill's behavior has been checked. The <a href="https://docs.paloaltonetworks.com/prisma-airs/new-features/by-date/prisma-airs/november-2026" target="_blank" rel="noopener">November 2026 feature notes</a> say dynamic analysis can take up to 45 minutes, and until it finishes the verdict rests on static rules alone. An approval pipeline that reads only Allowed or Blocked can therefore admit a skill that nobody has yet watched run.</p>
+
+            <p>A skill is a folder that teaches an AI agent a task. At minimum it <a href="https://agentskills.io/specification" target="_blank" rel="noopener">holds a <code>SKILL.md</code> file of instructions</a>, and it can carry scripts that the agent executes. Static analysis reads those files. Dynamic analysis, added in November, <a href="https://docs.paloaltonetworks.com/prisma-airs/new-features/by-date/prisma-airs/november-2026" target="_blank" rel="noopener">runs the skill inside an agent in a sandbox</a> and records what it does, because a skill can look harmless on paper and still leak data or change a system when it runs.</p>
+
+            <h2>Dynamic rules do not block a first scan</h2>
+
+            <p>There are seven new dynamic rules, covering outbound network activity, credential access, staging data for exfiltration (gathering it before sending it out), process execution, filesystem tampering, evading defenses and persistence (arranging to stay on a system). Each is <a href="https://docs.paloaltonetworks.com/prisma-airs/new-features/by-date/prisma-airs/november-2026" target="_blank" rel="noopener">on by default and only raises an alert</a>, so a dynamic finding does not block a skill even after the analysis completes.</p>
+
+            <p>Setting a dynamic rule to block does not close the gap on a first scan. The same notes say the early verdict <a href="https://docs.paloaltonetworks.com/prisma-airs/new-features/by-date/prisma-airs/november-2026" target="_blank" rel="noopener">ignores dynamic rules even then</a>. On later scans of the same skill, dynamic results come back faster and blocking rules then count toward the verdict.</p>
+
+            <p>Reading the first verdict again after the wait does not help either. The API reference describes the scan status <code>PARTIALLY_COMPLETED</code> <a href="https://pan.dev/prisma-airs-model-security/api/aisecuritymodel/dataplane/get-artifact-scan-v-1-artifact-scans-scan-uuid-get/" target="_blank" rel="noopener">this way</a>: "The verdict is final; a scanner that cannot change it (WildFire) has not reported yet. Polling clients stop here." In the same reference, WildFire is what performs dynamic analysis, so a dynamic finding that arrives later leaves that scan's verdict as it was.</p>
+
+            <h2>Gate on the state of each dynamic rule</h2>
+
+            <p>Palo Alto Networks' advice for anyone who wants to wait is to <a href="https://docs.paloaltonetworks.com/prisma-airs/new-features/by-date/prisma-airs/november-2026" target="_blank" rel="noopener">check the status of the individual dynamic rules</a>. Each one <a href="https://docs.paloaltonetworks.com/ai-runtime-security/ai-model-security/ai-supply-chain-security/ai-skill-security/ai-skill-security-rules" target="_blank" rel="noopener">reports one of four states</a>. The meanings below follow the vendor's rules page, and the last column is my suggestion.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Rule state</th><th scope="col">Meaning</th><th scope="col">Suggested gate action</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Passed</td><td data-label="Meaning">The skill did not violate the rule</td><td data-label="Suggested gate action">Count it toward approval</td></tr>
+            <tr><td>Failed</td><td data-label="Meaning">The skill violated the rule at least once</td><td data-label="Suggested gate action">Hold for a person to review, even if the verdict is Allowed</td></tr>
+            <tr><td>Skipped</td><td data-label="Meaning">The rule was not evaluated, which can happen when the skill was already classified as safe or unsafe with high confidence</td><td data-label="Suggested gate action">Decide in advance whether the static verdict is enough</td></tr>
+            <tr><td>Error</td><td data-label="Meaning">The evaluation failed and should be tried again later</td><td data-label="Suggested gate action">Hold and retry</td></tr>
+            </tbody>
+            </table>
+
+            <p>Write the gate so that anything else, including a missing result, means "not finished". The <a href="https://pan.dev/prisma-airs-model-security/api/aisecuritymodel/dataplane/list-artifact-scan-evaluations-v-1-artifact-scans-scan-uuid-evaluations-get/" target="_blank" rel="noopener">rule evaluations endpoint</a> marks each rule as static or dynamic, but it lists no value for a rule whose analysis is still running. It also returns 10 results by default, fewer than the 14 built-in rules, so raise the <code>limit</code> parameter. Test a new skill to see what your integration receives during the wait.</p>
+
+            <p>Plan the pipeline around the delay as well. A build step that holds a job open for 45 minutes may hit its own timeout, so it can be simpler to submit the scan, park the skill in a pending area and promote it in a second step.</p>
+
+            <h2>Check old approvals, region and license</h2>
+
+            <p>Switching a rule to blocking is not retroactive. Palo Alto Networks' rules page says changes <a href="https://docs.paloaltonetworks.com/ai-runtime-security/ai-model-security/ai-supply-chain-security/ai-skill-security/ai-skill-security-rules" target="_blank" rel="noopener">apply only to subsequent scans</a>, so skills approved while a rule was alert-only keep their verdicts until scanned again. After tightening the rules, list what was allowed earlier and rescan it.</p>
+
+            <p>Check availability before making this a production control. Palo Alto Networks <a href="https://www.paloaltonetworks.com/blog/ai-security/introducing-prisma-airs-ai-supply-chain-security/" target="_blank" rel="noopener">announced general availability</a> of AI Supply Chain Security, the product that includes skill scanning, on November 20, 2026. At that time skill scanning covered North America regions only, and existing AI Model Security customers could add it "under their current license at no extra cost, at launch." The <a href="https://docs.paloaltonetworks.com/ai-runtime-security/ai-model-security/ai-supply-chain-security/ai-skill-security" target="_blank" rel="noopener">documentation updated on November 25</a> requires an AI Supply Chain Security license and covers dynamic analysis without a preview label. The announcement does not mention dynamic analysis, so ask whether your region and contract include it, and what it costs after launch.</p>
+
+            <p>A pass on all seven dynamic rules reflects what was observed in a sandbox, which cannot cover every way a skill might behave. Keep the agent's own permissions narrow, so that a skill which behaves differently in production has little to reach.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palo Alto Networks</h2>
+            <ul>
+                <li><a href="prisma-access-quantum-safe-site-tunnels.html">Quantum-safe tunnels in Prisma Access 7.0 need more than 7.0</a></li>
+                <li><a href="terra-security-availability-by-surface.html">Before buying Terra, ask which testing targets are fully released</a></li>
+                <li><a href="cortex-xcor-ai-sre-benchmark.html">Cortex XCOR's 100% benchmark score covers 17 selected faults</a></li>
+                <li><a href="panos-eol-dates-2027.html">Your firewall model decides whether the 2027 PAN-OS deadlines apply</a></li>
+                <li><a href="topics/palo-alto-networks.html">All articles in Palo Alto Networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

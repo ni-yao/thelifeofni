@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check the signing key before upgrading Fivetran's Terraform provider | Ni Yao</title>
+    <meta name="description" content="Fivetran says unauthorized code ran where its Terraform provider's signing key was available. What to check before your next provider upgrade.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/fivetran-terraform-provider-signing-key-exposure">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/fivetran-terraform-provider-signing-key-exposure">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check the signing key before upgrading Fivetran's Terraform provider">
+    <meta property="og:description" content="Fivetran says unauthorized code ran where its Terraform provider's signing key was available. What to check before your next provider upgrade.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check the signing key before upgrading Fivetran's Terraform provider</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you use the <code>fivetran/fivetran</code> Terraform provider, the thing to watch is your next upgrade. Fivetran says unauthorized code ran in the test workflows of two of its public repositories on December 8 and 9, 2026, and that the credentials available to those workflows included <a href="https://trust.fivetran.com/" target="_blank" rel="noopener">the key used to sign Terraform provider releases</a>. The company says it has found no evidence that any published release was modified, and that future releases will be signed with a new key.</p>
+
+            <h2>How a test job reached the signing key</h2>
+            <p>The affected repositories are the provider and <code>go-fivetran</code>, the company's SDK for Go. According to the security company SafeDep, three accounts with write access pushed <a href="https://safedep.io/blog/fivetran-ci-secret-theft" target="_blank" rel="noopener">code built to steal CI secrets</a>, meaning the passwords and keys handed to automated build and test jobs in GitHub Actions. As of its December 14 update, Fivetran was still investigating how the accounts were accessed.</p>
+            <p>StepSecurity, another security company, reconstructed <a href="https://stepsecurity.io/blog/fivetran-ci-secret-theft-timeline" target="_blank" rel="noopener">how the key came within reach</a>. A first workflow, pushed at 22:12 UTC on December 8, never ran. At 23:23, a push that carried a test payload also gave the signing key and its passphrase to the test step. StepSecurity could not read the encrypted data that came out, but thinks from its size that the key is in it.</p>
+            <p>Fivetran says it <a href="https://trust.fivetran.com/" target="_blank" rel="noopener">disabled the affected workflows</a> and restricted who can create release tags. It also says the compromised key has been revoked on HashiCorp's side, and that no provider release has been signed with it since the activity was observed.</p>
+
+            <h2>On a new release, the old key ID is a warning</h2>
+            <p>A provider signature tells Terraform that a release came from the holder of a particular private key. If someone else holds a copy, a valid signature no longer settles who built the file. An attacker would still need a way to publish it, and no source cited here reports that happening.</p>
+            <p>StepSecurity says the key with the ID <code>BD40EF4531102765</code> <a href="https://stepsecurity.io/blog/fivetran-ci-secret-theft-timeline" target="_blank" rel="noopener">has signed every version so far</a>, so v1.9.58 and earlier will still show it. When <code>terraform init</code> installs a signed provider from the registry, it <a href="https://developer.hashicorp.com/terraform/language/files/dependency-lock" target="_blank" rel="noopener">prints the signing key ID in its output</a>. Fivetran says future releases will be signed with a new key, so a release newer than v1.9.58 that shows the old ID should not go into your configuration. As of December 25, the provider's changelog listed <a href="https://github.com/fivetran/terraform-provider-fivetran/blob/main/CHANGELOG.md" target="_blank" rel="noopener">no release after v1.9.58</a>, which is dated December 2.</p>
+            <p>The Terraform Registry <a href="https://developer.hashicorp.com/terraform/registry/providers/publishing" target="_blank" rel="noopener">checks each new version against the publisher's key</a>, but Fivetran does not say whether the revoked key would now be refused, so look at the ID yourself. The statement does not give the new key's ID either. I would ask Fivetran support for it before approving the first upgrade, so that there is something to compare against.</p>
+
+            <h2>Keep the lock file from moving on its own</h2>
+            <p>Fivetran says customers can keep using the versions in the registry. To stay on the one you have, commit <code>.terraform.lock.hcl</code>, the file where Terraform records the chosen provider version and its checksums. Terraform then rejects a package for that version <a href="https://developer.hashicorp.com/terraform/language/files/dependency-lock" target="_blank" rel="noopener">that matches none of the recorded checksums</a>. In CI, this command checks against the file <a href="https://developer.hashicorp.com/terraform/cli/commands/init" target="_blank" rel="noopener">without rewriting it</a>:</p>
+            <pre class="code-block"><code>terraform init -lockfile=readonly</code></pre>
+            <p>The protection ends at an upgrade. <code>terraform init -upgrade</code> picks <a href="https://developer.hashicorp.com/terraform/language/files/dependency-lock" target="_blank" rel="noopener">the newest version your constraints allow</a> and records new checksums. Those only prove that later installs match the first one, an approach HashiCorp calls trust on first use. Check any bot that opens dependency update requests, and have a person read the key ID on the first new Fivetran release.</p>
+
+            <h2>Check which jobs can read your own release key</h2>
+            <p>The same design question applies to any repository that publishes software. List every secret a test job on an unreviewed branch can read, and take the release key off that list. GitHub's environment secrets are <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noopener">available only to jobs that reference the environment</a>. A reference alone is not a barrier, since someone with write access can add it to a workflow. Restrict the environment to protected branches, or to release tags that <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets" target="_blank" rel="noopener">only a few people can create</a>, or require approval from a second person. Check which of those controls your GitHub plan offers for private repositories.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="github-nx-console-final-report-editor-extensions.html">An extension live for minutes led to 4,300 copied internal GitHub repos</a></li>
+                <li><a href="redis-signing-key-rotation-linux-repos.html">Redis replaced its Linux signing key, so swap it on your hosts</a></li>
+                <li><a href="pyxcp-pypi-trusted-publishing-account-takeover.html">pyxcp's PyPI malware ran on import, so check what your tests loaded</a></li>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="pymilvus-release-pipeline-credential-stealer.html">pymilvus 3.0.6 shipped through the project's own automation</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
