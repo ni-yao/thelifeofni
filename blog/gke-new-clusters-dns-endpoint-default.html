@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New GKE 1.38 clusters turn off IP access to the API server by default | Ni Yao</title>
+    <meta name="description" content="GKE 1.38 makes the DNS endpoint the default for new clusters. Check creation flags, IAM, tokens and private network paths before you create one.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gke-new-clusters-dns-endpoint-default">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gke-new-clusters-dns-endpoint-default">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="New GKE 1.38 clusters turn off IP access to the API server by default">
+    <meta property="og:description" content="GKE 1.38 makes the DNS endpoint the default for new clusters. Check creation flags, IAM, tokens and private network paths before you create one.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>New GKE 1.38 clusters turn off IP access to the API server by default</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud.html">Google Cloud</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Starting with Google Kubernetes Engine (GKE) 1.38, a cluster created without any IP endpoint flags gets a DNS name as the way to reach its control plane, and IP address access is switched off. Google's <a href="https://docs.cloud.google.com/kubernetes-engine/docs/release-notes" target="_blank" rel="noopener">release note of December 22, 2026</a> says existing clusters are not affected, so the place to look is whatever creates your next cluster and everything that connects to it afterwards.</p>
+
+            <p>The control plane runs the Kubernetes API server that <code>kubectl</code> and deployment tools talk to. The new default, the DNS endpoint, uses a <a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation" target="_blank" rel="noopener">unique DNS name per cluster</a> that does not change during the cluster's life. The same page says it is reachable by default through Google Cloud APIs on the public internet, with access decided by Identity and Access Management (IAM), Google Cloud's permission system.</p>
+
+            <p>As of that note, version 1.38 had reached the <a href="https://docs.cloud.google.com/kubernetes-engine/docs/release-notes" target="_blank" rel="noopener">Rapid release channel</a>, the earliest of GKE's upgrade tracks. The December 16 version of the <a href="https://docs.cloud.google.com/kubernetes-engine/docs/release-schedule" target="_blank" rel="noopener">release schedule</a> had no row for 1.38, so I would not assume a date for the slower channels.</p>
+
+            <h2>Which flags keep the old behavior</h2>
+
+            <p>The default applies only when you say nothing about IP endpoints. According to the <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/change-cluster-isolation" target="_blank" rel="noopener">network isolation guide</a>, passing any of these <code>gcloud</code> flags at creation turns IP access on, and the DNS endpoint then stays off unless you also pass <code>--enable-dns-access</code>.</p>
+
+            <ul>
+            <li><code>--enable-ip-access</code></li>
+            <li><code>--enable-private-endpoint</code></li>
+            <li><code>--enable-master-authorized-networks</code> and <code>--master-authorized-networks</code></li>
+            <li><code>--enable-authorized-networks-on-private-endpoint</code></li>
+            <li><code>--enable-google-cloud-access</code></li>
+            <li><code>--enable-master-global-access</code></li>
+            </ul>
+
+            <p>So a script that sets an IP allowlist (GKE calls it authorized networks) keeps IP access, while one that relied on defaults does not. If you keep IP access, Google <a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation" target="_blank" rel="noopener">strongly recommends</a> at least one authorized network.</p>
+
+            <p>If you use Terraform, the <a href="https://docs.cloud.google.com/kubernetes-engine/docs/release-notes" target="_blank" rel="noopener">release note</a> says to upgrade the <code>terraform-provider-google</code> plugin to version 8.13.0 or later to adopt this default. With an older plugin or another tool, create a test cluster and look under <code>controlPlaneEndpointsConfig</code> in the output of <code>gcloud container clusters describe</code>. In the Google Cloud console, the note says, this default covers new clusters on all GKE versions.</p>
+
+            <h2>What to check before the first 1.38 cluster</h2>
+
+            <p>First, check IAM. Callers need the <code>container.clusters.connect</code> permission, which the guide says is in the <code>roles/container.clusterViewer</code>, <code>roles/container.viewer</code>, <code>roles/container.developer</code> and <code>roles/container.admin</code> roles. Someone authorized only through Kubernetes role-based access control, the permission rules stored inside the cluster, <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/change-cluster-isolation" target="_blank" rel="noopener">gets a 403 Forbidden error</a> on the DNS endpoint.</p>
+
+            <p>Second, find anything that logs in with a Kubernetes ServiceAccount token or an X.509 client certificate, for example a deployment system outside Google Cloud holding a stored token. Both methods are <a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation" target="_blank" rel="noopener">disabled by default</a> for the DNS endpoint. The flags <code>--enable-k8s-tokens-via-dns</code> and <code>--enable-k8s-certs-via-dns</code> <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/change-cluster-isolation" target="_blank" rel="noopener">turn them on</a>, although Google recommends IAM credentials unless you need a token or certificate.</p>
+
+            <p>Third, test the network path from private machines. A client with no public internet access needs <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/change-cluster-isolation" target="_blank" rel="noopener">Private Google Access, Cloud NAT or Private Service Connect</a>, which are ways to reach Google APIs from a private network. With Private Service Connect, you also have to create DNS records for the <code>gke.goog</code> domain.</p>
+
+            <p>Fourth, decide whether IAM alone is enough. If your security design counted on an IP allowlist to stop a stolen credential used from elsewhere, the new default does not give you that list. Google's answer for network restrictions on this endpoint is <a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation" target="_blank" rel="noopener">VPC Service Controls</a>, a perimeter around Google APIs. You add <code>container.googleapis.com</code> and <code>kubernetesmetadata.googleapis.com</code> to its restricted services, and it then covers all GKE API operations, not only this endpoint.</p>
+
+            <p>Finally, update connection scripts. Under the new default, the <a href="https://docs.cloud.google.com/kubernetes-engine/docs/release-notes" target="_blank" rel="noopener">release note</a> says, cluster endpoints return a <code>*.gke.goog</code> hostname instead of an IPv4 address, so look for code that expects an IP address. On clusters that run both endpoint types, <code>gcloud container clusters get-credentials</code> picks the IP endpoint unless you <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/change-cluster-isolation" target="_blank" rel="noopener">add <code>--dns-endpoint</code></a>. With only the DNS endpoint enabled, no flag is needed.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud</h2>
+            <ul>
+                <li><a href="topics/google-cloud.html">All articles in Google Cloud</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

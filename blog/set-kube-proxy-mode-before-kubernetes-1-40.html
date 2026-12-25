@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set your kube-proxy mode before the changes planned for Kubernetes 1.40 | Ni Yao</title>
+    <meta name="description" content="Kubernetes 1.40 is due to disable kube-proxy's IPVS mode by default, and nftables is proposed as the new default. How to choose a mode and what to test first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/set-kube-proxy-mode-before-kubernetes-1-40">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/set-kube-proxy-mode-before-kubernetes-1-40">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Set your kube-proxy mode before the changes planned for Kubernetes 1.40">
+    <meta property="og:description" content="Kubernetes 1.40 is due to disable kube-proxy's IPVS mode by default, and nftables is proposed as the new default. How to choose a mode and what to test first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Set your kube-proxy mode before the changes planned for Kubernetes 1.40</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>Kubernetes plans two changes to kube-proxy for version 1.40: IPVS mode is to be switched off by default, and nftables is proposed as the new default mode. If your clusters run kube-proxy, write the mode you want into its configuration and test that choice before an upgrade makes it for you. kube-proxy is the program on each node that sends traffic for a Service's virtual address to one of the pods behind it. It can program the Linux kernel through iptables, IPVS or the newer nftables.</p>
+
+            <h2>What 1.40 is planned to do</h2>
+            <p>SIG Network, the project group that owns this code, deprecated IPVS mode in 1.35 and <a href="https://kubernetes.io/blog/2026/11/16/ipvs-removal/" target="_blank" rel="noopener">wrote on November 16, 2026</a> that it plans to remove it in 1.40. The <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs" target="_blank" rel="noopener">documentation</a> splits that into two steps: IPVS mode is disabled by default from 1.40, unless you override the <code>KubeProxyIPVS</code> feature gate (an on/off switch for a feature), and removed completely in 1.43. Without the override, the <a href="https://kubernetes.dev/resources/keps/5495" target="_blank" rel="noopener">design proposal</a> says, kube-proxy configured for IPVS will exit with an error.</p>
+            <p>The default is a separate change. As of 1.38, a kube-proxy with no mode set <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/" target="_blank" rel="noopener">uses iptables</a>, and the documentation says to set the mode explicitly so an upgrade does not change it unexpectedly. A second <a href="https://www.kubernetes.dev/resources/keps/5343/" target="_blank" rel="noopener">proposal plans the switch to nftables</a> for 1.40. It is still marked provisional, so treat that release as a target. It warns that, with no mode set, kube-proxy would then fail to start on a kernel too old for nftables. Setting <code>mode: iptables</code> opts out.</p>
+
+            <h2>IPVS users have two places to go</h2>
+            <p>For IPVS users on 1.36 or later with Linux kernel 5.13 or newer, the project <a href="https://kubernetes.io/blog/2026/11/16/ipvs-removal/" target="_blank" rel="noopener">recommends nftables</a>. With an older cluster or an older Linux distribution, it points to iptables, and advises restarting every node after that particular switch, not only kube-proxy.</p>
+            <p>On a managed service, the provider's rules apply too. Amazon's guidance for Elastic Kubernetes Service (EKS), for example, <a href="https://docs.aws.amazon.com/eks/latest/best-practices/nftables.html" target="_blank" rel="noopener">allows nftables from 1.33 but recommends it from 1.36</a>, calls the switch disruptive, and says Amazon's VPC CNI network plugin supports the mode from version 1.23.0.</p>
+
+            <h2>Check these before switching to nftables</h2>
+            <p>Start by finding out what each cluster runs. On a node, <code>curl http://localhost:10249/proxyMode</code> <a href="https://computingforgeeks.com/migrate-kube-proxy-ipvs-to-nftables/" target="_blank" rel="noopener">returns the active mode</a> with default metrics settings, and <code>uname -r</code> shows the kernel. Then work through the differences.</p>
+            <p>Your network plugin has to support the mode, and <a href="https://docs.aws.amazon.com/eks/latest/best-practices/nftables.html" target="_blank" rel="noopener">some might not</a>, so check its documentation.</p>
+            <p>If you chose IPVS for schedulers such as round robin or least connections, nftables <a href="https://docs.aws.amazon.com/eks/latest/best-practices/nftables.html" target="_blank" rel="noopener">has no equivalent and picks a pod at random</a>. SIG Network argues that <a href="https://kubernetes.io/blog/2026/11/16/ipvs-removal/" target="_blank" rel="noopener">most IPVS schedulers added little</a> here, since each node schedules without knowing what the others are doing. Load-test services with long-lived or uneven requests anyway.</p>
+            <p>NodePorts, the fixed ports that expose a Service on node addresses, behave differently. By default, iptables mode opens them on every local address and nftables mode <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/#migrating-from-iptables-mode-to-nftables" target="_blank" rel="noopener">only on the node's primary addresses</a>, so set <code>nodePortAddresses</code> to cover every address your clients use. Calls to a NodePort on <code>127.0.0.1</code> did not originally work in nftables mode. In 1.38 a beta feature allows them, <a href="https://www.kubernetes.dev/resources/keps/6032/" target="_blank" rel="noopener">for TCP only</a>, once <code>localhost</code> is among those addresses.</p>
+            <p>Check host firewalls too. iptables mode adds rules to accept NodePort traffic that a local firewall might block. nftables mode <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/#migrating-from-iptables-mode-to-nftables" target="_blank" rel="noopener">does not</a>, so your firewall has to allow that traffic itself.</p>
+
+            <h2>Who can skip this</h2>
+            <p>Clusters that run Cilium as a <a href="https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/" target="_blank" rel="noopener">replacement for kube-proxy</a> are not choosing among these modes. Cilium's Helm chart leaves that replacement off by default, so confirm that it is on and that kube-proxy is gone.</p>
+            <p>For everyone else, <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">1.38 arrived on December 16, 2026</a>, which leaves 1.39 as the release before the planned changes. I would set the mode explicitly now, even if the answer is iptables, and move to nftables as a separate, tested change instead of during a version upgrade.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

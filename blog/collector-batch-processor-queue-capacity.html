@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recheck your queue size before dropping the Collector batch processor | Ni Yao</title>
+    <meta name="description" content="The OpenTelemetry Collector batch processor is deprecated. Moving batching to exporters can shrink queue capacity; here is the math and the fix.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/collector-batch-processor-queue-capacity">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/collector-batch-processor-queue-capacity">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Recheck your queue size before dropping the Collector batch processor">
+    <meta property="og:description" content="The OpenTelemetry Collector batch processor is deprecated. Moving batching to exporters can shrink queue capacity; here is the math and the fix.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Recheck your queue size before dropping the Collector batch processor</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>The OpenTelemetry Collector, the service that receives telemetry and forwards it to a backend, has <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md" target="_blank" rel="noopener">deprecated its <code>batch</code> processor</a>. Moving batching into the exporter, as advised, can leave your outbound queue holding a small fraction of the data it held before, so recalculate its size as part of the change.</p>
+
+            <p>The project <a href="https://opentelemetry.io/blog/2026/collector-batching-migration/" target="_blank" rel="noopener">plans two steps</a>. Version 0.171.0, planned for February 2027, turns on batching inside most exporters by default. Version 0.177.0, planned for May 2027, removes the <code>batch</code> processor from the core repository and distributions.</p>
+
+            <h2>The same 1,000 slots hold less</h2>
+
+            <p>An exporter's <code>sending_queue</code> buffers data waiting to reach the backend. By default it <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md" target="_blank" rel="noopener">holds 1,000 requests and rejects new data when full</a>. A "request" here is whatever arrives at the queue, large or small.</p>
+
+            <p>With the old processor in front, each arrival was a batch, triggered by default at <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/batchprocessor/README.md" target="_blank" rel="noopener">8,192 items or after 200 milliseconds</a>. With batching moved into the exporter, it <a href="https://opentelemetry.io/blog/2026/collector-batching-migration/" target="_blank" rel="noopener">happens after the queue</a>, which now holds the smaller incoming requests.</p>
+
+            <p>Suppose a Collector receives 50,000 spans (individual trace records) a second, in requests of 100 spans each, and the backend stops responding.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setup</th><th scope="col">One slot holds</th><th scope="col">1,000 slots hold</th><th scope="col">Time to fill</th></tr></thead>
+            <tbody>
+            <tr><td><code>batch</code> processor, then queue</td><td data-label="One slot holds">about 8,192 spans</td><td data-label="1,000 slots hold">about 8.2 million spans</td><td data-label="Time to fill">about 164 seconds</td></tr>
+            <tr><td>Exporter batching, default queue</td><td data-label="One slot holds">100 spans</td><td data-label="1,000 slots hold">100,000 spans</td><td data-label="Time to fill">2 seconds</td></tr>
+            </tbody>
+            </table>
+
+            <p>Your ratio depends on how large your incoming requests are. A slot stays occupied <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/internal/queue/memory_queue.go" target="_blank" rel="noopener">until its data is finished with</a>, not merely picked up, so the figures include data being sent.</p>
+
+            <h2>Size the queue in items or bytes</h2>
+
+            <p>Setting <code>sizer: items</code> counts spans, log records or metric data points instead of requests. To match the old capacity in this example:</p>
+
+            <pre class="code-block"><code>exporters:
+  otlp_grpc:
+    endpoint: backend.example.com:4317
+    sending_queue:
+      sizer: items
+      queue_size: 8192000
+      batch:
+        enabled: true</code></pre>
+
+            <p>Check memory before copying that number. If a queued span took 1 KB, an assumption you should replace with a measurement, 8.2 million would need about 8 GB. The old setup could reach the same volume during an outage.</p>
+
+            <p><code>sizer: bytes</code> counts serialized data, not memory used, at the highest CPU cost of the three sizers. It has one catch: the batch settings <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/internal/queuebatch/config.go" target="_blank" rel="noopener">inherit the queue's sizer unless you set their own</a>, so the default minimum batch of 8192 would then mean 8,192 bytes. Set <code>batch.sizer: items</code> or choose a minimum in bytes.</p>
+
+            <p>A bigger queue only buys time. The exporter by default <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md" target="_blank" rel="noopener">stops retrying a batch after 300 seconds</a>. An in-memory queue also does not survive a killed process. The <code>storage</code> setting, which names a storage extension, keeps the queue on disk, where <code>queue_size</code> still applies.</p>
+
+            <h2>What to check before you upgrade</h2>
+
+            <p>Waiting for the new default is not a migration, because you also have to <a href="https://opentelemetry.io/blog/2026/collector-batching-migration/" target="_blank" rel="noopener">remove the processor from every pipeline</a>. The new default has no effect where you configure <code>batch</code> yourself, but a <code>sending_queue</code> that sets only <code>queue_size</code> <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/internal/queue_sender.go" target="_blank" rel="noopener">inherits it</a>. Set <code>batch.enabled</code> explicitly, on or off. The Collector <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md" target="_blank" rel="noopener">warns at startup</a> when a pipeline batches in both places, although wrapped exporters can hide this from the check.</p>
+
+            <p>After the change, compare <code>otelcol_exporter_queue_size</code> with <code>otelcol_exporter_queue_capacity</code>, and alert on the <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/exporterhelper/README.md" target="_blank" rel="noopener"><code>otelcol_exporter_enqueue_failed_*</code> counters</a>, which record data rejected at the queue. The old processor <a href="https://opentelemetry.io/blog/2026/collector-batching-migration/" target="_blank" rel="noopener">could not pass errors back</a>. Without it, a full queue can return an error while the sender's request is still open, so check what your senders do with that error.</p>
+
+            <p>If you need to batch before another processor, or share batches across exporters, there is a replacement <a href="https://github.com/open-telemetry/opentelemetry-collector/blob/main/processor/queuebatchprocessor/README.md" target="_blank" rel="noopener"><code>queue_batch</code> processor</a>, in beta for traces, metrics and logs. Its defaults differ from the exporter's: a queue of 10 requests that blocks the caller when full. The project's core, contrib and Kubernetes distributions <a href="https://github.com/open-telemetry/opentelemetry-collector-releases/blob/v0.165.0/distributions/otelcol/manifest.yaml" target="_blank" rel="noopener">have included it since 0.165.0</a>. If you run a vendor's distribution, ask whether it does, and when it will follow the upstream removal.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Long agent loops can outgrow Temporal's event history | Ni Yao</title>
+    <meta name="description" content="A worked example of how full conversations fill Temporal's 50 MB history, and how payload references and Continue-As-New keep agent loops running.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/temporal-history-limits-agent-loops">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/temporal-history-limits-agent-loops">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Long agent loops can outgrow Temporal's event history">
+    <meta property="og:description" content="A worked example of how full conversations fill Temporal's 50 MB history, and how payload references and Continue-As-New keep agent loops running.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Long agent loops can outgrow Temporal's event history</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>An agent loop on Temporal can run into its history limit long before it runs out of ideas, if every model call carries the full conversation. Temporal, a durable execution system (one that records each completed step so a crashed program can carry on), keeps that record in an event history. <a href="https://docs.temporal.io/external-storage" target="_blank" rel="noopener">Every Activity input and output is persisted</a> there, and model calls normally run as Activities, as they do in <a href="https://docs.temporal.io/develop/python/integrations/openai-agents" target="_blank" rel="noopener">Temporal's integration for the OpenAI Agents SDK</a>.</p>
+
+            <p>The history <a href="https://docs.temporal.io/workflow-execution/limits" target="_blank" rel="noopener">is limited to 51,200 events or 50 MB</a>, and Temporal starts warning at 10,240 events or 10 MB. An execution that reaches either limit <a href="https://temporal.io/blog/very-long-running-workflows" target="_blank" rel="noopener">is terminated</a>.</p>
+
+            <h2>A conversation of 8 KB per turn fills 10 MB by turn 50</h2>
+
+            <p>Suppose each turn adds 8 KB of model reply and tool result, and each model call receives the whole conversation so far as its Activity input. The input at turn <em>n</em> is 8<em>n</em> KB, so the inputs recorded after <em>n</em> turns add up to 4<em>n</em>(<em>n</em> + 1) KB.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Turn</th><th scope="col">Size of that input</th><th scope="col">All inputs recorded so far</th><th scope="col">Where that stands</th></tr></thead>
+            <tbody>
+            <tr><td>25</td><td data-label="Size of that input">200 KB</td><td data-label="All inputs recorded so far">About 2.5 MB</td><td data-label="Where that stands">Under the warning</td></tr>
+            <tr><td>50</td><td data-label="Size of that input">400 KB</td><td data-label="All inputs recorded so far">About 10 MB</td><td data-label="Where that stands">At the warning</td></tr>
+            <tr><td>113</td><td data-label="Size of that input">904 KB</td><td data-label="All inputs recorded so far">About 50 MB</td><td data-label="Where that stands">At the hard limit</td></tr>
+            </tbody>
+            </table>
+
+            <p>Outputs and event metadata come on top, so the real points arrive sooner. No single input here reaches the <a href="https://docs.temporal.io/troubleshooting/blob-size-limit-error" target="_blank" rel="noopener">2 MB payload limit on Temporal Cloud</a>. It is the total that reaches a limit. The event count would only get there first if each turn produced hundreds of events.</p>
+
+            <p>Very large requests have a separate ceiling. The gRPC connection between your workers and Temporal <a href="https://docs.temporal.io/troubleshooting/blob-size-limit-error" target="_blank" rel="noopener">caps each request at 4 MB</a>. A turn that schedules many Activities at once can exceed it even when each payload is under 2 MB. Temporal then terminates the execution and does not retry it, so send the Activities in smaller batches.</p>
+
+            <h2>Keep the history small, then start a new one</h2>
+
+            <ol>
+            <li>Pass references instead of content. Store the conversation in your own database or object store, give the Activity an identifier and let it save the reply there too. Each turn then adds a small, roughly constant amount to the history.</li>
+            <li>If you want that done for you, look at <a href="https://docs.temporal.io/external-storage" target="_blank" rel="noopener">External Storage</a>, which moves large payloads to a store such as Amazon S3 and leaves a small token behind. Its default threshold is 256 KiB, so in the example above the first 30 turns or so would still be recorded in full, about 4 MB. It is in public preview, and Temporal says its APIs may change.</li>
+            <li>Call <a href="https://docs.temporal.io/design-patterns/continue-as-new" target="_blank" rel="noopener">Continue-As-New</a> before the limit. It ends the current execution and starts another with the same Workflow ID and a fresh history.</li>
+            <li>Let the SDK say when. Temporal recommends its <a href="https://docs.temporal.io/design-patterns/continue-as-new" target="_blank" rel="noopener">suggestion flag</a> (<code>is_continue_as_new_suggested()</code> in Python) over a fixed turn count. Temporal's <a href="https://dotnet.temporal.io/api/Temporalio.Workflows.SuggestContinueAsNewReason.html" target="_blank" rel="noopener">reasons for the suggestion</a> include history size as well as event count, so it covers this case too.</li>
+            </ol>
+
+            <h2>What gets lost at the handover</h2>
+
+            <p>Only what you <a href="https://docs.temporal.io/design-patterns/continue-as-new" target="_blank" rel="noopener">pass as arguments</a> reaches the new execution. For an agent that usually means the identifier of the stored conversation, a summary, the turn count and any remaining budget. Signals that have arrived but have not been processed, such as a user's follow-up message or an approval, <a href="https://docs.temporal.io/design-patterns/continue-as-new" target="_blank" rel="noopener">are lost</a> unless you drain them and pass them on. Child Workflows <a href="https://docs.temporal.io/design-patterns/continue-as-new" target="_blank" rel="noopener">are terminated by default</a> when the parent execution closes, so set their close policy if they must survive.</p>
+
+            <p>Before release, run one agent far past its normal length in a test environment, watch the history size and check what reaches the new execution. It is a cheap way to find the turn at which your own numbers cross 10 MB.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="approval-pause-reruns-code.html">Resuming a paused LangGraph agent reruns code before the pause</a></li>
+                <li><a href="multi-agent-split-by-task-shape.html">More agents help parallel work and can hurt sequential work</a></li>
+                <li><a href="workflow-before-agent.html">Write the workflow first and save the agent for the open-ended step</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

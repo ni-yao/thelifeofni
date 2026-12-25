@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Count the failures behind your burn-rate page before you adopt it | Ni Yao</title>
+    <meta name="description" content="What the recommended SLO burn-rate thresholds mean in failed requests at four traffic levels, and what to do when one error can page someone.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/burn-rate-pages-at-low-traffic">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/burn-rate-pages-at-low-traffic">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Count the failures behind your burn-rate page before you adopt it">
+    <meta property="og:description" content="What the recommended SLO burn-rate thresholds mean in failed requests at four traffic levels, and what to do when one error can page someone.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Count the failures behind your burn-rate page before you adopt it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>Before copying the standard burn-rate alerts, convert each threshold into a number of failed requests at your own traffic. With a 99.9% target and 100,000 requests an hour, the fast page needs 1,441 failures. At 100 requests an hour it can fire on two, and at 10 on one.</p>
+
+            <h2>The thresholds are ratios, so the counts depend on volume</h2>
+            <p>A service level objective (SLO) of 99.9% allows 0.1% of requests to fail over its window. That allowance is the error budget, and burn rate is how many times faster than allowed you are spending it. Google's <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">SRE workbook recommends</a> these starting points for a 99.9% objective.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Response</th><th scope="col">Windows, long and short</th><th scope="col">Burn rate</th><th scope="col">Failure ratio to exceed</th></tr></thead>
+            <tbody>
+            <tr><td>Page</td><td data-label="Windows, long and short">1 hour and 5 minutes</td><td data-label="Burn rate">14.4</td><td data-label="Failure ratio to exceed">1.44%</td></tr>
+            <tr><td>Page</td><td data-label="Windows, long and short">6 hours and 30 minutes</td><td data-label="Burn rate">6</td><td data-label="Failure ratio to exceed">0.6%</td></tr>
+            <tr><td>Ticket</td><td data-label="Windows, long and short">3 days and 6 hours</td><td data-label="Burn rate">1</td><td data-label="Failure ratio to exceed">0.1%</td></tr>
+            </tbody>
+            </table>
+            <p>The last column is burn rate times 0.1%. Both windows must be over the ratio. The workbook suggests a short window <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">one twelfth of the long one</a>, which lets the alert stop soon after the errors do.</p>
+
+            <h2>Failures needed to trip the long window</h2>
+            <p>Multiply the ratio by the requests in the long window. Suppose traffic is steady at the hourly rates below. Each figure is the smallest whole number of failures that exceeds the threshold.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Requests per hour</th><th scope="col">1-hour page</th><th scope="col">6-hour page</th><th scope="col">3-day ticket</th></tr></thead>
+            <tbody>
+            <tr><td>100,000</td><td data-label="1-hour page">1,441</td><td data-label="6-hour page">3,601</td><td data-label="3-day ticket">7,201</td></tr>
+            <tr><td>1,000</td><td data-label="1-hour page">15</td><td data-label="6-hour page">37</td><td data-label="3-day ticket">73</td></tr>
+            <tr><td>100</td><td data-label="1-hour page">2</td><td data-label="6-hour page">4</td><td data-label="3-day ticket">8</td></tr>
+            <tr><td>10</td><td data-label="1-hour page">1</td><td data-label="6-hour page">1</td><td data-label="3-day ticket">1</td></tr>
+            </tbody>
+            </table>
+            <p>At 100 requests an hour, two failures within the same hour can page someone. At 10, a single failed request is enough for all three alerts, provided it is recent enough to sit in the short window too. The workbook works through that case: over 30 days such a service can afford <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">only seven failed requests</a>, and one failure uses 13.9% of the budget.</p>
+
+            <h2>Choose a remedy for the quiet services</h2>
+            <p>The same chapter lists ways out, and each has a cost. <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">Generated test traffic</a> adds volume, but it covers only the paths you thought to script, and its successes can hide a failure that real users hit. Combining related services into one objective gives a steadier signal and can hide a small service that is fully broken. Client retries or fallbacks reduce the harm of one failure. Lowering the objective, say from 99.9% to 99%, is honest when users would not notice the difference.</p>
+            <p>Where test traffic is not an option, I would add a minimum failure count to the paging condition and send anything below it to a ticket. Grafana SLO has <a href="https://grafana.com/docs/grafana-cloud/observe-and-act/alert-and-measure-reliability/slo/best-practices/" target="_blank" rel="noopener">a minimum failures setting</a>, though it applies to all of an objective's alert windows and not only to pages. Write down what a floor can miss: a service that receives four requests an hour and fails them all never trips a one-hour page with a floor of five.</p>
+
+            <h2>Tool defaults and extreme targets change the numbers</h2>
+            <p>Check what your monitoring tool proposes, because defaults differ from the workbook. For a 30-day objective at 99.9%, <a href="https://docs.datadoghq.com/service_management/service_level_objectives/burn_rate/" target="_blank" rel="noopener">Datadog's burn rate documentation</a> gives the same 14.4 and 6, but its third example is a rate of 3 over 24 hours. Its long window cannot exceed 48 hours, so the three-day ticket cannot be copied there as a burn-rate alert. <a href="https://grafana.com/docs/grafana-cloud/observe-and-act/alert-and-measure-reliability/slo/set-up/configure-burn-rate-notifications/" target="_blank" rel="noopener">Grafana SLO generates four pairs</a>, the workbook's three and 24 hours at 3. Grafana's <a href="https://grafana.com/blog/how-to-implement-multi-window-multi-burn-rate-alerts-with-grafana-cloud/" target="_blank" rel="noopener">walkthrough for building the alerts by hand</a> stops at the two fast ones, and a team that stops there too gets no alert for a steady failure rate between 0.1% and 0.6%.</p>
+            <p>The arithmetic also depends on the target. With a 90% objective, a total outage is a burn rate of 10, so the <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">14.4 alert can never fire</a>. At 99.999%, a total outage uses the whole 30-day budget in 26 seconds, sooner than a person can act. The workbook's answer for that end is to limit how much can break at once, for example by releasing to 1% of users first.</p>
+            <p>Traffic that swings between day and night needs the table computed at both levels, because the same rule is stricter in the quiet hours.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="sla-credit-is-not-dependency-slo.html">A cloud SLA is a credit formula, so measure your dependency instead</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

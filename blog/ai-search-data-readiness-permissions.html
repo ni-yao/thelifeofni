@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix document permissions before you add an AI assistant | Ni Yao</title>
+    <meta name="description" content="An assistant can surface anything a user can already open. The data readiness checks to run first, and where custom search indexes go stale.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ai-search-data-readiness-permissions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ai-search-data-readiness-permissions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Fix document permissions before you add an AI assistant">
+    <meta property="og:description" content="An assistant can surface anything a user can already open. The data readiness checks to run first, and where custom search indexes go stale.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Fix document permissions before you add an AI assistant</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>Before you point an assistant at company documents, find out who can already open them. Retrieval, where the system searches documents and hands passages to the model, makes a badly shared file much easier to come across.</p>
+
+            <p>Microsoft says its Copilot and agents <a href="https://learn.microsoft.com/en-us/sharepoint/get-ready-copilot-sharepoint-advanced-management" target="_blank" rel="noopener">respect existing permissions, sharing settings and policies</a>. That protects you only as far as those settings are right, and the same page says SharePoint sharing defaults to its most permissive option. A salary spreadsheet shared with the whole organization by mistake is still shared with the whole organization when an assistant searches for "salary".</p>
+
+            <h2>Check in this order</h2>
+
+            <ol>
+            <li><strong>Pick the sources for the first use case only.</strong> Three well-owned libraries are easier to clean than every site in the company, and they give the project a finish line.</li>
+            <li><strong>Find broad sharing.</strong> Look for links and groups that reach everyone. SharePoint's <a href="https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports" target="_blank" rel="noopener">data access governance reports</a> identify sites with potentially overshared or sensitive content. Start with the snapshot of site permissions, because the activity report on content shared with "Everyone except external users" covers only the last 28 days.</li>
+            <li><strong>Give each source an owner.</strong> Someone has to say who should have access and which version is current. Without that person, nobody can settle what a wrong answer should have said.</li>
+            <li><strong>Remove or archive dead content.</strong> Superseded policies and abandoned sites can produce confident answers from old text. SharePoint has <a href="https://learn.microsoft.com/en-us/sharepoint/get-ready-copilot-sharepoint-advanced-management" target="_blank" rel="noopener">inactive site policies</a> that detect such sites and email their owners.</li>
+            <li><strong>Test as ordinary users.</strong> Sign in with test accounts for different roles and ask for things each should not see. A test by an administrator does not show what other people can open.</li>
+            </ol>
+
+            <h2>Hiding a site and locking it are different controls</h2>
+
+            <p>Under a deadline it is tempting to use whatever makes a sensitive site disappear from answers. SharePoint has two controls with different effects. <a href="https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery" target="_blank" rel="noopener">Restricted Content Discovery</a> keeps a site's content out of Copilot and organization-wide search but does not change permissions, so anyone who had access can still open it, or find it by searching within the site. On a site with more than 500,000 items, Microsoft says the change could take more than a week to work through. <a href="https://learn.microsoft.com/en-us/sharepoint/get-ready-copilot-sharepoint-advanced-management" target="_blank" rel="noopener">Restricted access control</a> limits a site to named groups and shuts out everyone else, including people who had a link or permission before. Use the first to buy time and the second, or a permissions fix, when people should not be able to open the content at all. Both belong to SharePoint Advanced Management and are <a href="https://learn.microsoft.com/en-us/sharepoint/sharepoint-advanced-management-licensing" target="_blank" rel="noopener">included once you assign at least one Copilot license</a>. Without one, check what your plan includes.</p>
+
+            <h2>A custom index keeps its own copy of the permissions</h2>
+
+            <p>If you build your own search index, permissions have to travel with the documents, and they can go stale. Azure AI Search, which Microsoft <a href="https://learn.microsoft.com/en-us/azure/search/whats-new" target="_blank" rel="noopener">renamed Foundry IQ in November 2026</a>, can store access control lists, the records of who may open each document, next to the text. The documentation for <a href="https://learn.microsoft.com/en-us/azure/search/search-index-access-control-lists-and-rbac-push-api" target="_blank" rel="noopener">pushing those lists into the index</a> says that when permissions change at the source, the index does not reflect it until the affected documents are updated. Someone whose access to a file was withdrawn can keep getting its content in answers until that job runs. Group memberships are <a href="https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement" target="_blank" rel="noopener">looked up when the query runs</a>, with some caching, so storing groups instead of single users leaves less to go stale.</p>
+
+            <p>Pushing permissions became generally available in November 2026 with REST API version 2026-10-01; before that it was a preview. A user or group permission field holds at most 1,000 values. Microsoft's <a href="https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview" target="_blank" rel="noopener">overview of document-level access</a> adds that availability in the REST API does not mean the SDK packages are ready, that a permission refresh does not provide immediate revocation, and that enforcement of Purview sensitivity labels is still in preview.</p>
+
+            <p>The wider point holds for any vector store, the database that holds documents as numbers for similarity search. The OWASP Gen AI Security Project recommends <a href="https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/" target="_blank" rel="noopener">permission-aware vector stores</a> and accepting data only from trusted, verified sources. So ask any supplier how a permission change at the source reaches the index, how long it takes, and how a deleted file is removed. A good answer names a mechanism and a measured delay.</p>
+
+            <p>None of this proves that the content is accurate. It settles who may see it and who is responsible for it, which is the part worth finishing before a pilot begins.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="eu-ai-act-dates-buyers-after-omnibus.html">The EU AI Act delay did not move the chatbot notice</a></li>
+                <li><a href="ai-acceptance-criteria-survive-model-retirement.html">Acceptance tests for AI have to outlive the model</a></li>
+                <li><a href="ai-privacy-review-retention-by-feature.html">A no-training promise does not answer the retention question</a></li>
+                <li><a href="token-cost-estimate-caching-batch.html">A token cost estimate needs a cache hit rate, not only a price list</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

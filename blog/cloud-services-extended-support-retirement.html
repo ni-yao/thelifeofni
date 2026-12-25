@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Cloud Services retirement: pick a target for each role | Ni Yao</title>
+    <meta name="description" content="Cloud Services (extended support) retires March 31, 2027. Compare Service Fabric, App Service, scale sets, Functions and AKS before you migrate.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cloud-services-extended-support-retirement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cloud-services-extended-support-retirement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Azure Cloud Services retirement: pick a target for each role">
+    <meta property="og:description" content="Cloud Services (extended support) retires March 31, 2027. Compare Service Fabric, App Service, scale sets, Functions and AKS before you migrate.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Azure Cloud Services retirement: pick a target for each role</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Azure Cloud Services (extended support) <a href="https://learn.microsoft.com/en-us/previous-versions/azure/cloud-services-extended-support/overview" target="_blank" rel="noopener">will be fully retired on March 31, 2027</a>, and leaving it means changing your application's hosting model. Do not assume that the service Microsoft names as the destination is the right one for every role.</p>
+            <p>A Cloud Services application is packaged as <a href="https://learn.microsoft.com/en-us/previous-versions/azure/cloud-services/cloud-services-choose-me" target="_blank" rel="noopener">web roles, which run behind Internet Information Services (IIS), and worker roles, which run without it</a>, on virtual machines that Azure manages. Microsoft's <a href="https://learn.microsoft.com/en-us/azure/service-fabric/service-fabric-cloud-services-migration-faq" target="_blank" rel="noopener">migration FAQ</a> tells customers to move to Service Fabric managed clusters, a platform for running stateless and stateful services, and says Microsoft cannot grant extensions.</p>
+
+            <h2>Service Fabric is one option among several</h2>
+            <p>Microsoft's own <a href="https://learn.microsoft.com/azure/service-fabric/cloud-services-migration-decision-matrix" target="_blank" rel="noopener">migration decision matrix</a> rates Service Fabric as moderate to high in migration complexity, because roles have to be rearchitected into services. It rates several alternatives differently.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Target</th><th scope="col">Migration complexity, per Microsoft</th><th scope="col">Consider it for</th></tr></thead><tbody>
+            <tr><td>App Service (Web Apps)</td><td data-label="Migration complexity, per Microsoft">Low to moderate</td><td data-label="Consider it for">Web roles with a request and response pattern</td></tr>
+            <tr><td>Azure Functions</td><td data-label="Migration complexity, per Microsoft">Low to moderate, but significant rework if not designed for serverless</td><td data-label="Consider it for">Lightweight event or batch work</td></tr>
+            <tr><td>Virtual Machine Scale Sets</td><td data-label="Migration complexity, per Microsoft">Moderate</td><td data-label="Consider it for">Stateless apps that need control of the virtual machine</td></tr>
+            <tr><td>Service Fabric</td><td data-label="Migration complexity, per Microsoft">Moderate to high</td><td data-label="Consider it for">Fine control over services, including stateful ones</td></tr>
+            <tr><td>Azure Kubernetes Service</td><td data-label="Migration complexity, per Microsoft">High</td><td data-label="Consider it for">Teams ready to containerize and operate clusters</td></tr>
+            <tr><td>Virtual Machines</td><td data-label="Migration complexity, per Microsoft">High</td><td data-label="Consider it for">Legacy apps that need minimal changes</td></tr>
+            </tbody></table>
+            <p>Migration effort is paid once, while operating cost continues. The same matrix rates operational overhead as low for App Service and Functions, moderate for Service Fabric and scale sets, and high for Kubernetes and virtual machines. Scale sets bring back virtual machine image maintenance, and Service Fabric brings cluster health and upgrades. If you do choose Service Fabric, build on Windows Server 2025, because <a href="https://learn.microsoft.com/en-us/azure/service-fabric/service-fabric-versions" target="_blank" rel="noopener">Service Fabric support for Windows Server 2022</a> also ends on March 31, 2027.</p>
+            <p>The ratings are generic, so check what each role does on its machine. In standard App Service, <a href="https://learn.microsoft.com/en-us/azure/app-service/operating-system-functionality" target="_blank" rel="noopener">temporary local files do not survive a restart and registry writes are blocked</a>. If a web role installs software at startup, look at <a href="https://learn.microsoft.com/azure/app-service/overview-managed-instance" target="_blank" rel="noopener">Managed Instance on Azure App Service</a>, which runs install scripts for Windows web apps, but only in some regions and on Pv4 and Pmv4 plans. A moderator on <a href="https://learn.microsoft.com/en-us/answers/questions/5844312/cloud-services-extended-support-will-be-retired-on" target="_blank" rel="noopener">Microsoft Q&amp;A</a> suggested App Service for ASP.NET WebForms apps, scale sets where you need more control over the operating system and IIS, and a proof of concept before you commit.</p>
+
+            <h2>Inventory the roles before choosing</h2>
+            <p>Find the affected resources in the Azure portal under Cloud services (extended support). For each role, record what it does, what state it keeps on the machine, what its startup tasks change, which ports and endpoints it exposes, and how it reads configuration and certificates. Different roles of one application can go to different targets.</p>
+            <p>Worker roles deserve separate attention. A queue consumer with short jobs may suit Functions, while a long-running process with its own threads and timers may be easier on a scale set or a service you control. Test how each handles being stopped partway through a job.</p>
+
+            <h2>Work backwards from the date</h2>
+            <p>About three months remain at the end of December 2026. Spend January on the inventory and one proof of concept using your hardest role, not your easiest. Keep February for building and load testing, and move production traffic early in March so that you still have somewhere to roll back to.</p>
+            <p>The <a href="https://learn.microsoft.com/en-us/previous-versions/azure/cloud-services-extended-support/overview" target="_blank" rel="noopener">overview page</a> does not say what happens to deployments that remain after March 31, 2027. When the older Cloud Services (classic) was retired in 2024, <a href="https://learn.microsoft.com/en-us/previous-versions/azure/cloud-services/cloud-services-choose-me" target="_blank" rel="noopener">Microsoft's notice</a> said that running deployments would be shut down and their data permanently lost, starting that October. Do not plan on a grace period this time. If your dates cannot work, open a support request early and ask in writing when management operations and running roles will be affected.</p>
+            <p>If your application came from classic through an in-place migration, expect this move to be harder. The <a href="https://learn.microsoft.com/en-us/azure/service-fabric/service-fabric-cloud-services-migration-faq" target="_blank" rel="noopener">FAQ</a> says there is no one-click tooling for Service Fabric, because the architecture and deployment have to change.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="sentinel-azure-portal-retirement.html">Fix Sentinel automation rules before the move to the Defender portal</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

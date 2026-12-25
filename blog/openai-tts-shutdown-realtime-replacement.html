@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI's text-to-speech models stop January 6, and code must change | Ni Yao</title>
+    <meta name="description" content="tts-1 and gpt-4o-mini-tts shut down January 6, 2027. Why the replacement needs the Realtime API, and how to compare cost.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/openai-tts-shutdown-realtime-replacement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/openai-tts-shutdown-realtime-replacement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="OpenAI's text-to-speech models stop January 6, and code must change">
+    <meta property="og:description" content="tts-1 and gpt-4o-mini-tts shut down January 6, 2027. Why the replacement needs the Realtime API, and how to compare cost.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>OpenAI's text-to-speech models stop January 6, and code must change</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>OpenAI's replacement for its text-to-speech models is not a new model name you can drop into the same call. The <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">deprecations page</a> names <code>gpt-realtime-2.1-mini</code> and says it cannot run on <code>/v1/audio/speech</code>, the endpoint that existing text-to-speech code calls.</p>
+            <h2>January 6, 2027 leaves little room</h2>
+            <p>OpenAI <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">gave notice on October 1, 2026</a> that <code>tts-1</code>, <code>tts-1-hd</code>, <code>gpt-4o-mini-tts</code> and that model's two dated snapshots stop on January 6, 2027. OpenAI's <a href="https://developers.openai.com/api/docs/guides/text-to-speech" target="_blank" rel="noopener">text-to-speech guide</a> calls the move to the Realtime API "a change of API workflow", so plan for code changes and testing instead of a configuration edit. The <a href="https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini" target="_blank" rel="noopener">model page</a> describes the replacement as a distilled reasoning model for realtime voice interactions, which is a different kind of thing from a model that only reads text aloud.</p>
+            <p>The deprecations page also tells you to check voice, audio format and data retention requirements, and warns that the generated speech "<a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">may not match your text word for word</a>." For a weather summary that might be acceptable. For a payment amount, a medicine dose, a legal notice or a one-time code, it is a defect you have to catch.</p>
+            <h2>Prices use different units, so measure one before comparing</h2>
+            <p>The old <code>tts-1</code> models bill by the character, while the new one bills by the token (a chunk of text or audio). These are the rates on OpenAI's <a href="https://developers.openai.com/api/docs/pricing.md" target="_blank" rel="noopener">full price list</a>, per million units.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Model</th><th scope="col">Text input</th><th scope="col">Audio output</th></tr></thead><tbody><tr><td><code>tts-1</code></td><td data-label="Text input">$15.00 per 1M characters</td><td data-label="Audio output">Not listed separately</td></tr><tr><td><code>tts-1-hd</code></td><td data-label="Text input">$30.00 per 1M characters</td><td data-label="Audio output">Not listed separately</td></tr><tr><td><code>gpt-4o-mini-tts</code></td><td data-label="Text input">$0.60 per 1M tokens</td><td data-label="Audio output">$12.00 per 1M tokens</td></tr><tr><td><code>gpt-realtime-2.1-mini</code></td><td data-label="Text input">$0.60 per 1M tokens</td><td data-label="Audio output">$20.00 per 1M tokens</td></tr></tbody></table>
+            <p>The replacement also lists text output at $2.40 per million tokens. For <code>tts-1</code> users the break-even is simple. Reading 1,000 characters costs $0.015 on the old model, which buys 750 audio output tokens on the new one. OpenAI's <a href="https://developers.openai.com/api/docs/guides/voice-latency-cost.md" target="_blank" rel="noopener">cost guide</a> counts Realtime speech at one token per 50 milliseconds, so that is 37.5 seconds of audio. If your 1,000 characters take longer than that to read aloud, the new model costs more, even before counting text tokens. For <code>tts-1-hd</code> the line is 1,500 tokens, or 75 seconds. Confirm it by sending a sample of your real text through the replacement and reading the token counts it reports.</p>
+            <h2>What to do before the date</h2>
+            <ol>
+            <li>Search code, configuration and scheduled jobs for all the model IDs and for <code>/v1/audio/speech</code>, including phone menus and batch jobs that render audio overnight.</li>
+            <li>Split the text into fixed phrases and live text. Fixed phrases can be rendered and checked once with the current model while it still runs, then served as files.</li>
+            <li>For live text, build the Realtime path and compare the complete recording with the source text, as the deprecations page advises. One practical check is to transcribe the audio with <code>gpt-transcribe</code>, listed at <a href="https://developers.openai.com/api/docs/pricing.md" target="_blank" rel="noopener">$0.0045 per minute</a>, and flag differences in numbers and names.</li>
+            <li>If you use the <code>fable</code>, <code>nova</code> or <code>onyx</code> voice, choose another before migrating, as the <a href="https://developers.openai.com/api/docs/guides/text-to-speech" target="_blank" rel="noopener">text-to-speech guide</a> says. Then have people compare voice, pacing and pronunciation with samples saved before January 6, because a transcript comparison will not tell you that the audio sounds wrong.</li>
+            <li>Where exact wording is a legal or safety requirement and the check cannot be made reliable, evaluate another speech service instead of forcing this one to fit.</li>
+            </ol>
+            <p><code>gpt-4o-mini-tts</code> users should not assume their costs carry over either. The listed audio output rate rises from $12 to $20 per million tokens, about 1.67 times, and the two models may not count tokens for the same sentence in the same way. Run a fixed script through both, then compare cost per finished minute of audio, including retries for output that failed your text check.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-independent-benchmarks.html">GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</a></li>
+                <li><a href="gpt-6-3-astra-long-context-price.html">GPT-6.3 Astra doubles the input price above 272,000 tokens</a></li>
+                <li><a href="gpt-image-2-6-sunburst-flare.html">Set complexity when you replace gpt-image-2</a></li>
+                <li><a href="gpt-transcribe-replaces-whisper.html">Replacing whisper-1 can break subtitles and timestamps</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Write the workflow first and save the agent for the open-ended step | Ni Yao</title>
+    <meta name="description" content="How to choose between a single model call, a coded workflow and an agent, with a simple calculation of how errors compound across steps.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/workflow-before-agent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/workflow-before-agent">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Write the workflow first and save the agent for the open-ended step">
+    <meta property="og:description" content="How to choose between a single model call, a coded workflow and an agent, with a simple calculation of how errors compound across steps.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Write the workflow first and save the agent for the open-ended step</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>Use an agent only for the part of a task whose steps you cannot write down in advance. Everything else is usually cheaper to run and easier to debug as ordinary code that calls a model where it needs one. Anthropic draws the line this way: in a workflow, models and tools follow <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">"predefined code paths"</a>, while an agent decides for itself which steps to take and which tools to use.</p>
+
+            <p>Vendors of agent tooling give similar advice. Microsoft's Agent Framework documentation puts it bluntly: <a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">"If you can write a function to handle the task, do that"</a> instead of using an AI agent. OpenAI's guide says that if a use case does not clearly meet its criteria for an agent, <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">"a deterministic solution may suffice"</a>. Anthropic recommends <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">"the simplest solution possible"</a> and warns that agentic systems, by which it means workflows as well as agents, often pay for better results with higher cost and longer waits.</p>
+
+            <h2>Three designs, from least to most freedom</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Design</th><th scope="col">Who picks the next step</th><th scope="col">Pick it when</th><th scope="col">What you give up</th></tr></thead>
+            <tbody>
+            <tr><td>Single model call</td><td data-label="Who picks the next step">There is no next step</td><td data-label="Pick it when">One prompt with the right context answers the request</td><td data-label="What you give up">Any chance to act on intermediate results</td></tr>
+            <tr><td>Workflow</td><td data-label="Who picks the next step">Your code</td><td data-label="Pick it when">You can draw the path, including its branches</td><td data-label="What you give up">Handling cases you did not draw</td></tr>
+            <tr><td>Agent</td><td data-label="Who picks the next step">The model</td><td data-label="Pick it when">The number and order of steps depend on what it finds</td><td data-label="What you give up">Predictable run time, cost and behavior</td></tr>
+            </tbody>
+            </table>
+
+            <p>A workflow can still be quite capable. Anthropic's December 2024 article <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">names five patterns</a>: chaining calls in sequence, routing an input to a specialized path, running subtasks in parallel, having one model hand out work to others, and having one model grade another's output in a loop. Check whether one of these fits before you reach for an open agent loop.</p>
+
+            <h2>Count the steps that must all succeed</h2>
+
+            <p>Long chains are fragile, and simple arithmetic shows how much. Suppose a task needs ten model decisions to be right, each is right 95% of the time, the errors are independent and nothing corrects them. The whole run is then right about 60% of the time (0.95 to the power of 10). With four decisions it is about 81%. An agent may notice and repair a mistake, and real errors may be linked, so treat these as an illustration and measure your own.</p>
+
+            <p>The practical effect is that every step you move from the model into code removes one factor from that product. A date comparison, a currency conversion or a lookup by account number needs no judgment. A workflow also gives you a fixed place between steps to check a result and stop, which is harder when the model chooses the order.</p>
+
+            <h2>Where the open loop earns its cost</h2>
+
+            <p>Agents fit problems where it is <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">difficult or impossible to predict</a> how many steps are needed. OpenAI's guide points to work that has <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">resisted automation before</a>, for example because it involves complex decisions, rules that are hard to maintain or a lot of unstructured data.</p>
+
+            <p>Take a made-up support case. Reading the ticket, finding the customer and sending the reply are known steps, so they belong in code. Working out why an export fails might mean reading logs, then configuration, then release notes, in an order nobody can list beforehand. That one step can be an agent inside the workflow.</p>
+
+            <p>Give that agent limits before it ships. A maximum number of turns is a <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">common stopping condition</a>. For actions that are sensitive, irreversible or high stakes, such as large refunds or payments, OpenAI's guide advises <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">human oversight</a> until the agent has proved reliable. If the agent only needs to diagnose, give it read access alone and let the surrounding code perform any change after its own checks.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="approval-pause-reruns-code.html">Resuming a paused LangGraph agent reruns code before the pause</a></li>
+                <li><a href="multi-agent-split-by-task-shape.html">More agents help parallel work and can hurt sequential work</a></li>
+                <li><a href="temporal-history-limits-agent-loops.html">Long agent loops can outgrow Temporal's event history</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

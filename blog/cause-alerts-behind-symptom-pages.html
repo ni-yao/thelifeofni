@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add cause alerts where they shorten diagnosis, and page on symptoms | Ni Yao</title>
+    <meta name="description" content="GitHub's October 2026 incident follow-ups add signals on memory, connections and queries. How to decide which of yours should page.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cause-alerts-behind-symptom-pages">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cause-alerts-behind-symptom-pages">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Add cause alerts where they shorten diagnosis, and page on symptoms">
+    <meta property="og:description" content="GitHub's October 2026 incident follow-ups add signals on memory, connections and queries. How to decide which of yours should page.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Add cause alerts where they shorten diagnosis, and page on symptoms</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>A page on user-visible errors tells you that something is broken, and it can leave you a long way from knowing what. GitHub's <a href="https://github.blog/news-insights/company-news/github-availability-report-october-2026/" target="_blank" rel="noopener">availability report for October 2026</a> is a useful worked example: several of its follow-up items add an early signal on a likely cause, behind the alerts that already catch failures. I would copy that pattern, with a rule about which of those signals may wake someone.</p>
+
+            <h2>The new signals sit closer to the source</h2>
+            <p>A symptom alert watches what users experience, such as failed requests or late jobs. A cause alert watches something inside the system that can produce those failures, such as memory or connection counts. The table takes four of the report's seven entries and shows the cause alert that GitHub says it is adding or making earlier.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Incident date</th><th scope="col">What went wrong, per GitHub</th><th scope="col">What the alert watches</th></tr></thead>
+            <tbody>
+            <tr><td>October 6, 2026</td><td data-label="What went wrong, per GitHub">Very large import queries used all of a shared database's connections</td><td data-label="What the alert watches">Queries doing much more work than usual</td></tr>
+            <tr><td>October 19, 2026</td><td data-label="What went wrong, per GitHub">All servers of one service retried lost cache connections at once and saturated a network link</td><td data-label="What the alert watches">Spikes in new connections from that service</td></tr>
+            <tr><td>October 21, 2026</td><td data-label="What went wrong, per GitHub">Event-streaming servers close to their memory limits were overloaded as clients reconnected</td><td data-label="What the alert watches">Server memory use, earlier than before</td></tr>
+            <tr><td>October 28, 2026</td><td data-label="What went wrong, per GitHub">A credential for an upstream model provider became invalid</td><td data-label="What the alert watches">Authentication failures from upstream model providers</td></tr>
+            </tbody>
+            </table>
+            <p>In the cases of October 6, 19 and 28, the <a href="https://github.blog/news-insights/company-news/github-availability-report-october-2026/" target="_blank" rel="noopener">report</a> says automated monitoring or alerts had already picked up the failures. The additions aim at what comes next: finding the source, or, for the October 21 memory signal, moving traffic before servers slow down.</p>
+
+            <h2>Keep the page tied to user harm</h2>
+            <p>Every cause alert that pages is one more way to wake someone for a problem that no user notices. Google's <a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">site reliability engineering book</a> advises much more effort on symptoms, and says of causes: "only worry about very definite, very imminent causes." The <a href="https://sre.google/workbook/on-call/" target="_blank" rel="noopener">on-call chapter of its workbook</a> wants every alert to be immediately actionable, and suggests about a week in test mode before a new alert may page.</p>
+            <p>A practical way to follow both is to give every cause signal one of three destinations. It pages only when a person can act on it before users are hurt and the harm would arrive too fast for a ticket. It opens a ticket when it predicts trouble days ahead. Otherwise it appears next to the symptom page, on the dashboard or in the alert text, so the responder sees it in the first minute.</p>
+            <p>Memory on a streaming server may qualify for a page if the runbook says which traffic to move. A spike in new connections may be more useful as context attached to an error-rate page, because a spike with no errors can be harmless.</p>
+
+            <h2>Find your own candidates in past incidents</h2>
+            <p>Take the last ten incidents in your tracker and, for each, write down two times: when the first symptom alert fired and when someone named the cause. Where the gap is long, ask which single measurement would have closed it. Add that one, and leave the other hundred internal metrics on dashboards.</p>
+            <p>Check the thresholds on the symptom side too. A slow leak of errors may never trip a short window, which is why Google's <a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener">guidance on service level objective (SLO) alerts</a> pairs fast pages with a ticket for slower consumption of the error budget, the amount of failure the target allows.</p>
+            <p>The report has limits as evidence. It does not give a time to detect for these incidents, so it cannot tell you how many minutes an earlier signal would have saved. The additions are described as work GitHub is doing, and the report does not show their results.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="sla-credit-is-not-dependency-slo.html">A cloud SLA is a credit formula, so measure your dependency instead</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

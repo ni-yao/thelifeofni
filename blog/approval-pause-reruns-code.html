@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resuming a paused LangGraph agent reruns code before the pause | Ni Yao</title>
+    <meta name="description" content="LangGraph restarts the whole node after a human approval, so side effects placed before interrupt() happen twice. How to lay the code out instead.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/approval-pause-reruns-code">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/approval-pause-reruns-code">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Resuming a paused LangGraph agent reruns code before the pause">
+    <meta property="og:description" content="LangGraph restarts the whole node after a human approval, so side effects placed before interrupt() happen twice. How to lay the code out instead.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Resuming a paused LangGraph agent reruns code before the pause</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>When a LangGraph agent resumes after a human approval, it does not continue on the line where it stopped. The documentation says the whole node, one step in the graph, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">restarts from the beginning</a>. Ordinary code above the pause in that node runs a second time. If that code sends an email, opens a ticket or writes a row, the approval step itself can produce a duplicate.</p>
+
+            <h2>What happens on pause and resume</h2>
+
+            <p>A node calls <code>interrupt()</code> with a question for the reviewer. LangGraph saves the graph state through a checkpointer, a component that stores state so a run can be picked up later (use a durable one in production), and stops. Hours later your code calls the graph again with the <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">same <code>thread_id</code> and <code>Command(resume=...)</code></a>. The run resumes at <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api" target="_blank" rel="noopener">the beginning of the node where it stopped</a>, and this time the call to <code>interrupt()</code> returns the reviewer's value.</p>
+
+            <p>Suppose a node drafts a refund, inserts a "pending refund" record, asks for approval and then pays. The insert happens once before the pause and again on resume. A safer layout moves the insert into a node of its own.</p>
+
+            <pre class="code-block"><code># Risky: create_record runs before the pause and again on resume
+def refund(state):
+    create_record(state["order"])
+    ok = interrupt({"order": state["order"], "amount": state["amount"]})
+    if ok:
+        pay(state["order"], state["amount"])
+
+# Safer: the node with the pause has no side effects
+def review(state):
+    ok = interrupt({"order": state["order"], "amount": state["amount"]})
+    return {"approved": ok}
+# An earlier node creates the record.
+# A later node pays, and only if "approved" is true.</code></pre>
+
+            <p>The fragment leaves out graph wiring. The documentation's advice is to <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">make side effects before the pause idempotent</a>, meaning safe to repeat, or to move them after the pause or into a separate node. You can also put a side effect in a <a href="https://docs.langchain.com/oss/python/langgraph/functional-api" target="_blank" rel="noopener">LangGraph task</a>, a function whose saved result is loaded on resume, so that a finished task does not run again. None of this makes the payment itself safe to repeat, because LangGraph restarts a node from the beginning <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api" target="_blank" rel="noopener">after a failure as well</a>. Give the refund a stable key. <a href="agent-tool-idempotency.html">The choice of key matters</a>.</p>
+
+            <h2>Three more rules that are easy to break</h2>
+
+            <ol>
+            <li>Do not wrap <code>interrupt()</code> in a bare <code>try/except</code>. It pauses by <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">raising an exception</a>, which a broad handler would swallow.</li>
+            <li>Do not reorder or conditionally skip multiple interrupts inside one node. Resume values are <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">matched by position</a>.</li>
+            <li>Pass only <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">JSON-serializable values</a> to the reviewer, so no functions or class instances.</li>
+            </ol>
+
+            <p>Subgraphs add a second layer. If a parent node calls a subgraph as a function, resuming reruns <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">the parent node from its beginning</a> too, so check the code above that call as well.</p>
+
+            <h2>Ask where the pause sits in other SDKs</h2>
+
+            <p>The OpenAI Agents SDK attaches approval to the tool. A run that hits a tool needing approval <a href="https://openai.github.io/openai-agents-python/human_in_the_loop" target="_blank" rel="noopener">pauses before the call executes</a>. You save the run state, record a yes or no and pass the state back to the runner, and the run <a href="https://openai.github.io/openai-agents-python/human_in_the_loop" target="_blank" rel="noopener">continues where it left off</a>. The approved call can still happen twice: the documentation says approval <a href="https://openai.github.io/openai-agents-python/human_in_the_loop" target="_blank" rel="noopener">does not guarantee exactly-once execution</a>, because after a crash the older saved state can run the tool again.</p>
+
+            <p>Saved state has its own traps. The same page says it holds pending tool calls and their arguments, so load it <a href="https://openai.github.io/openai-agents-python/human_in_the_loop" target="_blank" rel="noopener">only from trusted storage</a>, and keep secrets out of the run context that is stored with it. Older SDK versions <a href="https://openai.github.io/openai-agents-python/human_in_the_loop" target="_blank" rel="noopener">can reject state</a> written by a newer one, so update the workers that read it before those that write it. In LangGraph, <a href="https://docs.langchain.com/oss/python/langgraph/backward-compatibility" target="_blank" rel="noopener">renaming or removing a node</a> while a run is paused there makes the resume fail. A pause that lasts overnight can easily span a deployment, so check for both before you ship.</p>
+
+            <p>Whichever tool you use, write one test that pauses a run, restarts the process, resumes and counts the side effects. Then decide which actions deserve a pause at all. OpenAI's agent guide names <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">sensitive, irreversible or high-stakes actions</a>, and an approval prompt on every harmless lookup can teach reviewers to click through.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="multi-agent-split-by-task-shape.html">More agents help parallel work and can hurt sequential work</a></li>
+                <li><a href="temporal-history-limits-agent-loops.html">Long agent loops can outgrow Temporal's event history</a></li>
+                <li><a href="workflow-before-agent.html">Write the workflow first and save the agent for the open-ended step</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

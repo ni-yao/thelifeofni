@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entra ID's built-in SMS codes end for most users on February 1, 2027 | Ni Yao</title>
+    <meta name="description" content="Microsoft-provided SMS and voice MFA in Entra ID ends in 2027. Who is affected, what the inventory script misses and when a telephony provider helps.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/entra-sms-voice-mfa-retirement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/entra-sms-voice-mfa-retirement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Entra ID's built-in SMS codes end for most users on February 1, 2027">
+    <meta property="og:description" content="Microsoft-provided SMS and voice MFA in Entra ID ends in 2027. Who is affected, what the inventory script misses and when a telephony provider helps.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Entra ID's built-in SMS codes end for most users on February 1, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>From February 1, 2027, Microsoft stops delivering SMS and voice authentication in Entra ID, its cloud identity service, for everyone except Global Administrators and external users. A user whose only multifactor authentication (MFA) method is SMS or voice will have to register a passkey during sign-in, unless your organization has moved that user to its own telephony provider first. A passkey is a phishing-resistant credential that uses cryptographic keys instead of a shared code and is kept on a device or in a synced credential store.</p>
+            <p>The <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement" target="_blank" rel="noopener">retirement notice on Microsoft Learn</a> calls that prompt blocking and says there is no opt out from it.</p>
+
+            <h2>Two deadlines and one opt-out that expires</h2>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Date</th><th scope="col">What happens</th></tr></thead><tbody>
+            <tr><td>September 1, 2026</td><td data-label="What happens">Users enabled for SMS or voice are enabled for passkeys and nudged to register</td></tr>
+            <tr><td>October 30, 2026</td><td data-label="What happens">Third-party telephony providers can be configured</td></tr>
+            <tr><td>February 1, 2027</td><td data-label="What happens">Microsoft-provided SMS and voice end for most users</td></tr>
+            <tr><td>July 1, 2027</td><td data-label="What happens">The same happens for Global Administrators and external users</td></tr>
+            </tbody></table>
+            <p>These dates are all in the <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement" target="_blank" rel="noopener">same notice</a>. It also describes a temporary opt-out, set through Microsoft Graph, that covers only the changes between September 1, 2026 and February 1, 2027. It does not move either enforcement date.</p>
+            <p>Internal guest users do not get the July extension; <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement-faq" target="_blank" rel="noopener">the FAQ</a> keeps them on February 1. The same FAQ says the timeline applies to the public cloud, including GCC (the US Government Community Cloud), with other clouds to follow. Azure AD B2C is unaffected, and Entra External ID will get a separate announcement.</p>
+
+            <h2>The inventory script does not count your users</h2>
+            <p>Microsoft points admins to a <a href="https://github.com/microsoft/entra-sms-voice-usage-analyzer" target="_blank" rel="noopener">read-only PowerShell script</a> to find exposure. Its own documentation calls it "a read-only policy scope scanner, not a user inventory or usage report." It shows which groups and users the authentication methods policy targets for SMS and voice. It does not expand group membership, inspect registered methods or read sign-in activity.</p>
+            <p>So a clean result means only that the policy has no SMS or voice targets. The script warns when legacy MFA or self-service password reset settings are unverified. I would follow it with the <a href="https://learn.microsoft.com/entra/identity/authentication/howto-authentication-methods-activity" target="_blank" rel="noopener">Authentication methods activity report</a>, which needs an Entra ID P1 or P2 license and shows the methods each user has registered, and list the people who have nothing besides a phone number.</p>
+
+            <h2>Keeping SMS means a contract and a pilot</h2>
+            <p>If a regulation or a practical constraint means some users must keep phone codes, you can buy delivery through Microsoft Security Store from <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-telephony-providers" target="_blank" rel="noopener">Soprano, Telesign or Infobip</a>, or bring another provider under your own contract. Microsoft's <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/telephony-providers-faq" target="_blank" rel="noopener">provider FAQ</a> calls both options generally available and lists two costs, the provider's charges and the Azure resources that host the integration. An older line in the retirement FAQ still said private preview in December 2026. The retirement also covers self-service password reset, so users who reset passwords by text message need the same decision.</p>
+            <p>One case has no telephony fallback. SMS used as the only sign-in factor, without a password, will not work through a third-party provider, according to the <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement" target="_blank" rel="noopener">notice</a>. Those users need a passkey or another supported method, and the registration campaign <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement-faq" target="_blank" rel="noopener">does not nudge them by default</a>, so find them yourself.</p>
+            <p>Check external accounts early as well. Passkeys are generally available for internal guests, but support for business-to-business external users is only <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement-faq" target="_blank" rel="noopener">planned for the first quarter of 2027</a>. That leaves those users a shorter window before July 1.</p>
+            <p>Start with the users who have only a phone method, since they are the ones who will be stopped at sign-in. Give them a registration path and a help desk script before February. Decide on a telephony provider only for the groups that have a documented need, and test it with a small group first. Microsoft's stated reason for the change is that <a href="https://microsoft.com/en-us/security/blog/2026/07/13/microsoft-entra-id-security-updates-passkeys-are-the-default-authentication-method-in-entra-id/" target="_blank" rel="noopener">SMS and voice codes can be intercepted or phished</a>, so buying them back for everyone would preserve that exposure.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="sentinel-azure-portal-retirement.html">Fix Sentinel automation rules before the move to the Defender portal</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

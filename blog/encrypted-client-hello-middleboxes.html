@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encrypted Client Hello can hide the server name your web filter reads | Ni Yao</title>
+    <meta name="description" content="What Encrypted Client Hello (RFC 9849) hides, what stays visible, and where an enterprise network can still enforce policy.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/encrypted-client-hello-middleboxes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/encrypted-client-hello-middleboxes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Encrypted Client Hello can hide the server name your web filter reads">
+    <meta property="og:description" content="What Encrypted Client Hello (RFC 9849) hides, what stays visible, and where an enterprise network can still enforce policy.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Encrypted Client Hello can hide the server name your web filter reads</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>If your web filtering decides what to allow by reading the server name in the TLS handshake, Encrypted Client Hello (ECH) can take that name away. The fix is to decide where your policy is enforced (on the device, in DNS or in a proxy that terminates TLS) instead of counting on passive inspection.</p>
+            <p>A TLS connection starts with a ClientHello message, which has long carried the requested host name in a field called Server Name Indication (SNI). ECH, published as <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">RFC 9849 in March 2026</a>, puts the real ClientHello, encrypted, inside an outer one.</p>
+            <h2>What an observer on the wire still sees</h2>
+            <p>The outer message is readable, and it <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">carries harmless values for the sensitive fields</a>, including a public name that belongs to the server in front. Where one front end serves many sites, a filter may see only that shared name.</p>
+            <p>ECH does not make the destination invisible. The RFC says that <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">plaintext DNS queries and visible server IP addresses can still reveal</a> where a client is going. A server with one site on its own address gives little away through SNI that the address does not already give.</p>
+            <p>Do not treat the mere presence of the ECH extension as suspicious. Clients can send a dummy version, called GREASE, to servers that do not support ECH, <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">so that connections using ECH stand out less</a>.</p>
+            <h2>Where you can still enforce a policy</h2>
+            <p>For uses that break when the name is hidden, the RFC <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">mentions two approaches</a>: turning ECH off through group policy in managed enterprises, and intercepting TLS connections. I would add DNS as a third place to apply rules.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Control point</th><th scope="col">What it can do</th><th scope="col">Where it stops</th></tr></thead>
+            <tbody>
+            <tr><td>Browser policy</td><td data-label="What it can do">Turn ECH off on managed devices</td><td data-label="Where it stops">Unmanaged devices and other software</td></tr>
+            <tr><td>DNS resolver</td><td data-label="What it can do">See and filter the names clients look up</td><td data-label="Where it stops">Clients that use a different resolver</td></tr>
+            <tr><td>TLS-terminating proxy</td><td data-label="What it can do">Inspect the connection it terminates</td><td data-label="Where it stops">Devices that do not trust its certificate</td></tr>
+            </tbody>
+            </table>
+            <p>For browsers, Microsoft and Google document a policy with the same name, <code>EncryptedClientHelloEnabled</code>. Set to disabled, it keeps <a href="https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/encryptedclienthelloenabled" target="_blank" rel="noopener">Edge</a> and <a href="https://chromeenterprise.google/policies/encrypted-client-hello-enabled/" target="_blank" rel="noopener">Chrome</a> from enabling ECH, and both companies call it a temporary measure that final controls will replace. Firefox has <a href="https://firefox-admin-docs.mozilla.org/reference/policies/disableencryptedclienthello/" target="_blank" rel="noopener"><code>DisableEncryptedClientHello</code></a>, available from version 127 and ESR 128. Mozilla notes that Firefox still sends the extension in its ClientHello with the policy set, another reason not to block on its presence.</p>
+            <p>The case for DNS is my reasoning, not a recommendation in the RFC. Clients normally learn the server's ECH key from DNS, in the HTTPS or SVCB record types, <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">although the RFC also allows preconfigured keys</a>. A resolver you control therefore sees the names that devices ask for, and it is where they fetch the key. Treat it as a useful layer and not as a guarantee. It helps only if devices are made to use your resolver, and browsers have encrypted DNS settings of their own.</p>
+            <p>A proxy that terminates TLS starts a second connection of its own. The RFC requires it to <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">build its own ClientHello from parameters it understands</a>, not pass along ones it does not. If the device trusts the proxy's certificate, the client may retry without ECH. If it does not, the connection fails, and the proxy has no way to forge a signal that switches ECH off.</p>
+            <h2>Test before you rely on any of it</h2>
+            <p>Take one managed laptop and one unmanaged device on the same network, and visit a site that offers ECH. Record what your firewall logs as the destination name in each case. Then repeat after applying the browser policy, and again with the browser set to its own encrypted DNS provider. You will learn which of your block rules depend on SNI alone.</p>
+            <p>If you run the server side, check the other direction. The RFC warns that deployments that depend on SNI, for load balancing for example, <a href="https://datatracker.ietf.org/doc/html/rfc9849" target="_blank" rel="noopener">may stop working properly without updates</a>. If none of your controls read SNI and you do not route on it, ECH asks nothing of you beyond knowing it exists.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="ipv6-mostly-option-108.html">IPv6-mostly saves IPv4 addresses without a second network</a></li>
+                <li><a href="post-quantum-tls-clienthello-size.html">Post-quantum TLS makes the first handshake message span packets</a></li>
+                <li><a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a></li>
+                <li><a href="dnssec-root-key-rollover.html">Check your resolvers before the old DNSSEC root key is revoked</a></li>
+                <li><a href="tls-certificate-100-day-limit.html">New public TLS certificates drop to 100 days on March 15, 2027</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

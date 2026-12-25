@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent loop costs grow faster than the number of turns | Ni Yao</title>
+    <meta name="description" content="A worked calculation of input tokens in an agent loop at 30 and 60 turns, with and without prompt caching, and what silently breaks the cache.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agent-loop-token-growth">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agent-loop-token-growth">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Agent loop costs grow faster than the number of turns">
+    <meta property="og:description" content="A worked calculation of input tokens in an agent loop at 30 and 60 turns, with and without prompt caching, and what silently breaks the cache.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Agent loop costs grow faster than the number of turns</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>An agent that runs twice as many turns can pay for far more than twice the input. In a plain agent loop (the model picks a tool, your code runs it, the result goes back to the model), <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages" target="_blank" rel="noopener">each request carries the whole history</a> so far. OpenAI's API can store the conversation for you, but it still <a href="https://developers.openai.com/api/docs/guides/conversation-state" target="_blank" rel="noopener">bills all previous input tokens</a> on each call. Input tokens, the chunks of text that you send and pay for, therefore grow roughly with the square of the turn count. Prompt caching, which lets the provider reuse an unchanged start of a prompt at a lower price, changes the bill a great deal.</p>
+
+            <h2>Thirty turns, then sixty</h2>
+
+            <p>Suppose the first request holds 10,000 tokens of instructions, tool definitions and task. Each turn adds 2,000 tokens of tool call and result, of which the model writes 500. The example uses Claude Sonnet 5.6 list prices as shown on December 24, 2026: per million tokens, <a href="https://platform.claude.com/docs/about-claude/pricing" target="_blank" rel="noopener">$2 for input, $10 for output</a>, $2.50 to write to the five-minute cache and $0.10 to read from it.</p>
+
+            <p>Request number <em>n</em> sends 10,000 + 2,000 × (<em>n</em> − 1) tokens. Adding those up over 30 requests gives 1.17 million input tokens. Over 60 requests it gives 4.14 million, about 3.5 times as much. With caching <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">switched on by a <code>cache_control</code> field</a>, each token is written once, when it first appears, and read on every later request.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Cost of one run</th><th scope="col">30 turns</th><th scope="col">60 turns</th></tr></thead>
+            <tbody>
+            <tr><td>Input, no caching</td><td data-label="30 turns">$2.34</td><td data-label="60 turns">$8.28</td></tr>
+            <tr><td>Input, with caching</td><td data-label="30 turns">$0.28</td><td data-label="60 turns">$0.72</td></tr>
+            <tr><td>Output</td><td data-label="30 turns">$0.15</td><td data-label="60 turns">$0.30</td></tr>
+            <tr><td>Total, no caching</td><td data-label="30 turns">$2.49</td><td data-label="60 turns">$8.58</td></tr>
+            <tr><td>Total, with caching</td><td data-label="30 turns">$0.43</td><td data-label="60 turns">$1.02</td></tr>
+            </tbody>
+            </table>
+
+            <p>The figures assume every request after the first hits the cache. They leave out the small block of <a href="https://platform.claude.com/docs/about-claude/pricing" target="_blank" rel="noopener">tool-use system tokens</a> and any charge for the tools themselves. Other models price cache reads differently, so redo the sums with your own rates.</p>
+
+            <h2>What breaks the discount</h2>
+
+            <p>Claude's documentation says a cache hit needs <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">"100 percent identical prompt segments"</a> up to the cache marker. Changing a tool's name, description or parameters <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">invalidates the entire cache</a>. A framework that changes the tool list between turns, or puts the current time near the top of the instructions, can therefore lose you the discount without any error. The bill can even exceed the uncached one: if every request writes the whole history to the cache again at $2.50 per million, the input for 60 turns costs $10.35.</p>
+
+            <p>The default cache lifetime is <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">five minutes, refreshed on each use</a>. An agent that waits longer than that for a slow build or a human reply has to write the prefix again. A <a href="https://platform.claude.com/docs/about-claude/pricing" target="_blank" rel="noopener">one-hour cache</a> is available at twice the base input price for the write.</p>
+
+            <p>To check what you are getting, log <code>cache_read_input_tokens</code> and <code>cache_creation_input_tokens</code> from <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">each response</a>. In a healthy loop, reads climb turn by turn and writes stay close to the size of the newest step.</p>
+
+            <h2>Trimming history has its own price</h2>
+
+            <p>Caching lowers the price of old tokens but does not remove them from the context window, the maximum the model can read at once. Claude's API offers context editing, a beta feature that can replace old tool results with a placeholder. By default it <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">starts at 100,000 input tokens and keeps the three latest tool uses</a>.</p>
+
+            <p>Clearing changes an early part of the prompt, so it <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">invalidates the cached prefix</a> from that point. The <code>clear_at_least</code> setting, off by default, skips a clear that would free too little to repay the new cache write. The same page recommends server-side compaction (summarizing older history) as the main strategy for most long conversations.</p>
+
+            <p>The cheapest fix usually sits before either feature. If a tool returns 2,000 tokens and the agent needs 200 of them, trimming the result in your own code shrinks every later request.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="approval-pause-reruns-code.html">Resuming a paused LangGraph agent reruns code before the pause</a></li>
+                <li><a href="multi-agent-split-by-task-shape.html">More agents help parallel work and can hurt sequential work</a></li>
+                <li><a href="temporal-history-limits-agent-loops.html">Long agent loops can outgrow Temporal's event history</a></li>
+                <li><a href="workflow-before-agent.html">Write the workflow first and save the agent for the open-ended step</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

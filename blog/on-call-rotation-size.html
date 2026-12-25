@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Size an on-call rotation with two sums before you schedule it | Ni Yao</title>
+    <meta name="description" content="Turn Google's published limits, 25% of time on call and two incidents per 12-hour shift, into headcount and weekly pager load numbers.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/on-call-rotation-size">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/on-call-rotation-size">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Size an on-call rotation with two sums before you schedule it">
+    <meta property="og:description" content="Turn Google's published limits, 25% of time on call and two incidents per 12-hour shift, into headcount and weekly pager load numbers.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Size an on-call rotation with two sums before you schedule it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>Before agreeing to a round-the-clock rotation, count two things: how many people it takes and how many incidents each shift can absorb. Google's published limits turn both into short arithmetic, and a team that fails either test should change what it promises or what it pages on before it writes a schedule.</p>
+
+            <h2>A quarter of each person's time sets the headcount</h2>
+            <p>Google's book on site reliability engineering (SRE) says engineers can spend <a href="https://sre.google/sre-book/being-on-call/" target="_blank" rel="noopener">no more than 25% of their time on call</a>. With a primary and a secondary on duty at all times, two people divided by 0.25 gives eight. The same chapter states that eight is the minimum for a single-site team, and suggests at least six per site when two sites share the day.</p>
+            <p>Google's later <a href="https://sre.google/workbook/on-call/" target="_blank" rel="noopener">workbook chapter on on-call</a> sets a floor of five per site for several sites, and adds one person per site as protection against staff reduction.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setup for 24/7 cover</th><th scope="col">Bare minimum per site</th><th scope="col">With one spare per site</th></tr></thead>
+            <tbody>
+            <tr><td>Single site</td><td data-label="Bare minimum per site">8</td><td data-label="With one spare per site">9</td></tr>
+            <tr><td>Multiple sites</td><td data-label="Bare minimum per site">5</td><td data-label="With one spare per site">6</td></tr>
+            </tbody>
+            </table>
+            <p>Run the same sum for your own roles. Suppose a company wants a primary, a secondary and a separate incident coordinator always on duty from the same group. Three divided by 0.25 is 12 people, before any spare.</p>
+
+            <h2>Two incidents per shift is the load ceiling</h2>
+            <p>The workbook's target is at most <a href="https://sre.google/workbook/on-call/" target="_blank" rel="noopener">two incidents per 12-hour shift</a>, counting one problem once however many pages it fires. The reasoning is in the book: an incident takes <a href="https://sre.google/sre-book/being-on-call/" target="_blank" rel="noopener">about six hours on average</a> once root cause analysis, repair and follow-up such as a postmortem are included. Two of them fill a 12-hour shift.</p>
+            <p>Turn that into a weekly number. A week of round-the-clock cover holds 14 shifts of 12 hours, so the ceiling is 28 incidents. A normal week should sit far below that, because the book expects <a href="https://sre.google/sre-book/being-on-call/" target="_blank" rel="noopener">"a likely median value of 0"</a> incidents a day if the limit is to hold. Suppose a service produced 90 paging incidents in the last three weeks. That is 30 a week, or about 2.1 per shift, which is over the line even if the rotation has nine willing people. Adding people spreads the nights around, but each shift still receives the same work.</p>
+            <p>Count incidents rather than notifications, and use a trailing window so one bad night does not dominate. The workbook's authors found <a href="https://sre.google/workbook/on-call/" target="_blank" rel="noopener">a 21-day trailing average</a> useful, with a ticket alert when pager load crosses a warning threshold.</p>
+
+            <h2>What to change when the numbers fail</h2>
+            <p>If headcount is short, narrow the promise before stretching the people. The book's typical <a href="https://sre.google/sre-book/being-on-call/" target="_blank" rel="noopener">response time is 5 minutes</a> for user-facing or otherwise urgent services and 30 minutes for less urgent ones, so decide which of your services really needs the first. A service that can wait until morning needs a ticket queue, not a night rotation.</p>
+            <p>If load is high, start with the alerts. Remove pages that need no action, send slow problems to tickets, and fix the recurring causes. The workbook also advises <a href="https://sre.google/workbook/on-call/" target="_blank" rel="noopener">limiting shifts to 12 hours</a> and keeping schedules flexible enough for swaps and part-time staff.</p>
+            <p>Write down what happens when a page goes unanswered. PagerDuty's published <a href="https://docs.pagerduty.com/ops-guides/incident-response-guide/being-oncall" target="_blank" rel="noopener">on-call guide</a> recommends a 5-minute escalation timeout with a backup behind the primary, and says responders are not expected to fix every issue alone. A small team needs this most, because fewer people are awake to notice a missed page.</p>
+            <p>These figures describe published practice at two companies. They are not labor law, so check the rules on pay, rest and working time where you live. A quiet service run by five people may be fine in practice, but it should be a decision someone wrote down, with a date to check the load again.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="sla-credit-is-not-dependency-slo.html">A cloud SLA is a credit formula, so measure your dependency instead</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

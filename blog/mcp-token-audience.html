@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An MCP server should reject tokens that were not issued for it | Ni Yao</title>
+    <meta name="description" content="How audience binding works in MCP authorization, how to test it, and why a server must not pass client tokens to the APIs behind it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-token-audience">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-token-audience">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An MCP server should reject tokens that were not issued for it">
+    <meta property="og:description" content="How audience binding works in MCP authorization, how to test it, and why a server must not pass client tokens to the APIs behind it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An MCP server should reject tokens that were not issued for it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>An MCP server that checks only whether a token is valid, and not which service it was issued for, can accept tokens meant for other services. The Model Context Protocol (MCP) <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">requires servers to reject any token not intended for them</a>, and forbids forwarding the client's token to the API behind the server. You can check both rules yourself.</p>
+            <p>MCP is the protocol AI applications use to call external tools. In OAuth terms a protected MCP server is a resource server: it receives an access token and decides whether to honor it. Authorization is <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">optional in the protocol</a>, and these rules apply to HTTP servers that use it. Local servers launched over standard input and output are told to take credentials from their environment instead.</p>
+            <h2>How a token gets tied to one server</h2>
+            <p>First, the client calls the server without a token and receives a 401 response. That response, or a <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery" target="_blank" rel="noopener">well-known address on the server</a>, leads to a metadata document naming the authorization server that issues tokens.</p>
+            <p>Second, the client asks for a token and includes a <code>resource</code> parameter holding the server's address, for example <code>https://mcp.example.com/mcp</code>. The specification makes this <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">mandatory for clients</a> in both the authorization request and the token request, whether or not the authorization server understands it.</p>
+            <p>Third, the authorization server restricts the token to that audience. This is the soft spot. The underlying standard, RFC 8707, says an authorization server <a href="https://datatracker.ietf.org/doc/html/rfc8707" target="_blank" rel="noopener">should restrict the token</a>, which is weaker than must, and lets it map your address to a different identifier. Request a real token from your own identity provider, decode it locally or introspect it, and see what the audience field actually contains.</p>
+            <p>Fourth, the server compares that value with its own identifier on every request. Suppose the identifier is the address above. The check after signature verification looks like this.</p>
+            <pre class="code-block"><code># the token's signature, issuer and expiry are already verified
+EXPECTED = "https://mcp.example.com/mcp"   # or the ID your provider issues
+
+aud = claims.get("aud", [])
+aud = [aud] if isinstance(aud, str) else aud
+if EXPECTED not in aud:
+    return respond(401)</code></pre>
+            <p>Then test it. Get a valid token for a different API from the same identity provider and send it to a test copy of your MCP server. If the call succeeds, the check is missing, reads the wrong field or accepts an audience that both services share. If you get the <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">401 that the specification requires</a>, confirm in the log that the audience was the reason.</p>
+            <h2>The upstream API needs its own token</h2>
+            <p>Many MCP servers wrap an existing API, such as a ticket system. The shortcut is to hand the client's token straight through. The project calls this <a href="https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices" target="_blank" rel="noopener">token passthrough and forbids it</a>. Your server may be unable to tell its own clients apart, the upstream logs may show the wrong source, and someone holding a stolen token can use your server as a proxy to the data.</p>
+            <p>Instead, the server acts as an OAuth client toward the upstream API and obtains <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">a separate token from the upstream authorization server</a>. Search your code for the incoming <code>Authorization</code> header. If it appears in an outbound request, fix that.</p>
+            <h2>A correct audience still leaves permissions to set</h2>
+            <p>Audience binding says which server a token is for. It says nothing about what the caller may do there. Keep scopes (the named permissions inside a token) narrow. The specification's pattern is to answer a request that needs more with <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">a 403 naming the missing scope</a>, so the client can ask for it then. Publishing every scope up front invites clients to request all of them, because a client that gets no scope hint falls back to the full published list.</p>
+            <p>One case needs extra care. A proxy server that uses a single fixed client ID with a third-party provider, while letting MCP clients register themselves, must <a href="https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices" target="_blank" rel="noopener">collect user consent for each client</a> before forwarding to that provider. Without it, a consent cookie from an earlier login can let a different client obtain access without the user approving.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check OIDC keys and node settings before Kubernetes 1.38 | Ni Yao</title>
+    <meta name="description" content="Upgrade checks for Kubernetes 1.38: OIDC RSA key size, feature gates, user namespace ID ranges, env files, cgroups and Windows memory metrics.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/kubernetes-138-upgrade-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/kubernetes-138-upgrade-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check OIDC keys and node settings before Kubernetes 1.38">
+    <meta property="og:description" content="Upgrade checks for Kubernetes 1.38: OIDC RSA key size, feature gates, user namespace ID ranges, env files, cgroups and Windows memory metrics.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check OIDC keys and node settings before Kubernetes 1.38</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>Kubernetes 1.38, <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">released December 16, 2026</a>, carries a few changes that can stop a login or keep a node from working after an upgrade. Most can be checked before you change anything. The <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">urgent upgrade notes in the changelog</a> are long, and some concern only people who write scheduler plugins, so these are the checks I would run first, in order.</p>
+
+            <h2>Identity and configuration come before nodes</h2>
+            <p>Start with OpenID Connect (OIDC), the protocol many clusters use to accept logins from an outside identity provider. A security update to a signing library means <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">RSA keys larger than 4096 bits are now rejected</a>, so an issuer that signs with a bigger key stops authenticating. Look at the key set your issuer publishes, and include issuers used by build pipelines as well as the one people use.</p>
+            <p>Next, search every component's flags and configuration files for feature gates, the on/off switches Kubernetes uses to roll features out. The changelog asks for <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#v1380" target="_blank" rel="noopener">these changes before upgrading</a>:</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Feature gate</th><th scope="col">What the changelog asks</th></tr></thead>
+            <tbody>
+            <tr><td><code>PodSchedulingReadiness</code></td><td data-label="What the changelog asks">Remove it; the feature is always on</td></tr>
+            <tr><td><code>SeparateTaintEvictionController</code></td><td data-label="What the changelog asks">Remove it; the standalone controller always handles taint-based eviction</td></tr>
+            <tr><td><code>RelaxedEnvironmentVariableValidation</code></td><td data-label="What the changelog asks">Remove it; relaxed validation is always on</td></tr>
+            <tr><td><code>SupplementalGroupsPolicy</code></td><td data-label="What the changelog asks">Remove it; components no longer accept it</td></tr>
+            <tr><td><code>DRADeviceTaints</code>, <code>DRADeviceTaintRules</code></td><td data-label="What the changelog asks">Remove any entry that sets them to false</td></tr>
+            </tbody>
+            </table>
+            <p>The last row concerns Dynamic Resource Allocation (DRA), the system for handing GPUs and other devices to pods. Other long-finished gates were also removed, including <code>NodeSwap</code> and <code>DynamicResourceAllocation</code>, and the release post says to <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">take those out too</a>. A removed gate is <a href="https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/" target="_blank" rel="noopener">no longer recognized</a>, so a leftover entry can keep the kubelet, the agent on each node, from starting.</p>
+
+            <h2>Three checks for the kubelet</h2>
+            <p>Inspect <code>/etc/subuid</code> and <code>/etc/subgid</code>, which can reserve IDs for pods with user namespaces (<code>hostUsers: false</code>, which maps root inside the pod to an unprivileged user on the host). If the range for the <code>kubelet</code> user ends at or past 4294967295, as in <code>kubelet:65536:4294901760</code>, <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">the new kubelet refuses to start</a>. <a href="https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/" target="_blank" rel="noopener">Drain the node first if it runs such pods</a>, then reduce the count in both files by at least one pod's worth of IDs, 65536 by default. A pod stuck in <code>ContainerCreating</code> with a <code>FailedCreatePodSandBox</code> event can also block the new kubelet, so delete it or drain the node.</p>
+            <p>Then search your pod manifests for <code>fileKeyRef</code>, which <a href="https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-via-file/" target="_blank" rel="noopener">fills an environment variable from a file</a>. A line in that file such as <code>KEY='value'#suffix</code>, with a hash touching the closing quote, used to have the suffix silently ignored. The kubelet now <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">rejects it, and the container may fail to start</a>. Put a space before a comment, or move an intended suffix inside the quotes.</p>
+            <p>Also confirm the version of cgroups, the Linux mechanism that enforces CPU and memory limits. This one dates from 1.35, so it matters if you are coming from 1.34 or earlier: <a href="https://kubernetes.io/docs/concepts/architecture/cgroups/" target="_blank" rel="noopener">the kubelet no longer starts on a cgroup v1 node by default</a>. Run the command below on each kind of node image. The answer you want is <code>cgroup2fs</code>; <code>tmpfs</code> means version 1.</p>
+            <pre class="code-block"><code>stat -fc %T /sys/fs/cgroup/</code></pre>
+
+            <h2>Windows memory graphs may jump</h2>
+            <p>On Windows nodes, the working set memory metrics from the kubelet now <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">report committed memory instead</a>, under the same names. The changelog warns that readings, including those in <code>kubectl top</code>, may rise with no change in workload. Review alert thresholds and any autoscaling driven by memory before the first Windows node moves, or an autoscaler that <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">compares the reading with a target</a> could add replicas because the measurement changed.</p>
+
+            <h2>The control plane cannot skip versions</h2>
+            <p>The <a href="https://kubernetes.io/releases/version-skew-policy/" target="_blank" rel="noopener">version skew policy</a> says the API server must not skip minor versions, even on a single-instance cluster. A cluster on 1.35 therefore goes to 1.36, then 1.37, then 1.38. The kubelet may trail the API server by up to three minor versions but must never be newer, and nodes should be drained before a minor kubelet upgrade. Read the full upgrade notes for each version you pass through, since this list is only a selection.</p>
+            <p>If a cloud provider runs your control plane, the gate and login items may be partly its job. Ask which of them it handles, and still check your own node images, env files and dashboards. Teams that build their own scheduler plugins have more work: the changelog lists <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md#urgent-upgrade-notes" target="_blank" rel="noopener">several interface changes</a> that require code updates.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

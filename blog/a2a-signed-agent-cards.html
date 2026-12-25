@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A signed A2A Agent Card does not make the agent safe to call | Ni Yao</title>
+    <meta name="description" content="What A2A card signatures prove, what they leave open, and four questions to settle before delegating work to another company's agent.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/a2a-signed-agent-cards">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/a2a-signed-agent-cards">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A signed A2A Agent Card does not make the agent safe to call">
+    <meta property="og:description" content="What A2A card signatures prove, what they leave open, and four questions to settle before delegating work to another company's agent.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A signed A2A Agent Card does not make the agent safe to call</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>A valid signature on an Agent Card tells you that the card came from the holder of a key and was not altered. It does not tell you that the agent does what the card says. The Agent2Agent protocol (A2A), which lets one AI agent hand tasks to another, uses the card as the remote agent's self-description: its skills, endpoints and login requirements. A <a href="https://arxiv.org/abs/2611.18887" target="_blank" rel="noopener">preprint on card security</a>, posted in November 2026, puts it plainly: signatures do not establish that the natural-language claims in an authentic card "are truthful or safe".</p>
+            <p>That matters because the description is text your own model may read when it decides whom to call. A signed card can still carry misleading or hostile wording. Before delegating work to another company's agent, ask these questions.</p>
+            <h2>Ask who signed the card and how you pin the key</h2>
+            <p>In A2A 1.0 a publisher can sign its card with <a href="https://a2a-protocol.org/latest/whats-new-v1/" target="_blank" rel="noopener">JSON Web Signature over a canonical form of the card</a>, so both sides hash the same bytes. The public key can be fetched from an address named in the signature (<code>jku</code>) or taken from a key store you already trust. That address is weak on its own, because whoever wrote a fake card could point it at their own key. As of December 2026 the <a href="https://github.com/a2aproject/A2A/blob/main/docs/specification.md" target="_blank" rel="noopener">specification accepts either source</a>, and a <a href="https://github.com/a2aproject/A2A/pull/2099" target="_blank" rel="noopener">proposed change</a> would limit clients to sources they have configured themselves. A good answer names the key's owner and says how to pin it or enroll it in your store, and how rotation is announced.</p>
+            <h2>Make your client refuse unsigned cards</h2>
+            <p>Signing is optional, and the <a href="https://github.com/a2aproject/A2A/blob/main/docs/specification.md" target="_blank" rel="noopener">specification</a> says that clients should, not must, verify at least one signature before they trust a card. The project's own sample code checks <a href="https://a2a-protocol.org/latest/whats-new-v1/" target="_blank" rel="noopener">only when a signature is present</a>. A client written that way accepts a card whose signature has been stripped off. A good answer is that your deployment rejects unsigned or unverifiable cards from external agents, with a test that proves it. Ask your software supplier whether that is the default.</p>
+            <h2>Have someone review the wording and every change to it</h2>
+            <p>A good answer keeps an approved list of agents, shows a person the card before it is added, stores a copy and reviews the difference when it changes. Limit which fields reach the model, and treat them as untrusted data there. Automated screening by a model can help, but the preprint found wide variation: of 260 synthetic hostile or suspicious cards, nine models used as judges caught <a href="https://arxiv.org/pdf/2611.18887" target="_blank" rel="noopener">between 25.8 and 92.3 percent</a>. That test set is the study's own and holds no harmless cards, so these figures say nothing about false alarms.</p>
+            <p>Ask too whether there is a second, fuller card. An agent can offer an extended card to authenticated clients, <a href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noopener">declared in the public card</a>, and the specification says clients should replace their cached public card with it for that session. Review that one as well, since it is what your client will end up using.</p>
+            <h2>Limit what the remote agent receives and can change</h2>
+            <p>This control limits the damage if the other three fail. Ask which data your agent will send, which credential the remote side gets and what it may change on your behalf. A good answer is a short list: the fields needed for the task, a token issued for that agent alone and human approval for payments, deletions or external messages. Check the results it returns as you would any input from outside.</p>
+            <p>If you are upgrading from an earlier A2A version, check your parsing too. In 1.0 the card's top-level <code>url</code> is gone and endpoints and protocol versions sit in a <a href="https://a2a-protocol.org/latest/whats-new-v1/" target="_blank" rel="noopener"><code>supportedInterfaces</code> list</a>, so an allowlist that reads the old field may silently match nothing.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="mcp-token-audience.html">An MCP server should reject tokens that were not issued for it</a></li>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

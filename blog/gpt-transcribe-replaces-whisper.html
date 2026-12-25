@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Replacing whisper-1 can break subtitles and timestamps | Ni Yao</title>
+    <meta name="description" content="whisper-1 shuts down February 26, 2027. Prices for gpt-transcribe and gpt-live-transcribe, the features that do not carry over, and what to test.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gpt-transcribe-replaces-whisper">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gpt-transcribe-replaces-whisper">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Replacing whisper-1 can break subtitles and timestamps">
+    <meta property="og:description" content="whisper-1 shuts down February 26, 2027. Prices for gpt-transcribe and gpt-live-transcribe, the features that do not carry over, and what to test.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Replacing whisper-1 can break subtitles and timestamps</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Before you swap <code>whisper-1</code> for <code>gpt-transcribe</code>, check what your code reads from the response. If it expects subtitle files or timestamps, changing the model name can break it. Speaker labels are no safer, because the older model that provides them is <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">being shut down too</a>.</p>
+            <p>OpenAI gave notice on August 26, 2026 that <code>whisper-1</code>, <code>gpt-4o-transcribe</code>, <code>gpt-4o-mini-transcribe</code> and <code>gpt-4o-transcribe-diarize</code> <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">stop on February 26, 2027</a>. One older snapshot, <code>gpt-4o-mini-transcribe-2025-03-20</code>, stops sooner, on January 20. The February date also retires <code>/v1/audio/translations</code>, the endpoint that turns speech into English text.</p>
+            <h2>Two replacements for two kinds of audio</h2>
+            <p>For recordings, OpenAI's <a href="https://developers.openai.com/api/docs/guides/speech-to-text" target="_blank" rel="noopener">file transcription guide</a> says to start with <code>gpt-transcribe</code>, which accepts files up to 25 MB and can stream its output. For audio that arrives live, the recommended model is <code>gpt-live-transcribe</code>. OpenAI's <a href="https://developers.openai.com/api/docs/pricing.md" target="_blank" rel="noopener">full price list</a> puts a large gap between them.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Model</th><th scope="col">Price per minute</th><th scope="col">Cost of 10,000 hours</th></tr></thead><tbody><tr><td><code>whisper-1</code> (listed as Whisper)</td><td data-label="Price per minute">$0.006</td><td data-label="Cost of 10,000 hours">$3,600</td></tr><tr><td><code>gpt-transcribe</code></td><td data-label="Price per minute">$0.0045</td><td data-label="Cost of 10,000 hours">$2,700</td></tr><tr><td><code>gpt-live-transcribe</code></td><td data-label="Price per minute">$0.017</td><td data-label="Cost of 10,000 hours">$10,200</td></tr></tbody></table>
+            <p>The last column multiplies the listed rate by 600,000 minutes. Live transcription costs almost four times as much as file transcription, so a job that can wait for the recording to finish should not use it.</p>
+            <h2>Subtitles, speakers and translation need a separate plan</h2>
+            <p>OpenAI's <a href="https://developers.openai.com/cookbook/examples/migrating_from_whisper_to_gpt_transcribe" target="_blank" rel="noopener">migration cookbook</a> says to keep <code>whisper-1</code> if you depend on its native SRT or VTT subtitle output, and says the new model returns JSON. The page is dated July 28, before the shutdown notice, so that advice only lasts until February. If you publish captions, plan now to build the subtitle file yourself from a source of timings, or to use another service, and confirm that your new path returns timestamps at all. The <a href="https://developers.openai.com/api/docs/guides/speech-to-text" target="_blank" rel="noopener">guide</a> says the <code>timestamp_granularities[]</code> parameter works only with <code>whisper-1</code>.</p>
+            <p>Speaker labels (who said what, called diarization) have the same problem. The <a href="https://developers.openai.com/cookbook/examples/migrating_from_whisper_to_gpt_transcribe" target="_blank" rel="noopener">cookbook</a> points to <code>gpt-4o-transcribe-diarize</code>, which is on the same shutdown list. The <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">deprecations page</a> lists <code>gpt-transcribe</code> and <code>gpt-live-transcribe</code> as its replacements, but the <a href="https://developers.openai.com/api/docs/guides/speech-to-text" target="_blank" rel="noopener">guide</a> still gets speaker labels from the deprecated model, so test before you assume the new ones provide them.</p>
+            <p>Translation moves to a different interface. OpenAI's <a href="https://developers.openai.com/api/docs/guides/speech-to-text" target="_blank" rel="noopener">guide</a> warns that changing only the model ID on the old translation request does not migrate it; the path is the Realtime translation endpoint with <code>gpt-realtime-translate</code>.</p>
+            <h2>Test the words that cost money when wrong</h2>
+            <p>Request parameters change as well. A <code>languages</code> list replaces the single <code>language</code> field, and you should not send both. A new <code>keywords</code> field takes literal terms that may be spoken, such as product names, while <code>prompt</code> holds general context.</p>
+            <p>The <a href="https://developers.openai.com/cookbook/examples/migrating_from_whisper_to_gpt_transcribe" target="_blank" rel="noopener">cookbook</a> suggests running the same clips three ways, which is worth doing: the old model, a model-only swap, and the new model with keywords and language hints. Score word error rate, and score names, order numbers and other identifiers separately as exact matches. Include noisy calls, accents and speakers who switch languages. Also check that hinted keywords do not show up in transcripts where nobody said them.</p>
+            <p>For live audio, measure the time to the first partial text and to the final transcript, at the median and the 95th percentile. The <code>delay</code> setting trades earlier partial text against a more accurate final version.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-independent-benchmarks.html">GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</a></li>
+                <li><a href="gpt-6-3-astra-long-context-price.html">GPT-6.3 Astra doubles the input price above 272,000 tokens</a></li>
+                <li><a href="gpt-image-2-6-sunburst-flare.html">Set complexity when you replace gpt-image-2</a></li>
+                <li><a href="openai-tts-shutdown-realtime-replacement.html">OpenAI's text-to-speech models stop January 6, and code must change</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

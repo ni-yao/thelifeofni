@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check HorizonDB's missing features before you move PostgreSQL | Ni Yao</title>
+    <meta name="description" content="Azure HorizonDB is generally available. How it differs from PostgreSQL flexible server on pooling, networking, upgrades and recovery.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-horizondb-vs-postgresql-flexible">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-horizondb-vs-postgresql-flexible">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check HorizonDB's missing features before you move PostgreSQL">
+    <meta property="og:description" content="Azure HorizonDB is generally available. How it differs from PostgreSQL flexible server on pooling, networking, upgrades and recovery.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check HorizonDB's missing features before you move PostgreSQL</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Azure HorizonDB, Microsoft's new PostgreSQL-based database service, reached general availability on November 17, 2026, but it is not yet a like-for-like upgrade from Azure Database for PostgreSQL flexible server. It offers more scale and leaves out several operational features, so check those before looking at benchmarks.</p>
+            <p>The difference starts in the design. All nodes of a HorizonDB cluster <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">share a single copy of the data</a>, and the writer node sends only the write-ahead log, the record of changes, to that storage layer. A cluster has one writer and up to 15 reader nodes. Microsoft says it supports <a href="https://techcommunity.microsoft.com/blog/adforpostgresql/horizondb-postgresql-for-enterprises-developers-and-agents-on-azure-and-fabric/4573498" target="_blank" rel="noopener">databases up to 128 TB</a>.</p>
+
+            <h2>The features you may be relying on</h2>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Need</th><th scope="col">HorizonDB at launch</th><th scope="col">Flexible server</th></tr></thead><tbody>
+            <tr><td>Connection pooling</td><td data-label="HorizonDB at launch">Bring an external pooler</td><td data-label="Flexible server">Built-in PgBouncer</td></tr>
+            <tr><td>Maintenance timing</td><td data-label="HorizonDB at launch">No custom window or deferral</td><td data-label="Flexible server">System-managed or custom schedule</td></tr>
+            <tr><td>Private networking</td><td data-label="HorizonDB at launch">Private Link, no virtual network integration</td><td data-label="Flexible server">Private Link or virtual network integration</td></tr>
+            <tr><td>Major version upgrade</td><td data-label="HorizonDB at launch">Not supported in place</td><td data-label="Flexible server">Supported in place</td></tr>
+            <tr><td>Copy in a second region</td><td data-label="HorizonDB at launch">No readers there; restore a geo-redundant backup</td><td data-label="Flexible server">Read replicas, which you can promote</td></tr>
+            </tbody></table>
+            <p>The HorizonDB column comes from its <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">documented limitations</a>, a list that Microsoft says is subject to change. The flexible server column comes from that service's <a href="https://learn.microsoft.com/en-us/azure/postgresql/overview" target="_blank" rel="noopener">overview</a> and its pages on <a href="https://learn.microsoft.com/en-us/azure/postgresql/network/concepts-networking-private-link" target="_blank" rel="noopener">Private Link</a>, <a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-major-version-upgrade" target="_blank" rel="noopener">version upgrades</a> and <a href="https://learn.microsoft.com/en-us/azure/postgresql/read-replica/concepts-read-replicas" target="_blank" rel="noopener">read replicas</a>.</p>
+            <p>The HorizonDB list goes further. There is no long-term backup retention, no index tuning feature and no separate read pool, so every node in a cluster has the same compute size. You can use customer-managed encryption keys or geo-redundant backup, but not both on the same cluster. That last item deserves a second look if you have both a key custody rule and a regional recovery requirement. As documented, one cluster cannot meet both with built-in features.</p>
+
+            <h2>Choose the PostgreSQL version as if you will keep it</h2>
+            <p>You pick the major version when you create a HorizonDB cluster, and <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">in-place upgrades to a later one</a> are not supported. Data encryption type and geo-redundant backup are fixed at creation too. Plan now how you would move data to a newer cluster. Unless Microsoft adds in-place upgrades, that will be a migration with a cutover, not a maintenance task.</p>
+
+            <p>Before a trial, write down what your application and operations take for granted: the extensions you load, how clients connect, whether anything reads the database from another region, and how far back an auditor may ask you to restore. Backup retention on HorizonDB runs from <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">1 to 35 days</a>, so a longer requirement needs its own export and storage. Connection handling deserves a test of its own, because an application that leaned on the built-in pooler will need a pooler you deploy, monitor and patch.</p>
+
+            <h2>Where it is worth a trial</h2>
+            <p>A trial makes sense when your workload is pressing against what one server with a few replicas can do, such as read traffic that needs many replicas or storage growth that is hard to size. From an internal <a href="https://techcommunity.microsoft.com/blog/adforpostgresql/horizondb-postgresql-for-enterprises-developers-and-agents-on-azure-and-fabric/4573498" target="_blank" rel="noopener">HammerDB benchmark</a> of transaction processing, Microsoft reports "up to 8x faster OLTP performance than self-managed PostgreSQL". It also claims failover in under five seconds. Those are the vendor's figures, and the first is a comparison with PostgreSQL you run yourself, not with flexible server. Measure your own queries on both.</p>
+            <p>I would stay on flexible server if the database is comfortably sized and depends on anything in the table. Check the region list as well. Microsoft announced 13 regions at launch, and its <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">documentation</a> listed 15 as of November 30, 2026.</p>
+            <p>Billing is separate from the feature question. HorizonDB <a href="https://learn.microsoft.com/azure/horizondb/overview" target="_blank" rel="noopener">charges for</a> provisioned compute in core hours, used database storage and used backup storage. Compute is <a href="https://learn.microsoft.com/en-us/azure/horizondb/configure-maintain/concepts-reserved-pricing" target="_blank" rel="noopener">counted across all running nodes</a>, so each reader adds to the bill. Price a cluster with the replicas your availability target needs, since high availability requires at least two nodes.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="sentinel-azure-portal-retirement.html">Fix Sentinel automation rules before the move to the Defender portal</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

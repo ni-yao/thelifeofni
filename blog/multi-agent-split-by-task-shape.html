@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>More agents help parallel work and can hurt sequential work | Ni Yao</title>
+    <meta name="description" content="When splitting a task across AI agents raised scores in a study of 260 configurations, when it lowered them, and what the extra agents cost in tokens.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/multi-agent-split-by-task-shape">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/multi-agent-split-by-task-shape">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="More agents help parallel work and can hurt sequential work">
+    <meta property="og:description" content="When splitting a task across AI agents raised scores in a study of 260 configurations, when it lowered them, and what the extra agents cost in tokens.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>More agents help parallel work and can hurt sequential work</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>Adding agents helps when a task splits into pieces that do not depend on each other, and can hurt badly when each step builds on the last. An <a href="https://arxiv.org/html/2512.08296v3" target="_blank" rel="noopener">arXiv paper by researchers at Google and MIT</a>, revised on April 8, 2026, tested 260 configurations across six benchmarks and found both. On a financial analysis benchmark, its centrally coordinated design, where one agent directs the others, scored 80.8% better than a single agent (0.631 against 0.349 on average). On a planning benchmark set in Minecraft, the multi-agent designs did 39% to 70% worse.</p>
+
+            <h2>The shape of the task decides</h2>
+
+            <p>Financial analysis can be divided: one worker studies revenue, another costs, and a coordinator combines the findings. A plan in which each action changes what is possible next cannot be divided that way. The paper also notes that agents <a href="https://arxiv.org/html/2512.08296v3" target="_blank" rel="noopener">must compress shared context into messages</a>, so a handoff can lose detail that the next step needs.</p>
+
+            <p>Anthropic drew a similar line after building its research feature. A system with Claude Opus 4 directing Claude Sonnet 4 subagents <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">beat a single Opus 4 agent by 90.2%</a> on the company's internal research evaluation. The same article says tasks where all agents need the same context, or depend heavily on each other, are a poor fit, and that most coding work has fewer parallel parts than research. It was published in June 2025 and concerns older models.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">If the task looks like this</th><th scope="col">Start with</th><th scope="col">Reason</th></tr></thead>
+            <tbody>
+            <tr><td>Independent lookups that are later combined</td><td data-label="Start with">A lead agent with parallel subagents</td><td data-label="Reason">Each worker needs only its own context</td></tr>
+            <tr><td>A chain where each step depends on the last</td><td data-label="Start with">One agent, or a coded workflow</td><td data-label="Reason">Handoffs can lose state</td></tr>
+            <tr><td>Many overlapping tools confuse the agent</td><td data-label="Start with">Better tool names and descriptions, then a split</td><td data-label="Reason">A split adds coordination work</td></tr>
+            <tr><td>A single agent already does fairly well</td><td data-label="Start with">That single agent</td><td data-label="Reason">Less room to gain, more ways to fail</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last row has a number behind it. In the paper's data, once a single agent scored above about 45%, adding agents tended to <a href="https://arxiv.org/html/2512.08296v3" target="_blank" rel="noopener">give negative returns</a>. The third row follows OpenAI's guide, which advises <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" target="_blank" rel="noopener">getting the most from a single agent first</a>.</p>
+
+            <p>The paper also <a href="https://arxiv.org/pdf/2512.08296v3" target="_blank" rel="noopener">states its limits</a>. It tried at most nine agents, did not tune prompts for each model, and ran only 20 cases per configuration on its coding and terminal benchmarks, too few to compare two designs reliably. Its six benchmarks may not represent every kind of agent task. The method sets one more limit: all designs had the same total reasoning budget, so the study does not show what a team can do when it may spend more. Treat the 45% as a warning sign rather than a rule for your task.</p>
+
+            <h2>What the extra agents cost</h2>
+
+            <p>Anthropic says agents typically use about four times the tokens of a chat, and multi-agent systems about <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">fifteen times</a>. By those figures a multi-agent run uses nearly four times the tokens of a single agent. Part of the research gain may simply be that extra spending. The company writes that such systems <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">"work mainly because they help spend enough tokens to solve the problem"</a>, and that on a browsing benchmark token use alone explained 80% of the variation in performance.</p>
+
+            <p>That suggests a fair test before adopting a multi-agent design. Give the single agent a comparable token budget, as the paper did, run both on the same cases, and compare quality, cost and elapsed time. A design that wins only because it was allowed to read more has not shown that coordination helps.</p>
+
+            <h2>Put a check between agents</h2>
+
+            <p>How the agents are wired matters too. In the paper, agents that worked alone and only had their results pooled did worse than centrally coordinated ones on <a href="https://arxiv.org/pdf/2512.08296v3" target="_blank" rel="noopener">five of the six benchmarks</a>, all but the terminal one. The paper also gives "error amplification" factors of 17.2 and 4.4 for these two designs, which are easy to misread. They estimate the <a href="https://arxiv.org/html/2512.08296v3" target="_blank" rel="noopener">extra computing work that coordination failures cause</a>, not the number of wrong answers. For failed tasks, the paper puts the multi-agent rate at about 1.1 to 1.3 times that of a single agent.</p>
+
+            <p>If you do split the work, make one component responsible for checking results before they are used, and write down what each worker must return. Anthropic also gives its lead agent guidance on effort: one agent for simple fact-finding, two to four subagents for direct comparisons, and <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">more than ten for complex research</a>. Without a limit of that kind, a small question can be handled as expensively as a large one. Set a ceiling on workers and tool calls in code, where the model cannot argue with it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="approval-pause-reruns-code.html">Resuming a paused LangGraph agent reruns code before the pause</a></li>
+                <li><a href="temporal-history-limits-agent-loops.html">Long agent loops can outgrow Temporal's event history</a></li>
+                <li><a href="workflow-before-agent.html">Write the workflow first and save the agent for the open-ended step</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
