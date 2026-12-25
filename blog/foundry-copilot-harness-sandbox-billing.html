@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foundry's Copilot harness bills compute you cannot size in advance | Ni Yao</title>
+    <meta name="description" content="Microsoft Foundry's Copilot harness preview now charges for sandbox time. What the rates leave out, what budgets will not stop and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/foundry-copilot-harness-sandbox-billing">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/foundry-copilot-harness-sandbox-billing">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Foundry's Copilot harness bills compute you cannot size in advance">
+    <meta property="og:description" content="Microsoft Foundry's Copilot harness preview now charges for sandbox time. What the rates leave out, what budgets will not stop and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Foundry's Copilot harness bills compute you cannot size in advance</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Microsoft Foundry's Copilot harness <a href="https://devblogs.microsoft.com/foundry/microsoft-copilot-harness-in-foundry/" target="_blank" rel="noopener">started charging for sandbox compute on December 1, 2026</a>, but its documentation gives no sandbox size, so you cannot work out that cost in advance. The harness is an <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/faq" target="_blank" rel="noopener">optional managed runtime for prompt agents</a>, the kind of agent you define with instructions and tools instead of your own code. It adds a file system, a shell, web fetching and subagents, and it is <a href="https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/" target="_blank" rel="noopener">still in public preview</a>.</p>
+
+            <h2>You know the rates but not the size</h2>
+            <p>Microsoft's <a href="https://devblogs.microsoft.com/foundry/microsoft-copilot-harness-in-foundry/" target="_blank" rel="noopener">announcement</a> puts the sandbox, the isolated environment where the agent handles files and runs commands, at $0.0994 per vCPU-hour and $0.0118 per GiB-hour of memory, and says prices may vary by region and agreement. Model tokens and separately billed tools are charged on top. A prompt agent without the harness carries <a href="https://azure.microsoft.com/en-us/pricing/details/foundry-agent-service/" target="_blank" rel="noopener">no additional Agent Service charge</a>.</p>
+            <p>To turn rates into a bill you need the number of vCPUs, the memory and the billed hours. The <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions" target="_blank" rel="noopener">limits page</a> says CPU, memory and lifecycle settings "aren't customer-configurable", and the pages linked here publish no values for them. They also do not say how the harness's idle time is billed. For hosted agents, which run your own code, Microsoft <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/billing-concepts" target="_blank" rel="noopener">bills idle time until the session is suspended</a>.</p>
+            <p>Suppose 1,000 conversations each run up 15 minutes of billed sandbox time, or 250 hours in total. The two sizes below are assumptions chosen for illustration.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Assumed sandbox</th><th scope="col">Cost per hour</th><th scope="col">Cost for 250 hours</th></tr></thead>
+            <tbody>
+            <tr><td>1 vCPU, 2 GiB</td><td data-label="Cost per hour">$0.123</td><td data-label="Cost for 250 hours">$30.75</td></tr>
+            <tr><td>4 vCPU, 8 GiB</td><td data-label="Cost per hour">$0.492</td><td data-label="Cost for 250 hours">$123.00</td></tr>
+            </tbody>
+            </table>
+            <p>Measure instead of estimating. Run a fixed set of realistic conversations on a Foundry resource in its own resource group, then <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/analyze-costs-cost-management" target="_blank" rel="noopener">group the costs by meter</a> in Azure Cost Management. A separate project may not isolate the sandbox: the <code>project</code> cost tag covers only models sold by Azure, and per-agent costs in the Foundry portal, a preview feature, <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/billing-concepts" target="_blank" rel="noopener">cover model calls only</a>. Cost data arrives <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs" target="_blank" rel="noopener">8 to 24 hours after usage</a>.</p>
+
+            <h2>Do not rely on a budget to stop sandbox charges</h2>
+            <p>An Azure Cost Management budget <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs" target="_blank" rel="noopener">sends alerts but does not block requests</a>. Foundry's own cost controls can block them, but they are also in preview and count <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">model tokens and the spending on them</a>. Their documentation excludes agent tool charges and hosted agent compute, and does not mention the harness. I would assume sandbox charges are outside the total until Microsoft says otherwise.</p>
+            <p>A cost control that blocks new requests should still limit sandbox use indirectly, if the agent runs on a supported model. In their own preview, cost controls support <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">only GPT and OpenAI o-series models</a>, not models from other providers, such as Claude and DeepSeek.</p>
+
+            <h2>Settle these before you create the agent</h2>
+            <p>You choose the harness when you create a prompt agent, and during the initial preview <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-tools-skills-copilot-harness" target="_blank" rel="noopener">you cannot add it to an existing one</a>, even by creating a new version. Trying it therefore means creating a new agent, which you can compare with the one you have.</p>
+            <p>All five built-in capabilities (file read, file write, shell, web and subagents) are <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-tools-skills-copilot-harness" target="_blank" rel="noopener">enabled by default</a>. During the preview the service manages their approval policy, and your <code>require_approval</code> setting does not apply to them. If the agent does not need a shell, turn it off. Turning off file or web access while leaving the shell on "isn't a strict security boundary", the same page warns.</p>
+            <p>Then check what your application relies on. The <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions" target="_blank" rel="noopener">preview limits</a> include these:</p>
+            <ul>
+            <li>Only some regions that support prompt agents also support the harness.</li>
+            <li>Bring your own model, Foundry Memory, and grounding with Bing Search or SharePoint are not supported.</li>
+            <li>You cannot set <code>temperature</code> on the agent or <code>max_output_tokens</code> on a request.</li>
+            <li>Every request needs a conversation and must go to the agent's own endpoint, not the project's.</li>
+            <li>Network egress controls, which restrict where the sandbox can connect, are themselves in preview.</li>
+            </ul>
+            <p>Microsoft provides the preview <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-tools-skills-copilot-harness" target="_blank" rel="noopener">without a service-level agreement and does not recommend it for production</a>. If instructions and supported tools already do the job, the announcement itself points you to <a href="https://devblogs.microsoft.com/foundry/microsoft-copilot-harness-in-foundry/" target="_blank" rel="noopener">the default prompt agent</a>. The harness is worth a metered trial when the task needs files, commands or delegated subtasks and you do not want to run that loop yourself.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

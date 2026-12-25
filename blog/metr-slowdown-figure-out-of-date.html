@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>METR's 19% AI slowdown is out of date, so time your own tasks | Ni Yao</title>
+    <meta name="description" content="What METR's newer studies of AI coding speed show, why none replaces the 19% slowdown figure, and how to measure your own team.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/metr-slowdown-figure-out-of-date">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/metr-slowdown-figure-out-of-date">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="METR's 19% AI slowdown is out of date, so time your own tasks">
+    <meta property="og:description" content="What METR's newer studies of AI coding speed show, why none replaces the 19% slowdown figure, and how to measure your own team.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>METR's 19% AI slowdown is out of date, so time your own tasks</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>Stop quoting the finding that artificial intelligence (AI) tools make experienced developers 19% slower as if it described current coding agents. The research group behind it, METR, now says on <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" target="_blank" rel="noopener">the study page</a> that "These results are out of date." Its newer work points toward more speedup, but it does not give you a number to put in the old one's place.</p>
+
+            <p>The original result came from a randomized controlled trial, where chance decides which tasks allow the tool. It covered <a href="https://arxiv.org/pdf/2507.09089" target="_blank" rel="noopener">16 developers and 246 real issues</a> in large open-source projects they knew well, mostly using Cursor with Claude 3.5 and 3.7 Sonnet. It remains a sound warning about judging your own speed. The developers <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" target="_blank" rel="noopener">expected a 24% speedup</a>, and after finishing they still believed AI had sped them up by 20%.</p>
+
+            <h2>The follow-up missed tasks where AI should help most</h2>
+
+            <p>METR started a larger experiment in August 2025. Its <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">February 24, 2026 update</a> estimates that AI cut task time by 18% for 10 returning developers, with a confidence interval (the range the data is compatible with) from a 38% cut to a 9% increase. For 47 new recruits it is a 4% cut, from a 15% cut to a 9% increase. Both ranges include no effect.</p>
+
+            <p>METR also reports that <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">30% to 50% of developers held back some tasks</a> because they did not want to do them without AI, and that more people declined to join at all. That leaves out tasks where AI should help most, so METR calls its estimate likely a lower bound, and only very weak evidence for how much the speedup has grown. Pay also fell from $150 to $50 an hour, which METR says likely added to the problem.</p>
+
+            <p>Suppose a backlog has five tasks that take four hours by hand and one hour with an agent, and five that take two hours either way. Across all ten, the agent cuts total time from 30 hours to 15, or 50%. If developers withhold three of the large tasks, the experiment sees 18 hours against 12, a 33% cut. The tool did not change. The sample did.</p>
+
+            <h2>Other METR numbers answer other questions</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Measurement</th><th scope="col">Result</th><th scope="col">Why it is not your speedup</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://metr.org/notes/2026-02-17-exploratory-transcript-analysis-for-estimating-time-savings-from-coding-agents/" target="_blank" rel="noopener">Claude Code logs from 7 METR staff</a>, January 2026</td><td data-label="Result">Time savings factor of about 1.5x to 13x</td><td data-label="Why it is not your speedup">An AI model estimated the time without AI, and the author calls the result a soft upper bound on the real gain</td></tr>
+            <tr><td><a href="https://metr.org/blog/2026-05-11-ai-usage-survey/" target="_blank" rel="noopener">Survey of 349 technical workers</a>, February to April 2026</td><td data-label="Result">Median self-reported 1.4x to 2x change in the value of work</td><td data-label="Why it is not your speedup">Self-reports from a convenience sample, which METR warns may not match reality</td></tr>
+            <tr><td><a href="https://metr.org/notes/2026-07-08-anthropic-researcher-uplift/" target="_blank" rel="noopener">Estimate for Anthropic's own researchers</a>, July 2026</td><td data-label="Result">Productivity uplift plausibly more than 2x</td><td data-label="Why it is not your speedup">One METR researcher's model, built on Anthropic's own count of merged code. The note says others at METR disagree.</td></tr>
+            <tr><td><a href="https://metr.org/notes/2026-11-30-measuring-ai-uplift-on-a-fixed-research-task/" target="_blank" rel="noopener">Fixed-task pilot</a>, published November 30, 2026</td><td data-label="Result">Scripts tuned with Anthropic's Fable 5 ran in roughly half the time of those tuned with its Opus 4.6</td><td data-label="Why it is not your speedup">It compares two models, not AI with no AI, and with 14 people the difference was not statistically significant</td></tr>
+            </tbody>
+            </table>
+
+            <p>The November pilot shows one way around the missing tasks: everyone gets the same one. The price is realism, since that task was speeding up a model fine-tuning script, which the authors say was relatively easy for current models to improve step by step.</p>
+
+            <h2>How to get a number for your own team</h2>
+
+            <p>You can run a small version of METR's trial on ordinary backlog work, but treat the result as a rough check. METR had <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">more than 800 tasks</a> and its ranges still included no effect, so a few dozen will reveal only a large difference.</p>
+
+            <ol>
+            <li>Enter every task the team takes on in a set period, and size each before the coin flip. METR let developers choose what to submit, which is where tasks went missing.</li>
+            <li>Assign each task to "agent allowed" or "no agent" by coin flip, and count tasks that are dropped or swapped afterward. In METR's study, some developers were less likely to finish the no-AI ones.</li>
+            <li>Take times from timestamps or a timer, not from memory. Include prompting, review and rework after review.</li>
+            <li>Decide in advance what counts as done, such as merged with tests passing, so faster and thinner work does not score as a win.</li>
+            <li>Record token cost next to hours. In METR's pilot, with unlimited credits, the median run used <a href="https://metr.org/notes/2026-11-30-measuring-ai-uplift-on-a-fixed-research-task/" target="_blank" rel="noopener">$113 of tokens with Opus 4.6 and $665 with Fable 5</a> in eight hours of active work.</li>
+            </ol>
+
+            <p>Parallel agents make the timing step harder. METR calls its time measurements unreliable for developers who run several at once, and some said <a href="https://metr.org/blog/2026-02-24-uplift-update/" target="_blank" rel="noopener">they worked on something else while waiting</a>. If your team works that way, also count accepted tasks per week over alternating weeks with and without agents. That is cruder, because release schedules and tasks saved for an agent week can distort it, but it captures the overlap that a per-task timer misses.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

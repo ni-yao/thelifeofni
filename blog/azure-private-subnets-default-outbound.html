@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your existing Azure networks still have default outbound access | Ni Yao</title>
+    <meta name="description" content="Only new Azure virtual networks default to private subnets. What breaks without an explicit egress path, and how to move old networks safely.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-private-subnets-default-outbound">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-private-subnets-default-outbound">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Your existing Azure networks still have default outbound access">
+    <meta property="og:description" content="Only new Azure virtual networks default to private subnets. What breaks without an explicit egress path, and how to move old networks safely.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Your existing Azure networks still have default outbound access</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Azure's end of default outbound access did not cut internet access for your existing virtual networks. It changed the default for new ones: with API versions released after March 31, 2026, subnets in a new virtual network are <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" target="_blank" rel="noopener">private by default</a>, and a virtual machine there needs an outbound path that you configure to reach the internet.</p>
+            <p>Default outbound access is the implicit public IP address that Azure lends to a virtual machine with no other way out. Microsoft owns that address and can change it without notice. A private subnet does not get it.</p>
+
+            <h2>Old networks still hand out the implicit address</h2>
+            <p>Microsoft's documentation says existing virtual networks are not changed, and that <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" target="_blank" rel="noopener">new virtual machines in them</a> can still receive default outbound addresses unless you make the subnet private. So an old network can keep growing its dependence on an address you do not control. Templates that pin an earlier API version also keep the earlier behavior.</p>
+            <p>That second point cuts both ways. A template that builds a new network can work for months, then produce machines with no way out after someone updates its API version, to 2025-07-01 for instance. A <a href="https://techcommunity.microsoft.com/t5/azure-networking-blog/private-subnets-by-default-in-azure-virtual-networks-what/ba-p/4513778" target="_blank" rel="noopener">Microsoft networking post</a> from April 22, 2026 names that version, and said the change had not yet applied to Terraform at the time.</p>
+
+            <h2>What fails first in a private subnet</h2>
+            <p>Operating system activation and updates need an explicit route out, and so do <a href="https://techcommunity.microsoft.com/t5/azure-networking-blog/private-subnets-by-default-in-azure-virtual-networks-what/ba-p/4513778" target="_blank" rel="noopener">pulling container images from public registries and calling third-party APIs</a>. Routing is easier to miss. User-defined routes with the next hop type <code>Internet</code> <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" target="_blank" rel="noopener">break in a private subnet</a>, including service tag routes used to bypass a firewall, unless the machine also has an explicit outbound method.</p>
+            <p>Service endpoints are not affected, and machines can still reach Azure Storage accounts in the same region. A private subnet is therefore not an egress control. Microsoft recommends network security groups for that.</p>
+
+            <h2>Choose the way out before you flip the setting</h2>
+            <p>Microsoft lists four explicit methods.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Method</th><th scope="col">Fits when</th></tr></thead><tbody>
+            <tr><td>NAT gateway on the subnet</td><td data-label="Fits when">Most cases; Microsoft's recommended choice</td></tr>
+            <tr><td>Standard load balancer with outbound rules</td><td data-label="Fits when">You already balance traffic to these machines, and the backend pool is not configured by IP address</td></tr>
+            <tr><td>Standard public IP on a network interface</td><td data-label="Fits when">A single machine needs its own address</td></tr>
+            <tr><td>Firewall or virtual appliance with a user-defined route</td><td data-label="Fits when">Egress must be filtered or logged centrally</td></tr>
+            </tbody></table>
+            <p>The load balancer condition comes from a <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" target="_blank" rel="noopener">known issue</a>: a backend pool configured by IP address uses default outbound access, and Microsoft's advice there is a NAT gateway.</p>
+            <p>If you pick a network address translation (NAT) gateway, look at the newer StandardV2 SKU. It is zone redundant, while a Standard gateway lives in one availability zone, and the <a href="https://learn.microsoft.com/en-us/azure/virtual-network/nat-overview" target="_blank" rel="noopener">NAT Gateway documentation</a> says both cost the same. The catches are that you cannot upgrade a Standard gateway in place, StandardV2 needs StandardV2 public IPs, and Canada East, India South Central, Sweden South and West India did not support it as of October 29, 2026. Adding one to a subnet might also interrupt outbound connections that use a load balancer, Azure Firewall or a machine's own public IP. No NAT gateway works in a subnet with Basic load balancers or Basic public IPs.</p>
+            <p>To clean up an existing estate, open Azure Advisor, go to Operational Excellence and look for recommendations to add an explicit outbound method. There are two, one of them for scale sets. They list the network interfaces that have default outbound enabled. An interface can carry a default address even when a NAT gateway handles its traffic, so a listing does not prove that the address is in use.</p>
+            <p>Add the new path first, set the subnet's default outbound access to disabled, then stop and deallocate each affected machine. A restart is not enough. Microsoft says the machines <a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access" target="_blank" rel="noopener">"must be stopped and deallocated"</a> for the flag to clear, so plan for downtime.</p>
+            <p>Two groups of resources sit partly outside this exercise. Private subnets do not apply to delegated or managed subnets that host platform services, which handle their own outbound traffic. Virtual machine scale sets in flexible orchestration mode never get the default address and need an explicit method already.</p>
+            <p>Before changing anything, ask partners whether they allow-list your current source addresses. The new path will present different ones.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="sentinel-azure-portal-retirement.html">Fix Sentinel automation rules before the move to the Defender portal</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

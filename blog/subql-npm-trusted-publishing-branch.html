@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trusted publishing on npm needs a branch rule from you | Ni Yao</title>
+    <meta name="description" content="The October 2026 @subql attack published malware through the project's own trusted publisher. Three settings that restrict who can do that.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/subql-npm-trusted-publishing-branch">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/subql-npm-trusted-publishing-branch">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Trusted publishing on npm needs a branch rule from you">
+    <meta property="og:description" content="The October 2026 @subql attack published malware through the project's own trusted publisher. Three settings that restrict who can do that.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Trusted publishing on npm needs a branch rule from you</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your npm packages publish from GitHub Actions through trusted publishing, check which branches can run that workflow and publish. The settings that <a href="https://docs.npmjs.com/trusted-publishers/" target="_blank" rel="noopener">npm documents</a> are the organization, the repository, the workflow's filename and, optionally, an environment name and a list of allowed actions. There is no field for a branch.</p>
+
+            <p>Trusted publishing replaces a stored npm token with a short-lived identity that GitHub issues to a running workflow. That removes a secret worth stealing. It leaves the question of who can change what the workflow does, and an attack on the SubQuery project's <code>@subql</code> packages on October 5, 2026 shows why that matters.</p>
+
+            <h2>A temporary branch rewrote the publish job</h2>
+
+            <p>StepSecurity, a security company that analyzed the attack, reports that a branch named <code>chore/ci-audit-55</code> was <a href="https://www.stepsecurity.io/blog/subql-ecosystem-compromised" target="_blank" rel="noopener">created, deleted, created again and deleted</a> between 11:23 and 11:54 UTC. A first pre-release, <code>@subql/common</code> 5.8.3-onf-rt1, was published at 11:24 without the malicious code. Version 5.8.3 followed at 11:56.</p>
+
+            <p>Corgea, another security company, found that the commit behind 5.8.3 changed the publish workflow in two ways. It let a manual start reach the release job, and it added a step that <a href="https://corgea.com/research/subql-common-npm-trusted-publisher-compromise-october-2026" target="_blank" rel="noopener">downloaded a package from an outside server</a> and put it in place of the freshly built one, with no hash or signature check. The workflow then published through the project's real trusted publisher.</p>
+
+            <p>The bad code runs on install and on import. Corgea says it targets local secrets, cloud and Kubernetes credentials and environment variables, and tries to plant further workflow files. The last clean release it names is <a href="https://corgea.com/research/subql-common-npm-trusted-publisher-compromise-october-2026" target="_blank" rel="noopener">5.8.2</a>. Other <code>@subql</code> packages depend on this one, so check each project's lockfile with <code>npm ls @subql/common --package-lock-only</code>, even if you never installed it directly. Without that option the command <a href="https://docs.npmjs.com/cli/v12/commands/npm-ls/" target="_blank" rel="noopener">reads <code>node_modules</code> and not the lockfile</a>. For pnpm or Yarn, search the lockfile for the name. Treat a machine that installed or imported 5.8.3 as compromised. Skipping install scripts does not help with the import path.</p>
+
+            <h2>Three settings that narrow who can publish</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setting</th><th scope="col">What it stops</th><th scope="col">What it does not stop</th></tr></thead>
+            <tbody>
+            <tr><td>Environment with branch rules</td><td data-label="What it stops">A publish job started from a branch you did not list</td><td data-label="What it does not stop">A bad commit on a listed branch</td></tr>
+            <tr><td>Required reviewer on that environment, with self-review prevented</td><td data-label="What it stops">A publish that no second person approved</td><td data-label="What it does not stop">A reviewer who approves without reading the change</td></tr>
+            <tr><td>Staged publishing only</td><td data-label="What it stops">A version going public before a maintainer approves it</td><td data-label="What it does not stop">A maintainer who approves a package without inspecting it</td></tr>
+            </tbody>
+            </table>
+
+            <p>Set them up together. Create a GitHub environment for releases, restrict it under <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noopener">deployment branches and tags</a>, and enter the same environment name in the npm trusted publisher settings. Without the name on the npm side, a rewritten workflow can simply drop the environment line. By default, GitHub lets reviewers approve deployments they started and <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noopener">lets administrators bypass the rules</a>, so turn both off. For private repositories, branch restrictions need <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noopener">GitHub Pro or Team</a> or above, and on Free, Pro and Team plans required reviewers work only in public repositories.</p>
+
+            <p>Staged publishing means the workflow uploads a version that <a href="https://docs.npmjs.com/trusted-publishers/" target="_blank" rel="noopener">a maintainer must approve with two-factor authentication</a> before anyone can install it. If your release process can wait for a person, switch the workflow to <a href="https://docs.npmjs.com/staged-publishing" target="_blank" rel="noopener"><code>npm stage publish</code></a>, then use the allowed actions setting to leave out direct publishing. npm also recommends the option that <a href="https://docs.npmjs.com/trusted-publishers/" target="_blank" rel="noopener">disallows publishing tokens</a> once trusted publishing works, so that the old route is closed too.</p>
+
+            <h2>Provenance names a source and does not approve it</h2>
+
+            <p>npm <a href="https://docs.npmjs.com/trusted-publishers/" target="_blank" rel="noopener">adds provenance automatically</a> when a public package is published this way from a public repository. Provenance is a signed record of which repository and workflow built a package. Read it as a lead for investigation. A release built by your own workflow from an attacker's edit can carry a truthful record, so a check that only asks whether provenance exists will pass it. Check that the branch or tag in the record is one you release from.</p>
+
+            <p>The public reports do not establish how the attacker gained the access to push these changes, and StepSecurity says it <a href="https://www.stepsecurity.io/blog/subql-ecosystem-compromised" target="_blank" rel="noopener">observed no victim running the payload</a>. Neither fact changes what to check in your own repository.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="stolen-github-accounts-actions-secret-theft.html">Missing run numbers can reveal November's GitHub Actions secret theft</a></li>
+                <li><a href="teamcity-build-server-cve-exploited.html">A patched TeamCity server still needs a compromise check</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

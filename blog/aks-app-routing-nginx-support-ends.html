@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AKS managed NGINX ingress is past its supported patch window | Ni Yao</title>
+    <meta name="description" content="Critical patches for AKS application routing NGINX ran through November 2026. How to choose a replacement, and which limits and addresses will change.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aks-app-routing-nginx-support-ends">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aks-app-routing-nginx-support-ends">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AKS managed NGINX ingress is past its supported patch window">
+    <meta property="og:description" content="Critical patches for AKS application routing NGINX ran through November 2026. How to choose a replacement, and which limits and addresses will change.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AKS managed NGINX ingress is past its supported patch window</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your Azure Kubernetes Service (AKS) cluster still receives traffic through the NGINX ingress that the application routing add-on manages, its supported patch window has closed. Microsoft said it would provide <a href="https://learn.microsoft.com/azure/aks/app-routing-nginx-to-gateway-api-migration" target="_blank" rel="noopener">critical security patches through November 2026</a>. An ingress controller is the component that turns Kubernetes routing rules into a working entry point from outside the cluster, so it is a poor thing to leave unpatched.</p>
+            <p>The cause sits upstream. The Kubernetes project announced that maintenance of its Ingress NGINX controller <a href="https://blog.aks.azure.com/2025/11/13/ingress-nginx-update" target="_blank" rel="noopener">would end in March 2026</a>, and the AKS date was an extension on top of that for add-on users.</p>
+
+            <h2>Pick the replacement by what your rules use</h2>
+            <p>Microsoft names the add-on's Gateway API implementation as the supported successor. Gateway API is the newer Kubernetes standard for routing traffic. It is not a drop-in copy of what NGINX did, so compare the options before you translate anything.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Option</th><th scope="col">Consider it when</th><th scope="col">Check first</th></tr></thead><tbody>
+            <tr><td>Application routing with Gateway API</td><td data-label="Consider it when">You want the managed successor for ingress only</td><td data-label="Check first">Missing features listed below</td></tr>
+            <tr><td>Istio service mesh add-on</td><td data-label="Consider it when">You want a service mesh, which manages traffic between services, or you need body size or rate limits</td><td data-label="Check first">You start and finish its minor version upgrades yourself</td></tr>
+            <tr><td>Application Gateway for Containers</td><td data-label="Consider it when">You want an Azure load balancing service, using either Ingress or Gateway API</td><td data-label="Check first">Its price, and that you get a <a href="https://learn.microsoft.com/en-us/azure/aks/concepts-network-ingress" target="_blank" rel="noopener">domain name, not a static IP</a></td></tr>
+            </tbody></table>
+            <p>The last two are the alternatives the AKS team <a href="https://blog.aks.azure.com/2025/11/13/ingress-nginx-update" target="_blank" rel="noopener">listed in November 2025</a>. The successor's <a href="https://learn.microsoft.com/azure/aks/app-routing-gateway-api" target="_blank" rel="noopener">documented limitations</a> can decide the choice on their own. You cannot configure request header or body size limits, Lua scripts, or local or global rate limiting through it. It does not manage egress (outbound) traffic. It also cannot be enabled at the same time as the Istio service mesh add-on.</p>
+            <p>If your NGINX annotations set body sizes for uploads or throttle clients, the same page points to the Istio add-on. It can serve ingress without a proxy in every workload and set those limits through custom rules called <code>EnvoyFilter</code>. Test them first. Issues caused by those rules are outside Azure support, and a body size limit set this way holds each request in memory.</p>
+
+            <h2>Translate per ingress class, then move DNS</h2>
+            <p>In the <a href="https://learn.microsoft.com/azure/aks/app-routing-nginx-to-gateway-api-migration" target="_blank" rel="noopener">migration guide</a>, the old and new ingress run side by side in one cluster, so you can move clients with a DNS change and keep the old path as a fallback while you test. Enabling the new implementation on an existing cluster takes one command, with Azure CLI 2.86.0 or later:</p>
+            <pre class="code-block"><code>az aks update --resource-group ${RESOURCE_GROUP} --name ${CLUSTER} \
+  --enable-gateway-api --enable-app-routing-istio</code></pre>
+            <p>The open source tool <code>ingress2gateway</code> can draft the new resources from your existing ones. By default it reads only Ingress resources with the class <code>nginx</code>, so it skips those on application routing classes unless you pass the class name. An empty or short output is therefore no proof that there was little to convert. List your classes first, run the tool once for each, and review what it writes.</p>
+            <p>Plan the address change as well. There is no flag that hands the old load balancer IP to the new gateway, and AKS deletes a managed public IP when the Service that owns it is removed, even if you marked it static. Firewall allow lists at partners, or DNS A records you do not control, need the new address before you clean up. The guide's order is to lower the DNS time to live first, then create the gateway, set up TLS, validate, cut over and only then delete the old resources.</p>
+
+            <h2>What to do if you cannot move yet</h2>
+            <p>Do not count on a grace period. Microsoft's documentation says managed NGINX <a href="https://learn.microsoft.com/azure/aks/app-routing-gateway-api" target="_blank" rel="noopener">"will stop receiving Azure support"</a> after November 2026 and that its users "must migrate" by then. In June 2026 the AKS team wrote that it would <a href="https://blog.aks.azure.com/2026/06/10/app-routing-gateway-api-ga" target="_blank" rel="noopener">stop deploying NGINX</a> after November, so a rebuilt cluster may come up without it. Neither page says what happens to a controller that is already running.</p>
+            <p>Check that you at least have the November fix. An <a href="https://github.com/Azure/AKS/issues/6116" target="_blank" rel="noopener">AKS notice from November 20, 2026</a> covers a group of NGINX vulnerabilities named NGINX2Root and says a successful attack can crash the NGINX worker process or run code in it. According to the notice, a cluster has the fix when all its ingress-nginx controller pods use image tag v1.13.11-9 or later. The rollout was due to take a few weeks, so look at the images in the <code>app-routing-system</code> namespace.</p>
+            <p>Then record which clusters and hostnames still depend on the old classes, give each an owner and a cutover date, and treat internet-facing ones first. Self-installed Ingress NGINX, outside the add-on, lost upstream maintenance in March 2026 and belongs on the same list.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="sentinel-azure-portal-retirement.html">Fix Sentinel automation rules before the move to the Defender portal</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

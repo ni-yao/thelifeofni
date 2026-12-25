@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A cloud SLA is a credit formula, so measure your dependency instead | Ni Yao</title>
+    <meta name="description" content="Amazon and Google compute SLA terms side by side, a worked credit for a five-hour outage, and how to set a dependency figure for your SLO.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/sla-credit-is-not-dependency-slo">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/sla-credit-is-not-dependency-slo">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A cloud SLA is a credit formula, so measure your dependency instead">
+    <meta property="og:description" content="Amazon and Google compute SLA terms side by side, a worked credit for a five-hour outage, and how to set a dependency figure for your SLO.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A cloud SLA is a credit formula, so measure your dependency instead</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>A service level agreement (SLA) tells you what a provider will credit when its service falls short. Your service level objective (SLO), the reliability you aim to give your own users, needs a different input: how often the dependency is likely to fail you, and what you do when it does. Copying the SLA percentage into that slot mixes the two up.</p>
+
+            <h2>Similar headline numbers, different terms</h2>
+            <p>Here is what two agreements for virtual machines say: <a href="https://aws.amazon.com/compute/sla/" target="_blank" rel="noopener">Amazon's for EC2</a>, last updated May 25, 2022, and <a href="https://cloud.google.com/compute/sla" target="_blank" rel="noopener">Google's for Compute Engine</a>, last modified December 20, 2026.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Term</th><th scope="col">Amazon EC2</th><th scope="col">Google Compute Engine</th></tr></thead>
+            <tbody>
+            <tr><td>Instances spread across zones</td><td data-label="Amazon EC2">99.99%</td><td data-label="Google Compute Engine">99.99% on Premium Tier, 99.9% on Standard Tier</td></tr>
+            <tr><td>Single instance</td><td data-label="Amazon EC2">99.5%</td><td data-label="Google Compute Engine">On Premium Tier, 99.95% if memory-optimized and 99.9% otherwise</td></tr>
+            <tr><td>Multi-zone credit bands</td><td data-label="Amazon EC2">10%, 30%, 100%</td><td data-label="Google Compute Engine">10%, 25%, 100%</td></tr>
+            <tr><td>Deadline to claim</td><td data-label="Amazon EC2">End of the second billing cycle after the incident</td><td data-label="Google Compute Engine">60 days after becoming eligible</td></tr>
+            </tbody>
+            </table>
+            <p>A zone is a separate failure area inside a cloud region, and Google's two tiers are network options, with <a href="https://docs.cloud.google.com/network-tiers/docs/overview" target="_blank" rel="noopener">Premium as the default</a>. Both agreements make credits the sole remedy, with Amazon's allowing for exceptions stated elsewhere in the customer agreement. Both make you claim the credit, with logs. One relief is automatic: Amazon <a href="https://aws.amazon.com/compute/sla/" target="_blank" rel="noopener">does not charge</a> for an hour in which a single instance was unavailable for more than six minutes.</p>
+
+            <h2>Five hours of outage earns a 10% credit</h2>
+            <p>Suppose your EC2 bill for one region is 10,000 dollars in a 30-day month, and all your instances across its zones lose external connectivity for five hours. Uptime is 1 minus 300 divided by 43,200 minutes, or about 99.31%. That falls in the <a href="https://aws.amazon.com/compute/sla/" target="_blank" rel="noopener">10% band</a>, which runs from 99.0% to just under 99.99%, so the credit is 1,000 dollars against future charges. The agreement says credits "will not entitle you to any refund or other payment from AWS," and your lost sales do not enter the formula.</p>
+            <p>The definitions are narrow as well. Amazon's region-level measure counts time when <a href="https://aws.amazon.com/compute/sla/" target="_blank" rel="noopener">all your running instances across the zones</a> have no external connectivity at once. A service that is slow, returning errors or half unreachable for your users may not meet that definition.</p>
+
+            <h2>Set the dependency number from your own measurements</h2>
+            <p>Start with what your service observes: the share of calls to the dependency that succeed quickly enough to be useful. Where you have no history yet, pick a cautious estimate and date it.</p>
+            <p>Then multiply across everything a request cannot do without. If three independent dependencies each succeed 99.9% of the time, the chain succeeds about 99.7% of the time, or roughly 130 minutes of failure in 30 days. An objective of 99.9% on top of that chain is not credible without a change in design. Authors at Google put a stricter rule of thumb in <a href="https://sre.google/static/pdf/calculus_of.pdf" target="_blank" rel="noopener">The Calculus of Service Availability</a>: each critical dependency should offer one more nine than your service, for example 99.999% under a 99.99% target.</p>
+            <p>For each dependency, decide which of three things you will do. You can remove it from the critical path with a cache, a queue or a default answer. You can add a second copy that fails separately, and test the switch. Expect both to fail together sometimes, since the Google paper says that in the real world <a href="https://sre.google/static/pdf/calculus_of.pdf" target="_blank" rel="noopener">"the correlation is never zero."</a> Or you can accept the dependency and lower your own objective to match. A larger SLA credit achieves none of these.</p>
+            <p>Keep the SLA in a separate column of your dependency list, with the claim deadline and the person who files. Check the terms again before you rely on them: Google's agreement has versions dated <a href="https://cloud.google.com/compute/sla" target="_blank" rel="noopener">October 14 and December 20, 2026</a>. The figures above cover only these two services, and <a href="https://aws.amazon.com/legal/service-level-agreements/" target="_blank" rel="noopener">Amazon</a> and <a href="https://cloud.google.com/terms/sla" target="_blank" rel="noopener">Google</a> publish separate agreements for other products.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

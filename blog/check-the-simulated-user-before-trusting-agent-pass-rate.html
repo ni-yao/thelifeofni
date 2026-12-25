@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test the simulated user before you trust your agent's pass rate | Ni Yao</title>
+    <meta name="description" content="Swapping the model that plays the customer can change an agent's score. How to pin the simulator and check it against real conversations.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-the-simulated-user-before-trusting-agent-pass-rate">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-the-simulated-user-before-trusting-agent-pass-rate">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test the simulated user before you trust your agent's pass rate">
+    <meta property="og:description" content="Swapping the model that plays the customer can change an agent's score. How to pin the simulator and check it against real conversations.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test the simulated user before you trust your agent's pass rate</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>If your agent evaluation uses a simulated user, meaning a second model that plays the customer, that model is part of the measurement. In one study, changing only the simulator moved the same agent's success rate by <a href="https://aclanthology.org/2026.acl-long.2192.pdf" target="_blank" rel="noopener">up to 9 percentage points</a>, so I would version the simulator like any other dependency and check it against real conversations before quoting a pass rate.</p>
+
+            <h2>The same agent gets a different score from a different caller</h2>
+
+            <p>The study, Lost in Simulation, used the 115 retail tasks of τ-Bench, a benchmark in which an agent handles customer requests by talking to a user and calling tools. The authors <a href="https://arxiv.org/pdf/2601.17087v2.pdf" target="_blank" rel="noopener">kept GPT-4o as the agent and swapped the model playing the user</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model playing the user</th><th scope="col">Agent success, mean ± standard deviation of 3 runs</th></tr></thead>
+            <tbody>
+            <tr><td>Claude Sonnet 3.7</td><td data-label="Agent success, mean ± standard deviation of 3 runs">67.0 ± 3.3%</td></tr>
+            <tr><td>GPT-4o</td><td data-label="Agent success, mean ± standard deviation of 3 runs">67.8 ± 1.2%</td></tr>
+            <tr><td>Kimi-K2-Thinking</td><td data-label="Agent success, mean ± standard deviation of 3 runs">71.3 ± 1.9%</td></tr>
+            <tr><td>Claude Sonnet 4.5</td><td data-label="Agent success, mean ± standard deviation of 3 runs">75.9 ± 3.5%</td></tr>
+            </tbody>
+            </table>
+
+            <p>Suppose your release gate is 70%. On these averages, the identical agent fails it with two of the simulators and passes with the other two.</p>
+
+            <p>The authors also compared simulated users with people on a smaller set of 18 tasks. Simulation <a href="https://arxiv.org/pdf/2601.17087v2.pdf" target="_blank" rel="noopener">underrated the agent on the hardest tasks and overrated it on moderately difficult ones</a>, so you cannot correct the score by subtracting a fixed margin. Failure analysis shifted too. The authors labeled 45 failed conversations of each kind by hand and <a href="https://arxiv.org/html/2601.17087v2" target="_blank" rel="noopener">blamed the agent alone for 48.9% of the simulated ones and 24.5% of the human ones</a>.</p>
+
+            <h2>Simulators can be easier customers than people</h2>
+
+            <p>A separate Carnegie Mellon study had 451 people play the customer on 165 τ-Bench airline and retail tasks. The agent <a href="https://arxiv.org/pdf/2603.11245" target="_blank" rel="noopener">succeeded 63.6% of the time with humans and up to 77.8% with simulators</a>. GPT-4o as a user <a href="https://arxiv.org/pdf/2603.11245" target="_blank" rel="noopener">was polite in 49.0% of turns, against 15.3% for people</a>, and kept to three words or fewer in 1.0% of turns, against 29.0%. A more capable model <a href="https://arxiv.org/pdf/2603.11245" target="_blank" rel="noopener">did not necessarily make a more faithful user</a>. The four specialized simulators in the test erred the other way, with success rates below the human figure.</p>
+
+            <h2>Pin the simulator, then try to catch it being wrong</h2>
+
+            <p>Start by storing the simulator's model ID, prompt and turn limit with every result. Defaults differ between tools. The original τ-Bench code <a href="https://github.com/sierra-research/tau-bench" target="_blank" rel="noopener">plays the user with GPT-4o</a> unless told otherwise, and its repository now warns that its tasks are not updated and points readers to the newer τ³-Bench. Google Cloud's agent simulation <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-simulated" target="_blank" rel="noopener">stops at 5 turns by default</a>. Amazon Bedrock AgentCore <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/user-simulation.html" target="_blank" rel="noopener">defaults to 10 and uses a default model if you name none</a>.</p>
+
+            <p>Then run your suite with two or three simulators and several repeats of each. AWS notes that its simulated user produces <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/user-simulation.html" target="_blank" rel="noopener">different phrasings and conversation paths on each run</a>. If the ship decision changes with the simulator, the suite cannot make that decision yet.</p>
+
+            <p>Next, take real transcripts for tasks you also simulate and compare success rates, message length, how often users ask questions, and how much they reveal in the first message. Label each failed conversation by who caused it. Check different user groups separately if you serve them. In the first study, simulators <a href="https://arxiv.org/pdf/2601.17087v2.pdf" target="_blank" rel="noopener">worked worst as stand-ins for speakers of African American Vernacular English and Indian English</a>.</p>
+
+            <p>A single realism score is a weak check. A November 2026 preprint from UCLA and Arena researchers planted 10 kinds of fault in simulated app-building and design sessions. It reports that <a href="https://arxiv.org/abs/2611.24892" target="_blank" rel="noopener">none of four earlier evaluation methods caught more than 6</a>, and that one of them, the behavioral index from the Carnegie Mellon study, <a href="https://arxiv.org/pdf/2611.24892" target="_blank" rel="noopener">caught none</a>. The authors' own suite, which they say caught all 10, checks three levels: whether the simulator reproduces a reference ranking of agents, whether the group of simulated users behaves like the real group, and whether each one keeps its user's goals, constraints and persona.</p>
+
+            <p>Rewriting the persona prompt needs the same checks. In a 50-task Carnegie Mellon test, one such prompt made politeness more human but overdid expressions of uncertainty, and <a href="https://arxiv.org/pdf/2603.11245" target="_blank" rel="noopener">success rates then matched the human ones less closely</a>, with calibration error rising from 0.18 to 0.29.</p>
+
+            <p>The pass rates above come from τ-Bench customer service tasks with particular models, so they do not tell you the size or direction of the error for your agent. A pinned simulator can still help you compare two versions of an agent on the same cases. Treat its pass rate as a test result, and get the forecast of how real users will fare from real users, for example through a limited rollout with a person ready to take over.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

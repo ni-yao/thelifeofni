@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIST's incident response guide no longer uses the four-phase cycle | Ni Yao</title>
+    <meta name="description" content="SP 800-61 Revision 3 replaces Revision 2 and maps incident response onto CSF 2.0. A table of old phases and six checks for your plan.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/nist-incident-response-guide-rev-3">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/nist-incident-response-guide-rev-3">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="NIST's incident response guide no longer uses the four-phase cycle">
+    <meta property="og:description" content="SP 800-61 Revision 3 replaces Revision 2 and maps incident response onto CSF 2.0. A table of old phases and six checks for your plan.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>NIST's incident response guide no longer uses the four-phase cycle</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>If your security incident plan is built on the four phases from the National Institute of Standards and Technology (NIST), it follows an edition that has been withdrawn. <a href="https://csrc.nist.gov/news/2025/nist-revises-sp-800-61" target="_blank" rel="noopener">NIST announced in April 2025</a> that Special Publication (SP) 800-61 Revision 3 supersedes Revision 2, the <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener">2012 Computer Security Incident Handling Guide</a>. The new edition organizes the work differently, so changing the version number in your plan is not enough.</p>
+
+            <h2>Six framework functions replace four phases</h2>
+            <p><a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">Revision 3</a> is written as a profile of the Cybersecurity Framework (CSF) 2.0, NIST's structure for managing security risk in six functions. Detect, Respond and Recover are the incident response activities. Govern, Identify and Protect are preparation that supports them. An improvement category inside Identify feeds lessons back into all six, so learning is no longer only a step at the end.</p>
+            <p>The publication includes a mapping from the old phases, summarized here.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Revision 2 phase</th><th scope="col">Where it lands in CSF 2.0</th></tr></thead>
+            <tbody>
+            <tr><td>Preparation</td><td data-label="Where it lands in CSF 2.0">Govern, Identify, Protect</td></tr>
+            <tr><td>Detection and analysis</td><td data-label="Where it lands in CSF 2.0">Detect, plus the improvement category of Identify</td></tr>
+            <tr><td>Containment, eradication and recovery</td><td data-label="Where it lands in CSF 2.0">Respond, Recover, plus improvement</td></tr>
+            <tr><td>Post-incident activity</td><td data-label="Where it lands in CSF 2.0">The improvement category of Identify</td></tr>
+            </tbody>
+            </table>
+            <p>NIST does not tell you to abandon the phases. <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">Revision 3 says</a> organizations should use the life cycle framework or model "that suits them best."</p>
+
+            <h2>The how-to detail is no longer in the document</h2>
+            <p>Teams that used the old guide as a procedure manual will notice this most. Because that detail changes so often and varies so much, <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">Revision 3 says</a>, "it is no longer feasible to capture and maintain that information in a single static publication." It points readers to online resources, and the <a href="https://csrc.nist.gov/news/2025/nist-revises-sp-800-61" target="_blank" rel="noopener">announcement</a> directs them to NIST's <a href="https://csrc.nist.gov/projects/incident-response" target="_blank" rel="noopener">incident response project page</a>. Your technology-specific steps, such as how to isolate a host or revoke a token, need an owner and a home in your own runbooks.</p>
+
+            <h2>What to check in your own plan</h2>
+            <ol>
+            <li>Search plans, policies, audit responses and customer contracts for "800-61" and for the four phase names. Each hit is a place where someone may ask which edition you follow.</li>
+            <li>Map your existing steps to Detect, Respond and Recover. A step that fits none of them is probably improvement or preparation, and preparation belongs with the owners of risk and protection work.</li>
+            <li>Give lessons learned a route that does not wait for closure. NIST says they should often be shared <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">"as soon as they are identified,"</a> so a gap found during containment should be able to become a tracked fix that day.</li>
+            <li>Check the roles. The <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">publication</a> covers leadership, incident handlers, technology staff, legal, public affairs, human resources, physical security, asset owners and third parties. A plan that names only the security team leaves decisions without an owner.</li>
+            <li>Read your cloud and managed service contracts for who detects, who tells whom and who acts. NIST describes contracted response as a shared responsibility model and says the responsibilities <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">"should be clearly defined in a contract."</a></li>
+            <li>Use the profile's <a href="https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-61r3.pdf" target="_blank" rel="noopener">priority labels</a> to order the gaps. High marks a core incident response activity for most organizations, Medium direct support and Low indirect support.</li>
+            </ol>
+
+            <h2>Where this stops</h2>
+            <p>The document is a set of recommendations about risk management. Whether a regulator, customer or auditor requires you to follow it depends on your own obligations, so check those before promising a migration date. If your work is service reliability rather than security, the role list and the improvement loop still make useful questions, but the profile was not written as an operations runbook.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="sla-credit-is-not-dependency-slo.html">A cloud SLA is a credit formula, so measure your dependency instead</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

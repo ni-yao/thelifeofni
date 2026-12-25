@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra Ethernet 1.1 support needs a feature-by-feature check | Ni Yao</title>
+    <meta name="description" content="Version 1.1 adds optional features that vendors may leave out. What to ask switch and network card vendors before planning an AI cluster around them.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ultra-ethernet-1-1-questions-before-buying">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ultra-ethernet-1-1-questions-before-buying">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Ultra Ethernet 1.1 support needs a feature-by-feature check">
+    <meta property="og:description" content="Version 1.1 adds optional features that vendors may leave out. What to ask switch and network card vendors before planning an AI cluster around them.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Ultra Ethernet 1.1 support needs a feature-by-feature check</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>A product that claims Ultra Ethernet support may have none of the new features in version 1.1. The <a href="https://ultraethernet.org/wp-content/uploads/sites/20/2026/10/20261026-3711-UE-Specification-1.1-release-notes.pdf" target="_blank" rel="noopener">release notes describe the additions as optional enhancements</a> that keep full backward compatibility with earlier versions, so ask about each feature by name before you plan a cluster around it.</p>
+            <p>Ultra Ethernet is a set of specifications for running artificial intelligence and high-performance computing traffic over Ethernet. The Ultra Ethernet Consortium (UEC) <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">published version 1.1 on October 12, 2026</a>. The release <a href="https://www.networkworld.com/article/4235340/ultra-ethernet-1-1-extends-the-specification-to-scale-up-networks-and-adds-programmable-congestion-control.html" target="_blank" rel="noopener">extends the work to scale-up networks</a>, the links that join accelerators inside one server or rack.</p>
+            <h2>The switch minimum is much shorter than the feature list</h2>
+            <p>Version 1.0 asks little of switches. <a href="https://arxiv.org/html/2508.08906v1" target="_blank" rel="noopener">A paper by the specification's authors</a> says switches need only equal-cost multipath routing (spreading traffic across parallel paths) and basic explicit congestion notification (marking packets when a queue builds). Packet trimming (forwarding only the header of a packet that would otherwise be dropped), credit-based flow control and link-level retry are optional.</p>
+            <p>The 1.1 introduction agrees that a compliant implementation <a href="https://ultraethernet.org/wp-content/uploads/sites/20/2026/10/UE-Specification-1.1.pdf" target="_blank" rel="noopener">might use switches already common in the market</a>. You may be able to reuse existing switches, but the label on one says little about which mechanisms you get.</p>
+            <h2>Five of the additions, and what to ask about each</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Addition in 1.1</th><th scope="col">What it does</th><th scope="col">What to ask</th></tr></thead>
+            <tbody>
+            <tr><td>Congestion Signaling (CSIG)</td><td data-label="What it does">A <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">4-byte or 8-byte tag that switches update</a> with details of the bottleneck</td><td data-label="What to ask">Which switches write it, and which network cards act on it?</td></tr>
+            <tr><td>In-Network Collectives</td><td data-label="What it does"><a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">Switches combine data</a> from accelerators and send the result back</td><td data-label="What to ask">Which operations and data types, on which switch hardware?</td></tr>
+            <tr><td>Programmable Congestion Management</td><td data-label="What it does">A <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">common language and programming interfaces</a> for writing your own congestion control on network cards</td><td data-label="What to ask">Is it available on this card, and who supports code we write?</td></tr>
+            <tr><td>Unified Forwarding Header</td><td data-label="What it does">A compact header that <a href="https://www.networkworld.com/article/4235340/ultra-ethernet-1-1-extends-the-specification-to-scale-up-networks-and-adds-programmable-congestion-control.html" target="_blank" rel="noopener">can replace the separate IP header</a></td><td data-label="What to ask">Does every switch and endpoint on the path parse it?</td></tr>
+            <tr><td>Unified Local profile</td><td data-label="What it does">A <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">profile for scale-up endpoints</a> with read, write and atomic operations</td><td data-label="What to ask">Do you meet all of the profile's mandatory requirements, and how is the network kept lossless?</td></tr>
+            </tbody>
+            </table>
+            <p>The last row asks for more than the switch minimum above. That profile <a href="https://ultraethernet.org/wp-content/uploads/sites/20/2026/10/20261026-3711-UE-Specification-1.1-release-notes.pdf" target="_blank" rel="noopener">comes with mandatory requirements</a> and is <a href="https://www.networkworld.com/article/4235340/ultra-ethernet-1-1-extends-the-specification-to-scale-up-networks-and-adds-programmable-congestion-control.html" target="_blank" rel="noopener">designed for a lossless fabric</a>, in which priority or credit-based flow control holds traffic back instead of dropping packets.</p>
+            <p>A good answer names the hardware model, the software or firmware release and the date of general availability. The chair of the consortium's technical advisory committee <a href="https://www.networkworld.com/article/4235340/ultra-ethernet-1-1-extends-the-specification-to-scale-up-networks-and-adds-programmable-congestion-control.html" target="_blank" rel="noopener">told Network World</a>, "I believe all of the features in UEC 1.1 require some degree of hardware support," and expects companies to announce support on existing hardware through software and firmware updates. Check that against your vendor's release notes.</p>
+            <h2>Size the gains against your own traffic</h2>
+            <p>The consortium says the Unified Forwarding Header <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">saves 20 bytes compared with a traditional IP packet</a>, and that a shorter gap between packets saves as many as 11 more. On those figures, the most you can save is 31 bytes per packet.</p>
+            <p>What that is worth depends on packet size. Against a 4,096-byte payload, 31 bytes is about 0.8%, and against a 256-byte payload about 12%. That is arithmetic on the maximum saving, not measured throughput. If your jobs mostly send large packets, these savings should rank low.</p>
+            <p>In-network collectives can matter more. A collective is an operation that many accelerators perform together, such as summing their results. The consortium claims <a href="https://ultraethernet.org/ultra-ethernet-consortium-releases-specification-1-1-advancing-ai-and-hpc-networking/" target="_blank" rel="noopener">up to a 2x communication speedup</a> for one such operation, all-reduce. That is a ceiling for the communication step, so a job that also computes will gain less overall. Ask for a result on a workload and cluster size close to yours.</p>
+            <h2>Ask how compliance was checked</h2>
+            <p>Compliance rests on <a href="https://ultraethernet.org/wp-content/uploads/sites/20/2025/06/Readme.pdf" target="_blank" rel="noopener">self-attestation</a>. Vendors must <a href="https://www.networkworld.com/article/4235340/ultra-ethernet-1-1-extends-the-specification-to-scale-up-networks-and-adds-programmable-congestion-control.html" target="_blank" rel="noopener">name the features and profiles they support and run the consortium's checklist tests</a>, Network World reports. Ask for that declaration, the specification version it covers and the test results for the 1.1 features you want.</p>
+            <p>Ask about interoperability separately, because the consortium's June 2025 <a href="https://ultraethernet.org/wp-content/uploads/sites/20/2025/06/UEC-Compliance-Test-Test-Bed-Recommendations.pdf" target="_blank" rel="noopener">test bed recommendations</a> leave interoperation and performance testing out of scope. Then put the features you need into your own acceptance test, with the network cards and switches you intend to buy.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

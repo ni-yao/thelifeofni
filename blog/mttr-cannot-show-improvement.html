@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A falling MTTR does not show that incident response improved | Ni Yao</title>
+    <meta name="description" content="Why mean time to resolution misleads on skewed incident data, with a worked example, research findings and five measures to record instead.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mttr-cannot-show-improvement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mttr-cannot-show-improvement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A falling MTTR does not show that incident response improved">
+    <meta property="og:description" content="Why mean time to resolution misleads on skewed incident data, with a worked example, research findings and five measures to record instead.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A falling MTTR does not show that incident response improved</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>A falling mean time to resolution (MTTR), the average time from the start of an incident to its end, is poor evidence that a team got better at handling incidents. It can rise while the typical incident gets shorter, and fall by luck. Use it to describe a period if you like, but do not set goals on it.</p>
+
+            <h2>One long incident decides the average</h2>
+            <p>Suppose a team's five incidents in one quarter last 20, 30, 40, 50 and 600 minutes. The mean is 148 minutes. Next quarter the four ordinary ones are each 10% shorter, at 18, 27, 36 and 45 minutes, and the rare one runs 900. The mean is now about 205 minutes, up 39%, although four of the five incidents were shorter. The median moves from 40 to 36 and hides the worst case completely.</p>
+            <p>Real duration data has this shape. The 2022 report on the VOID, a public collection of software incident reports, found that durations are positively skewed, with <a href="https://www.infoq.com/articles/incident-metrics-void" target="_blank" rel="noopener">most incidents resolved in under two hours, according to InfoQ</a>. The few long ones pull the average the way the 900-minute incident does above.</p>
+            <p>In a <a href="https://sre.google/pdf/IncidentMeticsInSre.pdf" target="_blank" rel="noopener">2021 report</a>, Google site reliability engineer Štěpán Davidovič tested whether MTTR would even notice an improvement. He drew two random samples from a company's past incident durations, shortened one of them by 10% and compared the averages, 100,000 times over, with data from three companies. The shortened sample still had the worse MTTR in 38%, 40% and 20% of the runs. With nothing changed at all, an improvement of half an hour or more appeared by chance in 19%, 23% and 10% of them. Using the median did not help. He calls such statistics <a href="https://sre.google/resources/practices-and-processes/incident-metrics-in-sre/" target="_blank" rel="noopener">"poorly suited for decision making or trend analysis"</a> for production incidents. The 2022 VOID report ran similar experiments with the same outcome, <a href="https://www.csoonline.com/article/3683508/mttr-not-a-viable-metric-for-complex-software-system-reliability-and-security.html" target="_blank" rel="noopener">according to CSO Online</a>.</p>
+
+            <h2>The clock itself is ambiguous</h2>
+            <p>Before averaging durations, check what each one measures. <a href="https://github.blog/news-insights/company-news/github-availability-report-october-2026/" target="_blank" rel="noopener">GitHub's availability report for October 2026</a> gives two figures for each entry, one in the heading and one in a line labeled "Duration", and does not say how either is measured. October 6 is headed 3 hours 43 minutes, while its Duration line has about 6 minutes of failed or slow requests across github.com and then about three and a half hours in which enterprise migrations were paused. October 30 is headed 31 minutes, with a Duration of about 9 minutes. October 21 goes the other way: it is headed 4 hours 30 minutes, with a Duration of about 6 hours 46 minutes, which is when delayed audit logs had caught up.</p>
+            <p>Both figures can be right. An incident record may stay open for verification after users stop seeing errors, and a backlog may outlast the record. An average over records that mix these clocks tells you about your ticket habits as much as your service.</p>
+
+            <h2>Measures that can change a decision</h2>
+            <p>Each of these answers a narrower question than MTTR claims to.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Question</th><th scope="col">What to record</th></tr></thead>
+            <tbody>
+            <tr><td>How much did users suffer?</td><td data-label="What to record">Failed or slow requests against the service level objective (SLO), the reliability target</td></tr>
+            <tr><td>Did we notice in time?</td><td data-label="What to record">For each incident, whether an alert or a customer reported it first</td></tr>
+            <tr><td>What did the response cost?</td><td data-label="What to record">People and teams pulled in, and hours spent</td></tr>
+            <tr><td>Are reviews producing change?</td><td data-label="What to record">Fixes agreed, completed and overdue</td></tr>
+            <tr><td>Where were we lucky?</td><td data-label="What to record">Near misses and what stopped them</td></tr>
+            </tbody>
+            </table>
+            <p>SLOs, near misses and the cost of coordination are alternatives that Courtney Nash, then a researcher at the VOID's publisher Verica, <a href="https://www.usenix.org/conference/srecon22americas/presentation/nash" target="_blank" rel="noopener">proposed in a 2022 talk</a>. She is <a href="https://www.infoq.com/articles/incident-metrics-void" target="_blank" rel="noopener">wary of formal reporting systems for near misses</a> and suggests something as light as a ticket or a chat channel. InfoQ adds that the VOID report cautions against replacing one simplified metric with another, which applies to this table too.</p>
+            <p>If leadership requires a duration figure, show every incident as a dot on a timeline with its user impact, and say which start and end events you used. A reader can then see the one long outage instead of an average that blends it away. To test whether a specific change helped, such as a faster rollback tool, time that step directly across the incidents and drills where it was used.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="sla-credit-is-not-dependency-slo.html">A cloud SLA is a credit formula, so measure your dependency instead</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

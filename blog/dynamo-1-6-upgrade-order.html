@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Do not skip Dynamo 1.6 on the way to 1.8 | Ni Yao</title>
+    <meta name="description" content="Before upgrading Nvidia Dynamo from 1.5 or older, check the upgrade path, engine pins, renamed vLLM services, router flags and the stricter operator.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/dynamo-1-6-upgrade-order">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/dynamo-1-6-upgrade-order">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Do not skip Dynamo 1.6 on the way to 1.8">
+    <meta property="og:description" content="Before upgrading Nvidia Dynamo from 1.5 or older, check the upgrade path, engine pins, renamed vLLM services, router flags and the stricter operator.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Do not skip Dynamo 1.6 on the way to 1.8</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The supported way from Nvidia Dynamo 1.5 or older to 1.8 passes through 1.6 and 1.7, one minor release at a time. Before the 1.6 step, search your manifests, dashboards and alerts for names that changed. Dynamo is Nvidia's open source layer for serving models across many GPUs, sitting above engines such as vLLM, SGLang and TensorRT-LLM. Version 1.8.0, the newest when this was written, became <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-8-0" target="_blank" rel="noopener">generally available on December 17, 2026</a>. Version <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-6-0" target="_blank" rel="noopener">1.6.0 dates from October 22</a>, followed by 1.6.1 on October 27 and 1.6.2 on November 5.</p>
+
+            <h2>Do not skip a minor release</h2>
+
+            <p>The release notes support upgrading <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-6-0" target="_blank" rel="noopener">within a minor release or to the adjacent one</a>, and say to apply every intermediate minor release in order. A cluster on 1.4 therefore goes to 1.5 first. That earlier step has its own changes: <a href="https://docs.nvidia.com/dynamo/v1.5.0/reference/releases/v1-5-0" target="_blank" rel="noopener">Dynamo 1.5</a> made <code>v1beta1</code> the stored version of its main Kubernetes custom resources, while still serving <code>v1alpha1</code>. Downgrades follow the same adjacent-minor rule in reverse. The installation guide says that Helm charts <a href="https://docs.nvidia.com/dynamo/kubernetes/installation/install-dynamo#upgrade-dynamo" target="_blank" rel="noopener">from 1.7.0 on enforce this path</a> and that earlier charts do not check it, so nothing in the 1.6 chart stops a jump from 1.4.</p>
+
+            <p>Engines move with the release. These are the pins in the release notes for 1.5, 1.6, <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-7-0" target="_blank" rel="noopener">1.7</a> and 1.8.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Engine</th><th scope="col">1.5.0</th><th scope="col">1.6.0</th><th scope="col">1.7.0</th><th scope="col">1.8.0</th></tr></thead>
+            <tbody>
+            <tr><td>vLLM</td><td data-label="1.5.0">0.28.0</td><td data-label="1.6.0">0.31.0</td><td data-label="1.7.0">0.33.0</td><td data-label="1.8.0">0.35.0</td></tr>
+            <tr><td>SGLang</td><td data-label="1.5.0">0.5.18</td><td data-label="1.6.0">0.5.21</td><td data-label="1.7.0">0.5.23</td><td data-label="1.8.0">1.0.0</td></tr>
+            <tr><td>TensorRT-LLM</td><td data-label="1.5.0">1.3.0rc25</td><td data-label="1.6.0">1.3.0rc29</td><td data-label="1.7.0">1.4.0rc2</td><td data-label="1.8.0">1.4.0rc5</td></tr>
+            </tbody>
+            </table>
+
+            <p>The required driver stays at 580 or later at every step, but the vLLM image for CUDA in 1.8.0 <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-8-0" target="_blank" rel="noopener">needs CUDA 13.2 and Python 3.14</a>. If you carry your own engine patches or custom images, the engine bump is likely to be the larger piece of work, so test the new engine with your own models in a separate environment first.</p>
+
+            <h2>Search your configuration for these names</h2>
+
+            <p>The <a href="https://docs.nvidia.com/dynamo/reference/releases/deprecations#v160" target="_blank" rel="noopener">deprecations page</a> gives the replacements. Start with the vLLM workers: the services <code>VllmWorker</code>, <code>VllmPrefillWorker</code> and <code>VllmDecodeWorker</code> become <code>worker</code>, <code>prefill</code> and <code>decode</code> in 1.6. Pod names, Kubernetes Service names and the <code>dynamo_component</code> metric label change with them, so scripts, dashboards and alerts need the same edit as the manifests.</p>
+
+            <p>Then look at the router, which decides which worker gets each request. The six scoring flags, <code>--load-aware</code>, the prefill and decode selection flags and related environment variables are deprecated in favor of a YAML file passed with <code>--router-policy-config</code>. The 1.6.0 entry planned to remove them in 1.7.0, but the router guide for 1.8.0 says the older scoring flags "<a href="https://docs.nvidia.com/dynamo/knowledge-base/modular-components/router/configuration-and-tuning" target="_blank" rel="noopener">still work with a warning</a>". When you convert them, check the routing mode too: in 1.8.0 a policy file with any <code>--router-mode</code> other than <code>kv</code> <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-8-0" target="_blank" rel="noopener">fails at startup</a>.</p>
+
+            <p>Other names are gone or replaced. The TensorRT-LLM AutoDeploy backend was removed, so <code>backend: _autodeploy</code> now raises an error. In deployment requests, the GPU name <code>gb200_sxm</code> gives way to <code>gb200</code>. The Helm value <code>planner.powerAwareness.enabled</code> should be deleted in favor of the Planner setting <code>enable_power_awareness</code>. Metric variables named <code>DYN_HISTOGRAM_DYN_METRICS_*</code> become <code>DYN_METRICS_*</code>.</p>
+
+            <p>Code that reads responses needs a look too. The router's overlap query <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-6-0" target="_blank" rel="noopener">no longer returns router_credit_blocks</a>, and unsupported hosted tools on <code>/v1/messages</code> now get HTTP 400 where they used to get 501. An alert or retry rule keyed on the old status will behave differently.</p>
+
+            <h2>The operator became stricter</h2>
+
+            <p>The Kubernetes operator in 1.6 <a href="https://docs.nvidia.com/dynamo/reference/releases/deprecations#v160" target="_blank" rel="noopener">no longer adopts, updates or deletes objects it does not own</a>, even when the name matches. Find hand-made objects that share names with operator-managed ones and rename them, or delete the ones that nothing uses, before the upgrade. New multinode deployments need Grove, Dynamo's <a href="https://docs.nvidia.com/dynamo/kubernetes/installation/install-dynamo" target="_blank" rel="noopener">default multinode orchestrator</a>, at v0.1.0-alpha.14. The 1.8.0 notes ask for <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-8-0" target="_blank" rel="noopener">v0.2.1-beta1 or later</a>, so check that version at every step. The platform chart also adds a preflight job that pulls <code>python:3.12-slim</code> by default, which will fail in a cluster that can only reach an internal registry unless you override <code>dynamo-operator.grovePreflight.image</code>.</p>
+
+            <p>The 1.6 notes mark the <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-6-0" target="_blank" rel="noopener">Dynamo Sidecar and Planner Gym as experimental</a>; the Sidecar left that status in 1.8.0. They also count 41 breaking changes and 15 known issues, more than this article covers, and 1.7.0 adds <a href="https://docs.nvidia.com/dynamo/reference/releases/v1-7-0" target="_blank" rel="noopener">40 more breaking changes</a>. Read both lists for the engine you run before each step, and check whether a newer patch release exists before you pick a target.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="ai-enterprise-per-gpu-license-math.html">Hourly Nvidia AI Enterprise is cheaper than yearly below 51% uptime</a></li>
+                <li><a href="mlperf-training-vera-rubin-reading.html">Vera Rubin's 2x training claim comes from a single benchmark</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

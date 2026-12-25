@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPv6-mostly saves IPv4 addresses without a second network | Ni Yao</title>
+    <meta name="description" content="How DHCP option 108 works, how it compares with dual stack and IPv6-only, and why Windows 11 PCs need CLAT turned on first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ipv6-mostly-option-108">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ipv6-mostly-option-108">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="IPv6-mostly saves IPv4 addresses without a second network">
+    <meta property="og:description" content="How DHCP option 108 works, how it compares with dual stack and IPv6-only, and why Windows 11 PCs need CLAT turned on first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>IPv6-mostly saves IPv4 addresses without a second network</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>If IPv4 addresses are running short on a client network and most devices are modern, IPv6-mostly is worth a pilot. It lets capable devices run without an IPv4 address while older ones keep getting one, on the same VLAN or Wi-Fi network.</p>
+            <p>The trigger is DHCPv4 option 108. A device that supports it asks for the option, and when the network offers it, the device <a href="https://datatracker.ietf.org/doc/draft-ietf-v6ops-6mops/" target="_blank" rel="noopener">does without an IPv4 address</a>. It reaches IPv4-only servers through NAT64, a gateway that translates between IPv6 and IPv4. Apps that insist on IPv4 need CLAT, a small translator on the device that gives them a local IPv4 address and carries their traffic over IPv6 to that gateway.</p>
+            <h2>Dual stack, IPv6-mostly or IPv6-only</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Design</th><th scope="col">IPv4 addresses used</th><th scope="col">Older devices</th><th scope="col">Pick it when</th></tr></thead>
+            <tbody>
+            <tr><td>Dual stack</td><td data-label="IPv4 addresses used">One per device</td><td data-label="Older devices">Work as before</td><td data-label="Pick it when">Address space is not a problem</td></tr>
+            <tr><td>IPv6-mostly</td><td data-label="IPv4 addresses used">Only for devices that need one</td><td data-label="Older devices">Still get IPv4</td><td data-label="Pick it when">Mixed fleet and scarce IPv4</td></tr>
+            <tr><td>IPv6-only</td><td data-label="IPv4 addresses used">None on the client side</td><td data-label="Older devices">Fail without IPv6 support and translation</td><td data-label="Pick it when">You control every endpoint</td></tr>
+            </tbody>
+            </table>
+            <p>The IETF draft on <a href="https://datatracker.ietf.org/doc/draft-ietf-v6ops-6mops/" target="_blank" rel="noopener">deploying IPv6-mostly</a> points out that dual stack does not solve IPv4 exhaustion, and that the mixed design avoids running a second SSID or VLAN for IPv6-only clients.</p>
+            <h2>Windows 11 has the missing piece, but you have to turn it on</h2>
+            <p>Microsoft announced on October 27, 2026 that <a href="https://techcommunity.microsoft.com/blog/networkingblog/windows-clat-is-now-generally-available/4566348" target="_blank" rel="noopener">CLAT is generally available in Windows 11 version 25H2</a>, starting with build 26200.9550. According to that post, CLAT can start when the network signals IPv6 preference through option 108. It finds the NAT64 address prefix from PREF64, an option in IPv6 router advertisements, and can otherwise look it up through DNS using the name <code>ipv4only.arpa</code>.</p>
+            <p>The build alone is not enough. According to an independent <a href="https://directaccess.richardhicks.com/2026/11/02/troubleshooting-windows-clat-winclat-with-the-winclat-powershell-module/" target="_blank" rel="noopener">troubleshooting guide from November 2, 2026</a>, CLAT is disabled by default on Wi-Fi and Ethernet, and Windows honors option 108 only while CLAT is permitted. Until an administrator turns it on, those machines keep taking IPv4 leases. Microsoft's <a href="https://support.microsoft.com/help/5127936" target="_blank" rel="noopener">release notes for the October 28, 2026 update</a> give a <code>netsh</code> command and a Group Policy setting for that, and <code>netsh interface clat show global</code> <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-interface" target="_blank" rel="noopener">displays the current setting</a>.</p>
+            <p>The feature does not provide the gateway. Translation <a href="https://techcommunity.microsoft.com/blog/networkingblog/windows-clat-is-now-generally-available/4566348" target="_blank" rel="noopener">works only where a NAT64 service exists</a> on the network. It also does not prove that your applications behave, and administrators still <a href="https://redmondmag.com/blogs/redmond-dispatch/2026/10/microsoft-makes-windows-clat-generally-available.aspx" target="_blank" rel="noopener">need to evaluate compatibility</a>.</p>
+            <h2>Roll out one subnet at a time</h2>
+            <p>The draft was at <a href="https://datatracker.ietf.org/doc/draft-ietf-v6ops-6mops/" target="_blank" rel="noopener">version 16 in December 2026</a>, in the queue to be published as an RFC. It suggests an order that keeps a way back. Build NAT64 first, then set up a separate test network for volunteers. After that, go one subnet at a time: advertise the prefix with PREF64, and only then enable option 108 on the DHCP server. Some systems, phones among them, support the option by default and go IPv6-only once you enable it. A short option timer of 300 seconds means that turning it off takes effect quickly, and you can raise it once the network proves reliable.</p>
+            <p>Before the pilot, look for the things the draft lists as trouble:</p>
+            <ul>
+            <li>Switches and access points that cap IPv6 addresses per device can cut connectivity without telling the device.</li>
+            <li>Firewalls must pass the ICMPv6 Packet Too Big message, and should pass IPv6 fragments of UDP traffic that you allow.</li>
+            <li>Some VPN clients suppress IPv6 addresses in DNS answers or discard IPv6 traffic.</li>
+            <li>Network access control that waits for a DHCPv4 address can shut out a device that does without one.</li>
+            <li>Devices set to use their own DNS resolver can miss DNS64, which builds IPv6 answers for IPv4-only names. Advertising PREF64 makes them less dependent on it.</li>
+            </ul>
+            <p>Count the result by looking at how many clients still take an IPv4 lease after the change. The drop is the address space you recover, and the clients that remain are the ones to investigate next. If your IPv4 scopes are half empty and nobody is asking for IPv6, there is little reason to do this yet.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="post-quantum-tls-clienthello-size.html">Post-quantum TLS makes the first handshake message span packets</a></li>
+                <li><a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a></li>
+                <li><a href="dnssec-root-key-rollover.html">Check your resolvers before the old DNSSEC root key is revoked</a></li>
+                <li><a href="tls-certificate-100-day-limit.html">New public TLS certificates drop to 100 days on March 15, 2027</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

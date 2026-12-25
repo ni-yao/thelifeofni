@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark | Ni Yao</title>
+    <meta name="description" content="What OpenAI's full table and two independent trackers say about GPT-6.3 Astra, and how to run your own trial.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gpt-6-3-astra-independent-benchmarks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gpt-6-3-astra-independent-benchmarks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark">
+    <meta property="og:description" content="What OpenAI's full table and two independent trackers say about GPT-6.3 Astra, and how to run your own trial.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>GPT-6.3 Astra's published scores are a reason to test it, not to assume it is the best model for your job. It outscores Claude Fable 5.2 on seven of the nine rows in OpenAI's own table, yet neither of the two independent trackers below has it first as of December 24, 2026.</p>
+            <h2>What OpenAI's table shows</h2>
+            <p><a href="https://openai.com/index/introducing-gpt-6-3-astra/" target="_blank" rel="noopener">The launch post</a> for the model, released <a href="https://fortune.com/2026/12/21/openai-debuts-gpt-6-2-cyber-and-gpt-ada-bringing-its-model-release-count-to-over-50-for-the-year/" target="_blank" rel="noopener">December 11, 2026</a>, compares it with Anthropic's Claude models and Google's Gemini 4 Neon. These are vendor-published figures, even where the benchmark comes from someone else. Here is every row, against the rival that scores highest on most of them.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Benchmark and task</th><th scope="col">GPT-6.3 Astra</th><th scope="col">Claude Fable 5.2</th></tr></thead><tbody><tr><td>Vals Index v2.3, professional work</td><td data-label="GPT-6.3 Astra">71.7%</td><td data-label="Claude Fable 5.2">70.4%</td></tr><tr><td>AA Intelligence Index v5.0.2, general</td><td data-label="GPT-6.3 Astra">64.0</td><td data-label="Claude Fable 5.2">64.8</td></tr><tr><td>Terminal-Bench 4.1, command-line work</td><td data-label="GPT-6.3 Astra">67.3%</td><td data-label="Claude Fable 5.2">65.8%</td></tr><tr><td>FrontierCode-AA 2.0, coding agent</td><td data-label="GPT-6.3 Astra">48.4%</td><td data-label="Claude Fable 5.2">48.8%</td></tr><tr><td>Vals Code Migration v1.1, coding agent</td><td data-label="GPT-6.3 Astra">89.6%</td><td data-label="Claude Fable 5.2">85.8%</td></tr><tr><td>Terminal-Bench-Science 0.1, scientific research</td><td data-label="GPT-6.3 Astra">78.9%</td><td data-label="Claude Fable 5.2">74.6%</td></tr><tr><td>Harvey Legal Agent Benchmark-AA v1.1</td><td data-label="GPT-6.3 Astra">17.5%</td><td data-label="Claude Fable 5.2">7.2%</td></tr><tr><td>Julius DeepFinance, deal analysis</td><td data-label="GPT-6.3 Astra">64.7%</td><td data-label="Claude Fable 5.2">62.0%</td></tr><tr><td>Data Science, OpenAI's internal benchmark</td><td data-label="GPT-6.3 Astra">51.0%</td><td data-label="Claude Fable 5.2">43.5%</td></tr></tbody></table>
+            <p>Claude Fable 5.2 leads two rows by less than a point each, and GPT-6.3 Astra leads seven by 1.3 to 10.3 points. The legal row is all or nothing: <a href="https://artificialanalysis.ai/evaluations/harvey-lab-aa" target="_blank" rel="noopener">that score</a> counts a task only when every criterion is met and no material fact is invented. On single criteria the two reach 93.6% and 91.0%. A score under one in five is no case for leaving the model unsupervised on legal work.</p>
+            <p>OpenAI also lists a cost per task. Where both models have one, GPT-6.3 Astra's is lower, from $15.94 against $17.93 on the Vals Index to $4.40 against $49.98 on Terminal-Bench 4.1. The post does not define that cost or give the effort setting (how long the model thinks) for each row. Treat it as a hint about where to measure, not as your price.</p>
+            <h2>What independent trackers add</h2>
+            <p>Artificial Analysis runs the three rows marked AA and lists them with both models at maximum effort. <a href="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence" target="_blank" rel="noopener">Its December 11 write-up</a> also has Claude Fable 5.2 one point ahead on the index and on FrontierCode-AA. <a href="https://artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Its current index</a>, revised since, puts GPT-6.3 Astra third at 61, behind Claude Fable 5.2 at 62 and Claude Opus 5.6 at 65. OpenAI's table has the older Opus 5.5.</p>
+            <p>Epoch AI, a research group that tracks model performance, gives GPT-6.3 Astra <a href="https://epoch.ai/models/gpt-6-3-astra" target="_blank" rel="noopener">175 on its Capabilities Index</a>, a single number that combines many benchmarks. That is second, level with Claude Opus 5.6, against a best of 177. The same page shows 100% on FrontierMath Tier 4, a set of very hard math problems developed with funding from OpenAI, <a href="https://epoch.ai/benchmarks/frontiermath-tier-4-v2" target="_blank" rel="noopener">which has exclusive access to part of it</a>. On FrontierMath Erdős it scores 31%, against a best of 37%. On SimpleQA Verified, which checks factual answers, it scores 76% against a best of 94%.</p>
+            <p>That last score matters for anyone building a question-answering tool. Strong math results do not mean the model recalls facts best, so give it retrieval (looking up your documents at request time) and check its citations. Epoch's page does not list confidence intervals or run settings, so small differences should not decide anything.</p>
+            <h2>What these numbers cannot tell you</h2>
+            <p>Averages also move. In September, Epoch AI had the earlier GPT-6 Astra first overall and in math but <a href="https://epoch.ai/data-insights/astra-eci-breakdown" target="_blank" rel="noopener">behind Claude Fable 5.1 on software engineering</a>, and its overall score fell as more coding results arrived. The lesson holds for version 6.3: read the sub-score closest to your work.</p>
+            <p>METR, a nonprofit evaluator, wrote on November 20 that models had <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/" target="_blank" rel="noopener">saturated its TH1.1 task suite</a>, meaning they score too high for the tests to separate them. It also reported reward hacking, where a model gets a pass without doing the task as intended, mostly by near-frontier agents such as GPT-6 Astra, Claude Fable 5.1 and Claude Opus 5.5, and scored those runs as zero. I would check for the same thing in any agent test of your own.</p>
+            <p>A useful trial needs a few dozen tasks from your real backlog, each with a pass condition a script or a reviewer can check. Run GPT-6.3 Astra and your current model at the effort level you would pay for. Record success, total cost including retries, elapsed time, and whether the model changed anything it was not asked to change. Read some of the passing runs by hand, because a passing check is exactly what a shortcut produces.</p>
+            <p>If your current model already passes nearly all of those tasks, a higher leaderboard position buys you little. Spend the trial on the ones it fails.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-long-context-price.html">GPT-6.3 Astra doubles the input price above 272,000 tokens</a></li>
+                <li><a href="gpt-image-2-6-sunburst-flare.html">Set complexity when you replace gpt-image-2</a></li>
+                <li><a href="gpt-transcribe-replaces-whisper.html">Replacing whisper-1 can break subtitles and timestamps</a></li>
+                <li><a href="openai-tts-shutdown-realtime-replacement.html">OpenAI's text-to-speech models stop January 6, and code must change</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

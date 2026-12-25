@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find your session state before moving an MCP server to 2026-07-28 | Ni Yao</title>
+    <meta name="description" content="MCP 2026-07-28 removes sessions and the initialize handshake. What server operators should audit, rewrite and test before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-stateless-migration">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-stateless-migration">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Find your session state before moving an MCP server to 2026-07-28">
+    <meta property="og:description" content="MCP 2026-07-28 removes sessions and the initialize handshake. What server operators should audit, rewrite and test before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Find your session state before moving an MCP server to 2026-07-28</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>The <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">2026-07-28 revision of the Model Context Protocol</a> (MCP), the standard that connects AI applications to tools and data, removes protocol sessions. If your server keeps anything keyed to the <code>Mcp-Session-Id</code> header, redesign that part before you switch to the new revision. A server that holds no state between calls has a smaller job.</p>
+            <p>The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">release announcement</a> of July 28, 2026 says there will be "some migration cost", especially for developers who depended on session identifiers. The <code>initialize</code> handshake is gone too. Each request now states its protocol version and client capabilities itself, and servers must answer a new <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning" target="_blank" rel="noopener"><code>server/discover</code> call</a> that lists what they support.</p>
+            <h2>Audit what your server remembers between calls</h2>
+            <p>First, find every value you store per session: a shopping basket, a selected project, a cursor. In the new revision, servers that need state across calls create <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">explicit handles and accept them as ordinary tool arguments</a>. A <code>create_basket</code> tool would return an ID, and <code>add_item</code> would require it. Keep the basket where every server instance can reach it, because the next call <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">can land on any of them</a>. A model or client can change the ID, so make it random and <a href="https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices" target="_blank" rel="noopener">check on every call that the authenticated caller owns it</a>.</p>
+            <p>Second, look at tools with side effects. Stream resumption through <code>Last-Event-ID</code> has been removed, so when a response stream breaks, the client has to <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">send the call again as a new request</a> with a new request ID. A tool that creates a ticket or charges a card needs its own way to recognize a repeat, such as an order number in the arguments.</p>
+            <p>Third, rewrite any place where the server calls back to the client to ask for input or a model completion. The server now returns a result marked <code>input_required</code>, and the client retries the original call with the answers. Anything the server needs to remember between those two steps can travel in a field called <code>requestState</code>. It passes through the client, so servers <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr" target="_blank" rel="noopener">must treat it as attacker-controlled</a>. Integrity protection, such as a keyed hash (HMAC), is mandatory when the value affects authorization, resource access or business logic. Put the user and a short expiry inside it to limit replay.</p>
+            <h2>Old clients cannot talk to a new-only server</h2>
+            <p>The specification calls versions up to 2025-11-25 legacy and 2026-07-28 onward modern. Its <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning" target="_blank" rel="noopener">compatibility matrix</a> decides your rollout order.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Client</th><th scope="col">Server</th><th scope="col">Result</th></tr></thead><tbody>
+            <tr><td>Legacy</td><td data-label="Server">Modern only</td><td data-label="Result">Fails</td></tr>
+            <tr><td>Modern only</td><td data-label="Server">Legacy</td><td data-label="Result">Fails</td></tr>
+            <tr><td>Legacy</td><td data-label="Server">Supports both</td><td data-label="Result">Works</td></tr>
+            <tr><td>Supports both</td><td data-label="Server">Modern only or legacy</td><td data-label="Result">Works</td></tr>
+            </tbody></table>
+            <p>If you do not control your clients, serve both generations from the server and drop the old path once your logs show no more <code>initialize</code> requests or session headers. A server may run both on one endpoint. Legacy requests keep legacy session behavior, so a dual server still carries the old state handling for those callers.</p>
+            <h2>Check gateways and deprecated features</h2>
+            <p>Streamable HTTP requests must now carry an <code>Mcp-Method</code> header, and <code>tools/call</code>, <code>resources/read</code> and <code>prompts/get</code> <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http" target="_blank" rel="noopener">also need <code>Mcp-Name</code></a>. Confirm that your proxy or web application firewall passes them, and consider using them for routing and rate limits instead of parsing request bodies. Trust them only on requests that declare 2026-07-28 or later, because older versions do not make the server check them against the body. If you configured sticky sessions only for MCP, plan to remove them after the legacy path is gone.</p>
+            <p>Roots (hints about which folders to work in), Sampling (asking the client's model for a completion) and Logging (log messages sent to the client) are deprecated. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated" target="_blank" rel="noopener">registry of deprecated features</a> puts their earliest removal from the specification at July 28, 2027. The older HTTP+SSE transport may go sooner. The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">announcement</a> mentions a "year-long offramp", but the registry allows removal three months after the <a href="https://modelcontextprotocol.io/seps/2596-spec-feature-lifecycle-and-deprecation" target="_blank" rel="noopener">deprecation policy</a> became final, so move off it first. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">suggested replacements</a> are tool parameters or configuration for Roots, a direct model provider API for Sampling, <code>stderr</code> or OpenTelemetry for Logging, and Streamable HTTP for HTTP+SSE.</p>
+            <p>The official TypeScript, Python, Go and C# SDKs supported the new revision on release day, with Rust in beta, according to the <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">announcement</a>. That says nothing about the client applications your users run, so test each one against a staging endpoint before you remove the legacy path.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-token-audience.html">An MCP server should reject tokens that were not issued for it</a></li>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

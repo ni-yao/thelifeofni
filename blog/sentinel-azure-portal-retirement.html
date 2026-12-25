@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix Sentinel automation rules before the move to the Defender portal | Ni Yao</title>
+    <meta name="description" content="Sentinel leaves the Azure portal after March 31, 2027. The automation, detection, workspace and access changes to check before you connect to Defender.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/sentinel-azure-portal-retirement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/sentinel-azure-portal-retirement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Fix Sentinel automation rules before the move to the Defender portal">
+    <meta property="og:description" content="Sentinel leaves the Azure portal after March 31, 2027. The automation, detection, workspace and access changes to check before you connect to Defender.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Fix Sentinel automation rules before the move to the Defender portal</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Microsoft Sentinel, the company's cloud security information and event management (SIEM) service, <a href="https://learn.microsoft.com/azure/sentinel/whats-new" target="_blank" rel="noopener">stops being supported in the Azure portal after March 31, 2027</a> and will be available only in the Microsoft Defender portal. The part to plan for is automation, because connecting a workspace to Defender changes how incidents are created, named and described, and rules that depend on the old behavior need editing.</p>
+            <p>The date is an extension of the July 1, 2026 deadline, <a href="https://techcommunity.microsoft.com/t5/microsoft-sentinel-blog/update-new-timeline-for-transitioning-sentinel-experience-to/ba-p/4490464" target="_blank" rel="noopener">announced on January 29, 2026</a> with the advice to begin planning early. Some customers are already there: since July 1, 2025, a tenant's first Sentinel workspace has been <a href="https://learn.microsoft.com/azure/sentinel/whats-new" target="_blank" rel="noopener">onboarded to Defender automatically</a> when the person setting it up had the right permissions. Check which of yours still need the move.</p>
+
+            <h2>Automation rules to fix first</h2>
+            <p>Export your automation rules and playbooks and search them for the items below. Each comes from Microsoft's <a href="https://learn.microsoft.com/en-us/azure/sentinel/move-to-defender" target="_blank" rel="noopener">transition guide</a>.</p>
+            <ul>
+            <li>Conditions on incident provider. The property is removed because every incident shows Microsoft XDR, the Defender detection and response suite, as provider. Rules once limited to Sentinel then run on Defender incidents too, unless you limit them to the names of analytics rules that exist only in Sentinel.</li>
+            <li>Conditions on incident title. Defender's correlation engine may rename incidents, so Microsoft suggests matching on the analytics rule name here too, with tags where needed.</li>
+            <li>Conditions on the incident description. The <code>SecurityIncident</code> table loses its <code>Description</code> field, so a creation rule that tests it stops working, and ticket integrations such as ServiceNow lose the description text.</li>
+            <li>Alert-triggered rules. These act only on Sentinel alerts. Defender alerts need the Enhanced Alert Trigger, which <a href="https://learn.microsoft.com/en-us/azure/sentinel/automation/generate-playbook" target="_blank" rel="noopener">runs only playbooks made with Sentinel's AI playbook generator</a>. Existing alert-triggered rules are not migrated to it automatically.</li>
+            <li>Playbooks that add alerts to an incident or remove them. Those actions stop being supported after onboarding. The Defender portal also does not currently let analysts start a playbook by hand on an alert or an entity.</li>
+            <li>Response time assumptions. It can take up to 10 minutes from an alert to the automation rule running, because the incident is created in Defender and then forwarded to Sentinel.</li>
+            </ul>
+            <p>Code that calls the Sentinel SecurityInsights API may need the same attention, since the guide warns that response bodies change and recommends the Microsoft Graph REST API for unified incidents and alerts.</p>
+
+            <h2>Detection behavior changes as well</h2>
+            <p>Analytics rules are still created and managed as before, but what happens to their alerts differs. The Fusion rule, which builds incidents from correlated alerts, is <a href="https://learn.microsoft.com/en-us/azure/sentinel/move-to-defender" target="_blank" rel="noopener">disabled at onboarding</a> and Defender's own correlation takes its place. That engine also controls grouping and can merge incidents, so a playbook may receive data it did not expect. Closed incidents are no longer reopened by alert grouping; new alerts open new incidents. Active Microsoft incident creation rules are deactivated.</p>
+            <p>One change can hide data from analysts. If an analytics rule raises alerts with incident creation turned off, those alerts are not visible in the Defender portal. List such rules and decide whether each should create incidents or be queried another way.</p>
+
+            <h2>Settle workspaces and access before onboarding</h2>
+            <p>With several workspaces, choose the primary one deliberately. The Defender XDR connector attaches to it alone, only its alerts are correlated with Defender XDR data, and several standalone Defender and Entra ID Protection connectors are <a href="https://learn.microsoft.com/en-us/azure/sentinel/move-to-defender" target="_blank" rel="noopener">disconnected in secondary workspaces</a>. A team that queries identity alerts in a secondary workspace needs a new plan for them.</p>
+            <p>Two points belong with your security and privacy owners. The guide says that in the Defender portal the Defender XDR data storage, retention and sharing policies apply, even to Sentinel data. It also says table-level role-based access control can no longer restrict the <code>IdentityInfo</code> table. If either matters for your obligations, resolve it before connecting the production workspace.</p>
+            <p>Then rehearse in a separate test tenant. The Defender portal needs <a href="https://learn.microsoft.com/en-us/azure/sentinel/workspaces-defender-portal" target="_blank" rel="noopener">one primary workspace connected at all times</a>, so a test workspace connected before production in the same tenant would take that role, and the Defender XDR connector with it. Trigger one analytics rule that drives a playbook, and compare the incident title, provider, description and timing with what your ticket system expects. Plan for the documented 10 minutes even if your run is faster.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentCore's 10x cheaper evaluations depend on your session size | Ni Yao</title>
+    <meta name="description" content="AWS cut AgentCore Evaluations prices, but a new per-task fee means short sessions can save nearer 5x than the advertised 10x, and batch runs less than 9x.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agentcore-evaluations-price-cut-trace-size">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agentcore-evaluations-price-cut-trace-size">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AgentCore's 10x cheaper evaluations depend on your session size">
+    <meta property="og:description" content="AWS cut AgentCore Evaluations prices, but a new per-task fee means short sessions can save nearer 5x than the advertised 10x, and batch runs less than 9x.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:04:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AgentCore's 10x cheaper evaluations depend on your session size</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:04:00-05:00">December 24, 2026, <span class="clock">9:04 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>On December 1, 2026, AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-agent-fleet-cost-visibility/" target="_blank" rel="noopener">said it was cutting AgentCore Evaluations prices</a> by 10x for built-in evaluators and 3x for custom ones. Your own saving may differ, because the new pricing adds a fee for each evaluation task. AgentCore is AWS's set of services for running AI agents, and an evaluator is an automated judge that scores what an agent did.</p>
+
+            <h2>A per-task fee now sits beside the token price</h2>
+
+            <p>Built-in evaluators come with a model that AWS chooses and runs. <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/20261130054844/us-east-1/index.json" target="_blank" rel="noopener">AWS's downloadable price file for the end of November</a> lists them at $2.40 per million input tokens and $12 per million output tokens, with batch runs 25% cheaper. Tokens are the chunks of text a model reads and writes.</p>
+
+            <p><a href="https://aws.amazon.com/bedrock/agentcore/pricing/" target="_blank" rel="noopener">AWS's price page</a> now lists $0.20 per million input tokens and $1 per million output tokens, one twelfth of the old standard rates. It also adds $0.50 per 1,000 orchestration tasks, where each evaluator in an evaluation job counts as one task. A job covers a session, such as a whole conversation, however many turns it has.</p>
+
+            <p>The fee does not shrink with the text, so short sessions save less than long ones. The table applies the old standard rates and the new ones to the same token counts. The middle row uses the volumes in AWS's customer service example, and the others are made up.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Evaluations, and tokens in / out for each</th><th scope="col">Old rates</th><th scope="col">New rates</th><th scope="col">Cut</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>100,000 at 1,500 / 100</td><td data-label="Old rates">$480</td><td data-label="New rates">$90</td><td data-label="Cut">5.3x</td></tr>
+            <tr><td>15,000 at 12,000 / 150 (AWS example)</td><td data-label="Old rates">$459</td><td data-label="New rates">$45.75</td><td data-label="Cut">10.0x</td></tr>
+            <tr><td>10,000 at 50,000 / 500</td><td data-label="Old rates">$1,260</td><td data-label="New rates">$110</td><td data-label="Cut">11.5x</td></tr>
+            </tbody>
+            </table>
+
+            <p>In the first row, the new bill is $30 of input, $10 of output and $50 of task fees, so the fee is more than half. With the output share of the AWS example, you need roughly 12,000 input tokens per evaluation to reach 10x, and no size gets past 12x. Batch runs were already 25% cheaper, so they stay below 9x.</p>
+
+            <p>The comparison assumes unchanged token counts per evaluation. Check that against your own usage before and after December 1 instead of multiplying an old invoice by a tenth.</p>
+
+            <h2>Custom evaluators save 3x on one line of the bill</h2>
+
+            <p>A custom evaluator is one you define, scored either by a model or by code in AWS Lambda, the company's function service. The old fee was <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/20261130054844/us-east-1/index.json" target="_blank" rel="noopener">$1.50 per 1,000 evaluations</a>, and the new one is <a href="https://aws.amazon.com/bedrock/agentcore/pricing/" target="_blank" rel="noopener">$0.50 per 1,000 tasks</a>. The model or Lambda usage is billed separately, so the announced cut does not touch it.</p>
+
+            <p>Suppose 15,000 evaluations use $30 of model calls. The total falls from $52.50 to $37.50, a saving of 29% instead of two thirds. The larger your judge model's bill, the less the change matters.</p>
+
+            <p>The billing unit is worth checking too. AWS's example runs a trace-level evaluator, which scores every turn, on conversations averaging three turns, and <a href="https://aws.amazon.com/bedrock/agentcore/pricing/" target="_blank" rel="noopener">bills one task per conversation</a>. If your earlier bill counted every turn, the fee falls by more than 3x.</p>
+
+            <h2>Check the region and the rates before budgeting</h2>
+
+            <p>Moving from a custom judge to a built-in one to save money can change where your data is processed. Built-in evaluators use <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-cross-region-inference.html" target="_blank" rel="noopener">cross-region inference</a>, so prompts and results may be processed outside your region, although AWS says stored data stays put. Requests from several Asia Pacific regions, including Mumbai and Singapore, can be processed in any commercial AWS region, and AWS's page adds São Paulo from December 14. AWS says custom evaluators can be set up without it. You also <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html" target="_blank" rel="noopener">cannot change a built-in evaluator's model or prompt</a>.</p>
+
+            <p>AWS's published figures do not all agree. The price page says online, on-demand and batch runs cost the same, but its example about optimizing an agent still <a href="https://aws.amazon.com/bedrock/agentcore/pricing/" target="_blank" rel="noopener">prices a batch at $0.0018 per 1,000 input tokens</a>, the old $1.80 per million. It arrives at $89.10 for 45 million input tokens, 900,000 output tokens and 3,000 evaluations, which come to $11.40 at the new rates. The <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/20261223202858/us-east-1/index.json" target="_blank" rel="noopener">price file published December 23</a>, which AWS calls informational, has the new standard token rates but still the old batch rates and custom fee, and no task fee. Budget batch and custom runs at the old rates until a bill shows the new ones.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
