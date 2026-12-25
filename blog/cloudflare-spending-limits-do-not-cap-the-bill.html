@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare spending limits stop apps but do not cap the invoice | Ni Yao</title>
+    <meta name="description" content="What Cloudflare's beta spending limits for Workers and Durable Objects block, what keeps billing, and how to size one before production depends on it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cloudflare-spending-limits-do-not-cap-the-bill">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cloudflare-spending-limits-do-not-cap-the-bill">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Cloudflare spending limits stop apps but do not cap the invoice">
+    <meta property="og:description" content="What Cloudflare's beta spending limits for Workers and Durable Objects block, what keeps billing, and how to size one before production depends on it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Cloudflare spending limits stop apps but do not cap the invoice</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloudflare.html">Cloudflare</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Cloudflare's spending limits for Workers (its serverless functions) and Durable Objects (its stateful objects with built-in storage) are a circuit breaker that can take your applications offline, and Cloudflare says they <a href="https://developers.cloudflare.com/billing/manage/spend-management/" target="_blank" rel="noopener">do not guarantee a maximum invoice</a>. It <a href="https://developers.cloudflare.com/changelog/post/2026-11-13-spend-management/" target="_blank" rel="noopener">announced them on November 13, 2026</a>, <a href="https://blog.cloudflare.com/spend-management/" target="_blank" rel="noopener">in beta for pay-as-you-go customers</a>. Before you turn one on, decide whether an outage is better than an overrun for everything that shares the account.</p>
+            <p>Each of the two products gets <a href="https://developers.cloudflare.com/billing/manage/spend-management/" target="_blank" rel="noopener">its own limit across the whole account</a>. You cannot set one for a single Worker, a single Durable Object namespace or a single billing metric. A limit also leaves out other products, including Workers KV, R2 and Workers AI, and Cloudflare says support for more products is coming.</p>
+
+            <h2>A test Worker can pause production</h2>
+            <p>Once a Workers limit takes effect, Cloudflare <a href="https://developers.cloudflare.com/workers/platform/spend-management/" target="_blank" rel="noopener">rejects new invocations</a>, including HTTP requests, Cron Triggers (scheduled runs), queue consumers, email Workers and calls from other Workers. HTTP visitors get error 1103, which has other causes too, so put the dashboard's Billing &gt; Spend Management page in your runbook. The rejected requests are not billed as Worker invocations. Static assets served without running a Worker stay up. Because the limit is shared, Cloudflare warns that a test Worker can use it up and interrupt a production Worker in the same account.</p>
+            <p>To size a limit, translate dollars into traffic. The Workers Paid plan's <a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">Standard rates</a> include 10 million requests and 30 million CPU milliseconds a month, then charge $0.30 per extra million requests and $0.02 per extra million CPU milliseconds. Suppose your requests average 7 milliseconds of CPU time and you set a $50 limit. The limit counts both charges after the included amounts and ignores the subscription fee, so it is reached at about 122 million requests in the billing period. Over 30 days that is a steady 47 requests a second. A retry loop or an attack sending 2,000 requests a second would get there from zero in about 17 hours, and every Worker in the account would then pause.</p>
+
+            <h2>Some charges continue during a pause</h2>
+            <p>Cloudflare's billing guide says that metering delays, operations already in progress and enforcement failures can let spending exceed a limit. The <a href="https://blog.cloudflare.com/spend-management/" target="_blank" rel="noopener">launch post</a> says costs show up in "near real time (under 10 minutes)" and that the company hopes to shorten the gap between measurement and enforcement to under a minute. At the 2,000 requests a second above, ten more minutes would add about 53 cents. Cloudflare lists <a href="https://developers.cloudflare.com/durable-objects/platform/spend-management/" target="_blank" rel="noopener">further gaps</a> for a Durable Objects limit.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Durable Objects activity</th><th scope="col">After the limit takes effect</th></tr></thead>
+            <tbody>
+            <tr><td>New requests through a stub (the client handle to an object)</td><td data-label="After the limit takes effect">Rejected</td></tr>
+            <tr><td>SQL reads and writes</td><td data-label="After the limit takes effect">Rejected</td></tr>
+            <tr><td>Requests already running</td><td data-label="After the limit takes effect">Can keep accruing duration charges</td></tr>
+            <tr><td>Messages on WebSocket connections already open</td><td data-label="After the limit takes effect">Not blocked</td></tr>
+            <tr><td>Key-value operations in legacy key-value-backed objects</td><td data-label="After the limit takes effect">Not blocked, although they count toward the limit</td></tr>
+            <tr><td>Stored data</td><td data-label="After the limit takes effect">Kept, still billed, and not counted toward the limit</td></tr>
+            </tbody>
+            </table>
+            <p>Alarms, the timers an object sets to wake itself later, need their own recovery step. During the block, new ones are rejected and pending ones are held, but Cloudflare says one <a href="https://developers.cloudflare.com/durable-objects/platform/spend-management/" target="_blank" rel="noopener">"scheduled more than seven days ago is deleted while held."</a> The page does not say whether that counts from when the alarm was set or from when it was due, so if an alarm drives renewals, cleanup or retries, your application has to know which ones to schedule again.</p>
+
+            <h2>Settings to check before you rely on one</h2>
+            <p>If you want warning without an outage, use an email alert, which leaves the product running. A limit created in the dashboard <a href="https://developers.cloudflare.com/billing/manage/spend-management/" target="_blank" rel="noopener">does not automatically have an email recipient</a>, so check yours and add a missing one through the cf command-line tool. Notices go out at 80% and 100% of the threshold, although a fast jump may produce only the second.</p>
+            <p>A limit counts what the current billing period has already recorded, so setting $50 after a product has accrued $60 can pause it as soon as the policy is evaluated. The block ends at your next subscription billing date, which need not be the first of the month, or when you raise the limit above current spend, turn it off or remove it, and that change can take a few minutes.</p>
+            <p>For model costs, check the newer control. The announcement and the billing guide point to AI Gateway (Cloudflare's proxy for AI requests) spend limits, but as of December 22, 2026 that feature's <a href="https://developers.cloudflare.com/ai-gateway/features/spend-limits/" target="_blank" rel="noopener">own page marks it deprecated</a>. Its replacement, <a href="https://developers.cloudflare.com/ai-gateway/features/policies/" target="_blank" rel="noopener">Policies</a>, is in beta, and publishing a gateway's first policy makes it reject any request that no policy matches. Existing spend limit rules keep working until you migrate them.</p>
+            <p>I would put experiments in a different account from production before enabling a block, and start production with an alert unless the business has agreed that going offline is acceptable.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloudflare</h2>
+            <ul>
+                <li><a href="cloudflare-agent-tracing-records-content.html">Cloudflare agent tracing records prompts and tool results by default</a></li>
+                <li><a href="topics/cloudflare.html">All articles in Cloudflare</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

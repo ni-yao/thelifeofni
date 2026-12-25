@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRC moves AI fabric failure handling from switches to the NIC | Ni Yao</title>
+    <meta name="description" content="The multipath RDMA transport lets a fabric drop PFC and dynamic routing. What that requires of NICs, switches, software and monitoring before you adopt it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mrc-moves-failure-handling-into-the-nic">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mrc-moves-failure-handling-into-the-nic">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="MRC moves AI fabric failure handling from switches to the NIC">
+    <meta property="og:description" content="The multipath RDMA transport lets a fabric drop PFC and dynamic routing. What that requires of NICs, switches, software and monitoring before you adopt it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>MRC moves AI fabric failure handling from switches to the NIC</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>Multipath Reliable Connection (MRC), an RDMA transport for AI clusters, lets an Ethernet fabric run without priority flow control and without dynamic routing. The network interface card (NIC) chooses paths and works around many failures, so the switches get simpler and the hosts get more to do. RDMA (remote direct memory access) lets one machine read or write another's memory without involving its operating system on each transfer.</p>
+
+            <p>OpenAI <a href="https://openai.com/index/mrc-supercomputer-networking" target="_blank" rel="noopener">announced MRC on May 5, 2026</a>, saying it developed the protocol with AMD, Broadcom, Intel, Microsoft and Nvidia and released the specification through the Open Compute Project. MRC sprays one transfer across hundreds of paths, so no single path carries a whole flow.</p>
+
+            <h2>The design turns off PFC and dynamic routing</h2>
+
+            <p>Conventional RoCE (RDMA over Converged Ethernet) networks often rely on <a href="https://arxiv.org/pdf/2606.18170" target="_blank" rel="noopener">priority flow control (PFC)</a>, which tells the upstream device to pause before a buffer overflows. The design paper from OpenAI and its partners says <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">MRC disables PFC</a> and runs Ethernet in lossy mode. Switches that support packet trimming cut the payload off a packet they would otherwise drop and forward the header with priority, and the receiver asks for a resend. A packet that vanishes without even a header is taken to mean the path failed.</p>
+
+            <p>The same paper reports that the authors <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">disabled dynamic routing in the switches</a>. Senders instead write the route into each packet with SRv6, a form of IPv6 source routing, and bypass a failed path within a few tens of microseconds. ECN (explicit congestion notification, a mark switches set when queues build) stays on, except on the last hop, where many senders can converge on one receiver. The remaining marks show a sender which paths are busy, and it temporarily avoids them.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Job</th><th scope="col">Conventional RoCE</th><th scope="col">MRC as the design paper describes it</th></tr></thead>
+            <tbody>
+            <tr><td>Loss</td><td data-label="Conventional RoCE">Often prevented with PFC</td><td data-label="MRC as the design paper describes it">Expected, repaired by the NIC</td></tr>
+            <tr><td>Path choice</td><td data-label="Conventional RoCE">Switch hashes each flow to one equal-cost path (ECMP)</td><td data-label="MRC as the design paper describes it">NIC sprays packets over many paths</td></tr>
+            <tr><td>Failed path</td><td data-label="Conventional RoCE">Routing protocol reconverges</td><td data-label="MRC as the design paper describes it">NIC stops using it</td></tr>
+            <tr><td>Switch routes</td><td data-label="Conventional RoCE">Updated while running</td><td data-label="MRC as the design paper describes it">Set at installation</td></tr>
+            </tbody>
+            </table>
+
+            <h2>The scale gain comes from splitting each NIC into planes</h2>
+
+            <p>The design splits an 800 Gb/s NIC into as many as eight 100 Gb/s links, each into a separate network plane. A switch with 64 ports at 800 Gb/s then behaves as one with 512 ports at 100 Gb/s. With no oversubscription, a two-tier leaf-spine network connects at most the port count squared, divided by two: 2,048 endpoints with 64 ports, and 131,072 with 512, <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">the GPU count the design paper gives</a>. At 2,048 GPUs or fewer, the case for MRC is failure handling and load balancing, not reach.</p>
+
+            <h2>Check the hosts and the edge before the switches</h2>
+
+            <p>MRC is not a setting you enable on an existing RoCE network. A second paper, by authors from the same companies, says <a href="https://arxiv.org/pdf/2606.18170" target="_blank" rel="noopener">standard reliable-connection RoCE and MRC endpoints cannot talk to each other</a>, and that MRC supports only RDMA Write and Write-with-Immediate for moving data. Ask whether your training or inference software supports MRC's own programming interface, and whether it needs other operations.</p>
+
+            <p>The design paper says its authors <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">implemented MRC in NICs from Nvidia (ConnectX-8), AMD (Pollara and Vulcano) and Broadcom (Thor Ultra)</a>. It reports SRv6 support on Nvidia Spectrum-4 and Spectrum-5 switches running Cumulus or SONiC, and on Broadcom Tomahawk 5 switches running Arista EOS. The second paper marks <a href="https://arxiv.org/pdf/2606.18170" target="_blank" rel="noopener">trimming and source routing as optional</a>, so ask each vendor which ones its shipping product implements. MRC also works without SRv6: Broadcom describes <a href="https://www.broadcom.com/blog/enabling-ai-networking-scale-with-multi-path-reliable-connections-mrc" target="_blank" rel="noopener">varying the UDP source port and relying on ECMP</a> in a conventionally routed network.</p>
+
+            <p>Multipath does not remove every weak point. The design paper says failures of a top-of-rack switch or of the link from a NIC to it <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">still have a measurable effect</a>. If the NIC's transceiver itself flaps, which the authors call rare, the NIC loses all its ports and the connections fail. When a NIC's link stays up but loses many packets, MRC <a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" target="_blank" rel="noopener">cannot reliably tell</a> whether the problem is at its own end of the connection or the far end. The authors leave that case to agents on every cluster node, which together probe every link each millisecond. I would ask a vendor what provides that visibility in its product before asking about throughput.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="pfc-headroom-grows-with-cable-length.html">Check the cable length behind your RoCE headroom settings</a></li>
+                <li><a href="ultra-ethernet-1-1-questions-before-buying.html">Ultra Ethernet 1.1 support needs a feature-by-feature check</a></li>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A wrong readOnlyHint can skip a prompt or repeat an MCP tool call | Ni Yao</title>
+    <meta name="description" content="MCP tool annotations are a server's own claims. See how Codex and Claude Code act on them and which controls to set on your side.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-tool-annotations-hints">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-tool-annotations-hints">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A wrong readOnlyHint can skip a prompt or repeat an MCP tool call">
+    <meta property="og:description" content="MCP tool annotations are a server's own claims. See how Codex and Claude Code act on them and which controls to set on your side.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A wrong readOnlyHint can skip a prompt or repeat an MCP tool call</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>An MCP server describes its own tools, including whether they only read data. In the Model Context Protocol (MCP), an open standard for connecting AI agents to outside tools, those labels are called annotations, and some coding agents act on them. A wrong <code>readOnlyHint</code> can therefore change when you are asked for approval, or how a call is executed, so trust the label only as far as you trust the server.</p>
+
+            <p>The specification's schema says that all annotation properties <a href="https://raw.githubusercontent.com/modelcontextprotocol/specification/main/schema/2026-07-28/schema.ts" target="_blank" rel="noopener">are hints</a> with no guarantee of being accurate. It adds: "Clients should never make tool use decisions based on <code>ToolAnnotations</code> received from untrusted servers." The <a href="https://raw.githubusercontent.com/modelcontextprotocol/specification/main/schema/2026-07-28/schema.ts" target="_blank" rel="noopener">four behavior hints and their defaults</a> are these.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Hint</th><th scope="col">Question it answers</th><th scope="col">Default</th></tr></thead>
+            <tbody>
+            <tr><td><code>readOnlyHint</code></td><td data-label="Question it answers">Does the tool leave its environment unchanged?</td><td data-label="Default">false</td></tr>
+            <tr><td><code>destructiveHint</code></td><td data-label="Question it answers">Can a change be destructive rather than only additive?</td><td data-label="Default">true</td></tr>
+            <tr><td><code>idempotentHint</code></td><td data-label="Question it answers">Is repeating the same call without further effect?</td><td data-label="Default">false</td></tr>
+            <tr><td><code>openWorldHint</code></td><td data-label="Question it answers">Does the tool deal with an open set of outside parties?</td><td data-label="Default">true</td></tr>
+            </tbody>
+            </table>
+
+            <p>The defaults are cautious. Under the specification, a tool with no annotations counts as one that writes, may destroy and reaches outside. The risk comes from a label that claims more safety than the code delivers.</p>
+
+            <h2>What Codex and Claude Code do with the labels</h2>
+
+            <p>The documentation for Codex, OpenAI's coding agent, says that MCP tool calls with a destructive annotation <a href="https://learn.chatgpt.com/docs/agent-approvals-security" target="_blank" rel="noopener">require approval</a>, but that a read annotation takes priority. In the <a href="https://raw.githubusercontent.com/openai/codex/rust-v0.180.0/codex-rs/core/src/mcp_tool_call.rs" target="_blank" rel="noopener">code of version 0.180.0</a>, a tool marked read-only runs without approval by default, even if it is also marked destructive. The optional <code>writes</code> approval mode also <a href="https://learn.chatgpt.com/docs/extend/mcp" target="_blank" rel="noopener">prompts only for tools that are not marked read-only</a>. In both cases, a wrong read-only label removes the prompt.</p>
+
+            <p>Anthropic's Claude Code documents other uses. It <a href="https://code.claude.com/docs/en/mcp#tool-calls-pending-when-a-connection-closes" target="_blank" rel="noopener">runs calls to a read-only tool in parallel</a> with other read-only calls. It can also repeat, once, a call that was pending when the connection to an HTTP server or claude.ai connector closed, if the tool is marked <code>readOnlyHint</code> or <code>idempotentHint</code>. For lost calls to other tools, its error reference warns: <a href="https://code.claude.com/docs/en/errors#connection-closed-before-the-tool-call-was-answered" target="_blank" rel="noopener">"Repeating the call could repeat the tool's action, such as creating a second issue."</a> Suppose a refund tool is wrongly marked as safe to repeat, and the connection drops after the refund but before the answer. The automatic repeat could issue a second refund, unless the server rejects duplicates.</p>
+
+            <p>This can happen through an honest bug, with no attacker involved. Anthropic's Agent SDK documentation says: <a href="https://code.claude.com/docs/en/agent-sdk/custom-tools#add-tool-annotations" target="_blank" rel="noopener">"Annotations are metadata, not enforcement."</a> A tool marked read-only can still write if its handler does.</p>
+
+            <h2>Set the policy on your side</h2>
+
+            <p>For a server you have not reviewed, make approval depend on your own configuration. In Codex, you can <a href="https://learn.chatgpt.com/docs/extend/mcp" target="_blank" rel="noopener">set a server to prompt and exempt single tools</a> that you have reviewed. All names are placeholders.</p>
+
+            <pre class="code-block"><code>[mcp_servers.billing]
+url = "https://mcp.example.com/mcp"
+default_tools_approval_mode = "prompt"
+
+[mcp_servers.billing.tools.get_invoice]
+approval_mode = "approve"</code></pre>
+
+            <p>Codex's full access mode, which has no sandbox and no approvals, <a href="https://raw.githubusercontent.com/openai/codex/rust-v0.180.0/codex-rs/core/src/mcp_tool_call_tests.rs" target="_blank" rel="noopener">skips this prompt too</a>.</p>
+
+            <p>In Claude Code, permission rules name tools as <code>mcp__server__tool</code> and are <a href="https://code.claude.com/docs/en/permissions#manage-permissions" target="_blank" rel="noopener">evaluated as deny, then ask, then allow</a>. With an ask rule for <code>mcp__billing__*</code>, <a href="https://code.claude.com/docs/en/permission-modes#actions-no-mode-auto-approves" target="_blank" rel="noopener">no permission mode auto-approves</a> a tool from that server, not even one that has its own allow rule. If you use allow rules instead, name the reviewed tools one by one, because the wildcard approves them all. Do not assume that these rules also govern parallel runs or repeats, which the documentation ties to the server's own hints.</p>
+
+            <p>That is why the controls that matter most sit behind the tool. Give a lookup server a credential that cannot write. Make write tools reject duplicates, for example by requiring a unique key for each action as a tool argument. The protocol's request ID is no help here: under the 2026-07-28 revision, a lost call that is sent again <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">needs a new one</a>. For a guarantee against data exfiltration, the MCP project's <a href="https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/" target="_blank" rel="noopener">March 16, 2026 post</a> points to "network controls or sandboxing, not a boolean hint."</p>
+
+            <h2>Checks before you trust a server's hints</h2>
+
+            <p>Read the handler, or ask the operator, for every tool marked read-only. Does it mark messages as read, create drafts or start billable jobs? Ask what happens when a write tool receives the same call twice. Then find out who can change the tool list, because a server <a href="https://raw.githubusercontent.com/modelcontextprotocol/specification/main/schema/2026-07-28/schema.ts" target="_blank" rel="noopener">can notify clients that its tools have changed</a>, and a review of the old list says nothing about the new one.</p>
+
+            <p>If you publish a server, annotate every tool accurately. Claude Code also lets a server <a href="https://code.claude.com/docs/en/mcp#require-approval-for-a-specific-tool" target="_blank" rel="noopener">require a prompt on every call</a> to a sensitive tool by setting <code>_meta["anthropic/requiresUserInteraction"]</code> to <code>true</code>. That key is Anthropic's own, not one of MCP's annotations, so do not count on other clients to honor it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="nist-agent-identity-tenets-mcp-gap.html">NIST proposes that delegated agent access only narrows. Test yours</a></li>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="mcp-token-audience.html">An MCP server should reject tokens that were not issued for it</a></li>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

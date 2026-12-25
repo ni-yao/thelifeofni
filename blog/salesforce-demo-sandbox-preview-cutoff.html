@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pick your Salesforce demo sandbox's release before January 7 | Ni Yao</title>
+    <meta name="description" content="During the Spring '27 preview, a demo sandbox can run ahead of the customer's production org, or behind it. What to check, and what a refresh erases.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/salesforce-demo-sandbox-preview-cutoff">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/salesforce-demo-sandbox-preview-cutoff">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pick your Salesforce demo sandbox's release before January 7">
+    <meta property="og:description" content="During the Spring '27 preview, a demo sandbox can run ahead of the customer's production org, or behind it. What to check, and what a refresh erases.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pick your Salesforce demo sandbox's release before January 7</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>If you demo or pilot in a Salesforce sandbox (a copy of a company's Salesforce setup used away from live work), decide before January 7, 2027 which release that sandbox should run. Salesforce's admin blog says a sandbox that is not already scheduled for the Spring '27 preview must be refreshed <a href="https://admin.salesforce.com/blog/2026/admin-release-countdown-get-ready-for-spring-27" target="_blank" rel="noopener">before 6 p.m. Pacific time that day</a> to get the new features early. The new copy also has to be finished and active by then, so Salesforce recommends <a href="https://help.salesforce.com/s/articleView?id=000391927&type=1" target="_blank" rel="noopener">requesting it at least a week ahead</a>, which means by December 31.</p>
+
+            <p>The preview starts January 8, and Spring '27 reaches production orgs, the live environments, <a href="https://admin.salesforce.com/blog/2026/admin-release-countdown-get-ready-for-spring-27" target="_blank" rel="noopener">on January 15, February 5 or February 20</a>, depending on the instance, which is the Salesforce server group that hosts the org. Sandboxes outside the preview are upgraded <a href="https://help.salesforce.com/s/articleView?id=000391927&type=1" target="_blank" rel="noopener">on February 19 or 20</a>. A demo sandbox can therefore run ahead of the customer's production org, or behind it.</p>
+
+            <h2>Match the sandbox to the meeting date</h2>
+
+            <p>For a pilot that has to show how something works in the customer's production org, compare the meeting date with that org's upgrade date. Before the upgrade, I would use a sandbox outside the preview. After it, use a preview sandbox, because an org upgraded on January 15 is ahead of any sandbox outside the preview for about five weeks. A session about what Spring '27 will change also needs a preview sandbox. If you need both releases and have two sandboxes to spare, give each its own.</p>
+
+            <p>Where a sandbox lands depends on <a href="https://trailhead.salesforce.com/content/learn/modules/sf_releases/sf-releases-sandbox-preview" target="_blank" rel="noopener">the timing of its most recent refresh</a>, according to Salesforce's Trailhead training, so two sandboxes from the same production org can be on different tracks. Look up each instance name in the <a href="https://www.sandboxpreview.com/" target="_blank" rel="noopener">Sandbox Preview Guide</a> that the admin blog points to.</p>
+
+            <p>Left alone, a sandbox already on a preview instance is upgraded, and one on a non-preview instance stays on Winter '27 until February, according to <a href="https://help.salesforce.com/s/articleView?id=000391927&type=1" target="_blank" rel="noopener">Salesforce's Spring '27 instructions</a>. To take a sandbox off the preview, refresh it after the cutoff, or pick "Request Non-Preview" when you refresh before it, an option that Salesforce support has to enable first. As of December 12, the page's table for new sandboxes said to wait until after January 9, so treat that as the safer date. Any other refresh before the cutoff can put a sandbox on the preview.</p>
+
+            <h2>A refresh costs you the demo you built</h2>
+
+            <p>Refreshing is not an upgrade button. Trailhead warns that <a href="https://trailhead.salesforce.com/content/learn/modules/sf_releases/sf-releases-sandbox-preview" target="_blank" rel="noopener">the current configuration and data are erased</a>, including changes you made. Before you refresh, move anything you want to keep into source control or an export: custom fields, flows, permission sets, sample records and the settings for connected test systems. Keep passwords, tokens and real customer records out of both. Then rehearse the demo again afterward.</p>
+
+            <p>You also may not be able to refresh when you want to. Salesforce lists a minimum wait between refreshes for <a href="https://www.salesforce.com/platform/sandboxes-environments/salesforce-sandbox-guide/" target="_blank" rel="noopener">each sandbox type</a>, counted <a href="https://help.salesforce.com/s/articleView?id=platform.data_sandbox_refresh.htm&type=5" target="_blank" rel="noopener">from the previous request</a>. The last two columns below are my calculation, in whole days.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Sandbox type</th><th scope="col">Production data copied</th><th scope="col">Refresh interval</th><th scope="col">To refresh on December 31, last refreshed by</th><th scope="col">To refresh on January 7, last refreshed by</th></tr></thead>
+            <tbody>
+            <tr><td>Developer</td><td data-label="Production data copied">None, metadata only</td><td data-label="Refresh interval">1 day</td><td data-label="To refresh on December 31, last refreshed by">December 30</td><td data-label="To refresh on January 7, last refreshed by">January 6</td></tr>
+            <tr><td>Developer Pro</td><td data-label="Production data copied">None, metadata only</td><td data-label="Refresh interval">1 day</td><td data-label="To refresh on December 31, last refreshed by">December 30</td><td data-label="To refresh on January 7, last refreshed by">January 6</td></tr>
+            <tr><td>Partial Copy</td><td data-label="Production data copied">A sample</td><td data-label="Refresh interval">5 days</td><td data-label="To refresh on December 31, last refreshed by">December 26</td><td data-label="To refresh on January 7, last refreshed by">January 2</td></tr>
+            <tr><td>Full Copy</td><td data-label="Production data copied">All of it</td><td data-label="Refresh interval">29 days</td><td data-label="To refresh on December 31, last refreshed by">December 2</td><td data-label="To refresh on January 7, last refreshed by">December 9</td></tr>
+            </tbody>
+            </table>
+
+            <p>Metadata means the configuration, such as objects, fields and code, without the records. A Developer or Developer Pro sandbox therefore comes back without records, and any demo data has to be loaded again.</p>
+
+            <p>A Full Copy sandbox refreshed on December 10 or later cannot make the cutoff. One refreshed from December 3 to 9 can only be refreshed again in the final week, and <a href="https://help.salesforce.com/s/articleView?id=000391927&type=1" target="_blank" rel="noopener">Salesforce warns</a> that a full sandbox can take some time to copy, that requests back up near the cutoff and that it cannot guarantee completion. If either case is yours and the sandbox is not scheduled for the preview, plan the early-feature demo somewhere else.</p>
+
+            <h2>What to do before January 7</h2>
+
+            <ol>
+            <li>List every sandbox used for a demo or pilot, with its owner and the dates of the meetings that depend on it.</li>
+            <li>Look up the customer's production upgrade date on the maintenance calendar of Trust, Salesforce's status site, as <a href="https://admin.salesforce.com/blog/2026/admin-release-countdown-get-ready-for-spring-27" target="_blank" rel="noopener">the admin blog describes</a>, and write down which release each sandbox should show on each meeting date.</li>
+            <li>Look up each sandbox in the Sandbox Preview Guide, and leave alone any that is already where you want it.</li>
+            <li>Export what you need from any sandbox that has to move to the preview, request the refresh by December 31, and leave time to reload and rehearse.</li>
+            <li>Tell the customer in each meeting which release they are looking at.</li>
+            </ol>
+
+            <p>To show a new feature without the customer's setup, you can leave their sandboxes alone. Salesforce offers a <a href="https://admin.salesforce.com/blog/2026/admin-release-countdown-get-ready-for-spring-27" target="_blank" rel="noopener">pre-release Developer Edition org</a> for Spring '27, a separate environment you sign up for. It will not contain the customer's configuration, so say that in the meeting.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="caiq-answer-library-remap-v4-1.html">Remap your CAIQ answers before reusing them in version 4.1</a></li>
+                <li><a href="free-cloud-trials-proof-of-concept.html">Check free trial limits before you promise a pilot date</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

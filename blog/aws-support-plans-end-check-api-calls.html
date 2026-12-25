@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Business Support ends January 1, 2027: check your API calls first | Ni Yao</title>
+    <meta name="description" content="AWS ends Developer and Business Support on January 1, 2027. What a Basic account cannot call, and what the replacement, Business Support+, costs.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aws-support-plans-end-check-api-calls">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aws-support-plans-end-check-api-calls">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AWS Business Support ends January 1, 2027: check your API calls first">
+    <meta property="og:description" content="AWS ends Developer and Business Support on January 1, 2027. What a Basic account cannot call, and what the replacement, Business Support+, costs.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AWS Business Support ends January 1, 2027: check your API calls first</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>AWS will <a href="https://aws.amazon.com/premiumsupport/faqs/" target="_blank" rel="noopener">discontinue its Developer and Business Support plans on January 1, 2027</a>, and it says customers on either one must opt in to the replacement, Business Support+, before then. If a Business Support account might end up on the free Basic plan instead, check first which of your scripts and tools depend on paid support, because some AWS APIs refuse calls from Basic accounts.</p>
+
+            <p>AWS says existing Business Support accounts <a href="https://aws.amazon.com/premiumsupport/faqs/" target="_blank" rel="noopener">will not be migrated automatically</a>, and that Developer Support customers who do not opt in accept a downgrade to Basic. Its FAQ and end-of-support page do not say where a Business Support account lands if nobody opts in, so choose the plan yourself. The FAQ also says customers get an email 30 days before any change to their account, so check each account's inbox.</p>
+
+            <p>Enterprise On-Ramp, a third plan ending on the same date, is different. AWS says those customers <a href="https://docs.aws.amazon.com/awssupport/latest/user/support-plans-eos.html" target="_blank" rel="noopener">are upgraded to Enterprise Support</a> with no action required. The old plans remain available in the AWS GovCloud (US) Region.</p>
+
+            <h2>What a Basic account cannot call</h2>
+
+            <p>Only accounts on Business Support need this check. Developer Support is <a href="https://docs.aws.amazon.com/awssupport/latest/APIReference/Welcome.html" target="_blank" rel="noopener">not among the plans AWS lists</a> for the Support API, or for the two other APIs below, so a Developer account has no such access to lose.</p>
+
+            <p>The AWS Support API lets software open, update and resolve support cases and read Trusted Advisor, AWS's automated account checks. It <a href="https://docs.aws.amazon.com/awssupport/latest/user/about-support-api.html" target="_blank" rel="noopener">requires Business Support+, Enterprise Support or Unified Operations</a>, the top tier. A ticketing integration that files AWS cases from your incident tool is the obvious thing to look for. A separate Trusted Advisor API <a href="https://docs.aws.amazon.com/awssupport/latest/user/get-started-with-aws-trusted-advisor-api.html" target="_blank" rel="noopener">has the same requirement</a>.</p>
+
+            <p>The AWS Health API, which reports service problems and scheduled changes affecting your account, has the same kind of requirement. A call from an account without a qualifying plan <a href="https://docs.aws.amazon.com/health/latest/APIReference/Welcome.html" target="_blank" rel="noopener">returns a <code>SubscriptionRequiredException</code> error</a>. A dashboard or chat bot that polls this API would stop getting data.</p>
+
+            <p>You do not lose the events themselves. AWS says all customers can <a href="https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html" target="_blank" rel="noopener">receive AWS Health events through Amazon EventBridge</a>, its event routing service, at no additional cost, and can view them in the Health Dashboard. If a tool only needs to be told about events, an EventBridge rule can replace the polling. Check <a href="https://docs.aws.amazon.com/health/latest/ug/choosing-a-region.html" target="_blank" rel="noopener">which Regions need a rule</a>, because a single one may not catch everything.</p>
+
+            <p>Trusted Advisor shrinks too. On Basic, the console shows <a href="https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html" target="_blank" rel="noopener">all service limit checks but only selected security and fault tolerance checks</a>, with no automatic updates. If a weekly review or an audit control relies on other checks, such as cost checks, plan for that gap.</p>
+
+            <p>I would search code, infrastructure templates and third-party tool settings for the <code>support</code>, <code>trustedadvisor</code> and <code>health</code> service clients, then check AWS CloudTrail, the log of API calls, for anything the search missed. It records <a href="https://docs.aws.amazon.com/awssupport/latest/user/logging-using-cloudtrail.html" target="_blank" rel="noopener">Support</a>, <a href="https://docs.aws.amazon.com/awssupport/latest/user/logging-using-cloudtrail-for-aws-trusted-advisor.html" target="_blank" rel="noopener">Trusted Advisor</a> and <a href="https://docs.aws.amazon.com/health/latest/ug/logging-using-cloudtrail.html" target="_blank" rel="noopener">Health</a> calls.</p>
+
+            <h2>What Business Support+ costs</h2>
+
+            <p>The price is the <a href="https://aws.amazon.com/premiumsupport/pricing" target="_blank" rel="noopener">greater of $29 a month per account or a tiered share of gross monthly AWS charges</a>, before discounts or credits: 9% of the first $10,000, 7% from $10,000 to $80,000, 5% from $80,000 to $250,000, and 3% above that.</p>
+
+            <p>Suppose one account spends $20,000 a month. The first $10,000 costs $900 and the next $10,000 costs $700, so support is $1,600. An account spending $2,000 pays $180. The $29 minimum only matters below about $322 of monthly charges.</p>
+
+            <p>Many small accounts add up differently. In the classic AWS account experience, <a href="https://aws.amazon.com/premiumsupport/faqs/" target="_blank" rel="noopener">each account carries its own minimum charge</a>, so enrolling 30 idle sandbox accounts would cost at least $870 a month. AWS says billing is instead aggregated across projects on the newer experience it calls AWS (new).</p>
+
+            <h2>Decide per account, or for the organization</h2>
+
+            <p>You can subscribe a single account, or the management account can <a href="https://docs.aws.amazon.com/awssupport/latest/user/changing-support-plans.html" target="_blank" rel="noopener">subscribe the whole organization</a> if AWS Organizations has all features enabled. Organization enrollment also covers accounts created or invited later, and an account that leaves drops to Basic. A paid plan carries a minimum subscription of one month.</p>
+
+            <p>So list the accounts, mark the ones that call these APIs or run anything you would open an urgent case about, and enroll those before January 1. For the rest, Basic may be enough, as long as nobody there needs technical support cases, which <a href="https://aws.amazon.com/premiumsupport/faqs/" target="_blank" rel="noopener">Basic customers cannot open</a>. The console where you change plans needs its own IAM (identity and access management) permissions, so find out who holds them while people are still around to ask.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="ebs-gp3a-billed-on-stored-data.html">EBS gp3a bills for stored data, but the free IOPS are gone</a></li>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="lambda-30-minute-timeout-limits.html">Lambda's 30-minute timeout does not lift your callers' own limits</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

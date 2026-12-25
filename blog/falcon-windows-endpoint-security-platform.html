@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keep your Falcon update rings as Windows adds new security APIs | Ni Yao</title>
+    <meta name="description" content="Windows endpoint security platform is out, but CrowdStrike Falcon support is listed for Q1 2027. Builds to check, questions to ask and policies to review.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/falcon-windows-endpoint-security-platform">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/falcon-windows-endpoint-security-platform">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Keep your Falcon update rings as Windows adds new security APIs">
+    <meta property="og:description" content="Windows endpoint security platform is out, but CrowdStrike Falcon support is listed for Q1 2027. Builds to check, questions to ask and policies to review.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Keep your Falcon update rings as Windows adds new security APIs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/crowdstrike.html">CrowdStrike</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run CrowdStrike Falcon on Windows, Microsoft's new Windows endpoint security platform is no reason to loosen your update controls yet. Microsoft <a href="https://techcommunity.microsoft.com/blog/windows-itpro-blog/whats-next-windows-endpoint-security-platform/4572663" target="_blank" rel="noopener">announced it as generally available</a> on Windows 11 in November 2026, but the same announcement lists Falcon support for the first quarter of 2027.</p>
+
+            <p>The platform gives security products a way to watch and block activity from user mode, where ordinary applications run. Kernel mode is the privileged core, where a faulty driver can crash the whole machine. Microsoft's <a href="https://learn.microsoft.com/windows/security/operating-system-security/driver-security/windows-endpoint-security-platform" target="_blank" rel="noopener">documentation</a> says the new interfaces let vendors provide protection without requiring kernel drivers.</p>
+
+            <h2>CrowdStrike describes an addition to its kernel protection</h2>
+
+            <p>In the announcement, Alex Ionescu, CrowdStrike's chief technology innovation officer, says the platform gives the company a new way to <a href="https://techcommunity.microsoft.com/blog/windows-itpro-blog/whats-next-windows-endpoint-security-platform/4572663" target="_blank" rel="noopener">"augment the kernel-level protection Falcon customers already count on"</a> while delivering new user-mode capabilities. That wording does not promise a Falcon sensor (the agent on each machine) without a kernel driver, and the announcement gives no date for one.</p>
+
+            <p>Falcon is one of several products on different schedules. Microsoft's table has Bitdefender's free antivirus and Sophos Endpoint in the fourth quarter of 2026, ESET in February 2027, and Microsoft Defender in the first quarter of 2027, in preview. SentinelOne, Trellix and TrendAI are listed for the first half of 2027. These are stated plans, and Microsoft tells customers to check with their provider.</p>
+
+            <h2>The Windows build is a prerequisite you can check now</h2>
+
+            <p>Microsoft says the platform is available <a href="https://techcommunity.microsoft.com/blog/winhec-online-blog/driver-quality-initiative-end-of-year-update/4584202" target="_blank" rel="noopener">starting with the October 28 non-security preview update</a> for Windows 11 versions 25H2 and 26H2. The programming interface overview puts the minimum builds at <a href="https://learn.microsoft.com/windows/win32/wesp/wesp-api-overview" target="_blank" rel="noopener">26200.9818 and 26300.9818</a> respectively. That overview, last updated on November 17, still labels the interfaces a preview whose behavior can change, although the announcement says generally available. Ask your vendor which of those states its release depends on.</p>
+
+            <p>Inventory your build numbers so you know which machines could use a new sensor design. Microsoft's platform documentation names Windows 11 only, so make no assumption about Windows 10 or Windows Server hosts.</p>
+
+            <h2>Questions to put to CrowdStrike before support arrives</h2>
+
+            <p>Ask which protections move to user mode, which stay in the kernel driver, and whether you can turn the new path on for one host group at a time. A good answer names the sensor version, the minimum Windows build and the way back.</p>
+
+            <p>Ask what happens if the user-mode part stops. The platform lets a product register rules that <a href="https://learn.microsoft.com/windows/win32/wesp/wesp-api-overview" target="_blank" rel="noopener">persist across restarts and keep applying while it is disconnected</a>, and others that vanish with the connection. Event notifications can be buffered, but new ones are dropped once the queue is full. You want to know which kind Falcon uses for blocking, and how a gap in telemetry would show up in the console.</p>
+
+            <p>Ask about early boot too. The persistent rules that also apply during early boot are <a href="https://learn.microsoft.com/windows/win32/wesp/wesp-api-overview" target="_blank" rel="noopener">limited to registry and boot-driver-load events</a> in the preview documentation.</p>
+
+            <p>Meanwhile, review the two Falcon policies that control change. The sensor update policy sets the sensor build and can <a href="https://developer.crowdstrike.com/cac/terraform/provider/sensor-update-policy/resources/sensor-update-policy/" target="_blank" rel="noopener">block updates during chosen time windows</a>. The separate content update policy controls when hosts get content updates, which can <a href="https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/" target="_blank" rel="noopener">add detections without sensor code changes</a>. For each of its four categories you can <a href="https://developer.crowdstrike.com/cac/terraform/provider/content-update-policy/resources/content-update-policy/" target="_blank" rel="noopener">choose a release ring or pause, delay general releases by up to 72 hours, or pin a version</a>, although system-critical content cannot be paused.</p>
+
+            <p>Check that your test machines, ordinary fleet and most sensitive servers do not all receive the same thing at the same moment. A delay also postpones new detections, so record who accepted that trade and for which hosts.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CrowdStrike</h2>
+            <ul>
+                <li><a href="zscaler-deal-nothing-changes-until-close.html">Until CrowdStrike closes on Zscaler, your contract is what counts</a></li>
+                <li><a href="topics/crowdstrike.html">All articles in CrowdStrike</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

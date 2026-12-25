@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Before buying Coval, price the repeat calls your pass rate needs | Ni Yao</title>
+    <meta name="description" content="Coval tests voice agents with simulated calls. See how many repeats it takes to show a low failure rate, what they cost, and how to check the grader.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/coval-voice-agent-testing-questions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/coval-voice-agent-testing-questions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Before buying Coval, price the repeat calls your pass rate needs">
+    <meta property="og:description" content="Coval tests voice agents with simulated calls. See how many repeats it takes to show a low failure rate, what they cost, and how to check the grader.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Before buying Coval, price the repeat calls your pass rate needs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you buy <a href="https://www.coval.ai/products/simulation" target="_blank" rel="noopener">Coval</a> to test a voice agent (software that holds a spoken phone or app conversation), decide how many times each test call must run before you pick a plan. One passing call shows that the agent can handle a situation. It says little about how often the agent fails at it.</p>
+            <p>Coval sells that testing as a service. A <a href="https://docs.coval.ai/concepts/simulations/overview" target="_blank" rel="noopener">simulated user driven by Coval</a> talks to your agent, and the conversation is scored against criteria you define. The company <a href="https://thenextweb.com/news/coval-28m-series-a-voice-ai-testing" target="_blank" rel="noopener">raised a $28 million Series A in June 2026</a> led by Norwest, for $31 million in total, and <a href="https://www.prnewswire.com/news-releases/coval-raises-28-million-series-a-to-define-safety-and-reliability-for-autonomous-voice-agents-302808740.html" target="_blank" rel="noopener">says more than 60 organizations use it</a>, including Zoom and Deepgram. The Next Web's report on the round names Hamming and Roark as competitors.</p>
+            <h2>One run per test case proves little</h2>
+            <p>A voice agent built on a language model can answer the same caller differently from one call to the next. In Coval's API, the setting for how often each test case runs <a href="https://docs.coval.ai/api-reference/runs/launch-run" target="_blank" rel="noopener">accepts 1 to 1,000 and defaults to 1</a>. The number of calls run at once also defaults to 1, whatever your plan allows.</p>
+            <p>A standard statistical shortcut, the <a href="https://en.wikipedia.org/wiki/Rule_of_three_(statistics)" target="_blank" rel="noopener">rule of three</a>, shows what repeats buy. If something never happens in n independent trials, the 95% confidence interval for its rate runs from zero to about 3/n. Thirty clean calls are therefore still consistent with a failure rate near 10%. To put the upper end near 1%, you need about 300 clean calls of the same scenario.</p>
+            <p>Coval's own <a href="https://www.coval.ai/blog/voice-ai-agent-evaluation-guide/" target="_blank" rel="noopener">evaluation guide</a> gives the same figures, with a caution: repeats of one test case share a prompt and a caller, so they are not fully independent. It advises widening the set of scenarios before adding repeats. I would treat 300 as a minimum and vary the simulated caller within each scenario. The bound says nothing about accents or requests your test set leaves out.</p>
+            <h2>What 9,000 test minutes cost</h2>
+            <p>Suppose you have 10 high-risk scenarios, such as canceling a payment, each call lasts 3 minutes, and you want 300 repeats of each. That is 9,000 simulation minutes. Coval's <a href="https://www.coval.ai/pricing" target="_blank" rel="noopener">monthly list prices</a> give these figures for doing it once in a month. They leave out what your own agent costs to run for those minutes.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Plan</th><th scope="col">Monthly fee and included minutes</th><th scope="col">Cost of 9,000 minutes</th><th scope="col">Calls at once</th><th scope="col">Shortest possible duration</th></tr></thead>
+            <tbody>
+            <tr><td>Starter</td><td data-label="Monthly fee and included minutes">$100, 100 minutes</td><td data-label="Cost of 9,000 minutes">$2,325</td><td data-label="Calls at once">5</td><td data-label="Shortest possible duration">30 hours</td></tr>
+            <tr><td>Growth</td><td data-label="Monthly fee and included minutes">$500, 1,000 minutes</td><td data-label="Cost of 9,000 minutes">$2,500</td><td data-label="Calls at once">25</td><td data-label="Shortest possible duration">6 hours</td></tr>
+            </tbody>
+            </table>
+            <p>Both plans charge $0.25 for each extra minute, so Growth's additional $400 buys 900 more included minutes, worth $225 at that rate. At this volume you would pay for Growth to get speed, unlimited metrics per call instead of 10, and 90 days of trace retention instead of 30. Enterprise starts at $4,500 a month and is where the page puts SAML single sign-on and private cloud deployment. I would run a small set on every code change and save the 300-repeat runs for releases that touch high-risk behavior.</p>
+            <h2>Questions to ask before you sign</h2>
+            <p>Repeats help only if the scoring is right. Coval's <a href="https://docs.coval.ai/concepts/metrics/types/llm-judge" target="_blank" rel="noopener">language model judges</a> (a second model that grades the call) can read the transcript or, for audio qualities, listen to the recording. The documentation warns that a different model may score the same evidence differently. Ask these questions, then check the answers in a trial on your own calls.</p>
+            <p>Which model grades, and what happens when it is retired? Coval says a backup model can finish an evaluation when one of its managed text judge models becomes unavailable or is retired. A good answer explains how you learn that this happened, since scores before and after may not compare.</p>
+            <p>How many results are UNKNOWN? A yes or no judge can return that when the transcript lacks evidence, and Coval's composite score leaves UNKNOWN criteria out of the fraction. A high score with many unknowns has checked less than it appears to.</p>
+            <p>How often does the judge catch a real failure? Have people label a sample that contains failures and compare. Coval's <a href="https://docs.coval.ai/guides/improving-metrics-with-human-review" target="_blank" rel="noopener">human review guide</a> notes that high agreement on a sample with almost no failures does not show how well a metric detects them.</p>
+            <p>What would a competitor charge for the same minutes? As of December 24, 2026, Roark's <a href="https://roark.ai/pricing" target="_blank" rel="noopener">pricing page</a> listed $0.10 per simulated minute on its $500-a-month Team plan, plus phone and speech provider costs and separate charges for metrics and transcription. Hamming's <a href="https://hamming.ai/pricing" target="_blank" rel="noopener">page</a> listed no prices. Send each vendor the same scenario count, repeat count, call length and metrics, and compare the totals.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="devin-what-pauses-when-budget-runs-out.html">Before buying Devin, find out what pauses when the budget runs out</a></li>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

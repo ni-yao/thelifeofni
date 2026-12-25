@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check catalog role users before upgrading to ServiceNow Brazil | Ni Yao</title>
+    <meta name="description" content="Brazil drops catalog roles from default request ACLs. How to find affected users, test them, and choose a replacement role.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-brazil-catalog-role-acls">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-brazil-catalog-role-acls">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check catalog role users before upgrading to ServiceNow Brazil">
+    <meta property="og:description" content="Brazil drops catalog roles from default request ACLs. How to find affected users, test them, and choose a replacement role.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check catalog role users before upgrading to ServiceNow Brazil</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>ServiceNow's Brazil release takes catalog roles off the default access rules for requests, so some people who can open request records before the upgrade may not be able to afterward. Before you upgrade production, find the users who hold a catalog role and no request management role, and test what they can still do.</p>
+
+            <p>Brazil is the ServiceNow release that reached <a href="https://www.servicenow.com/community/upgrades-and-patching-blogs/blog-1-kickstart-your-servicenow-brazil-release-guide/ba-p/3617254" target="_blank" rel="noopener">general availability on November 5, 2026</a>. An access control list (ACL) is a rule that decides who may read or change a table, record or field. According to the <a href="https://www.servicenow.com/docs/r/release-notes/service-catalog-rn.html" target="_blank" rel="noopener">Service Catalog release notes for Brazil</a>, ACLs on request management tables and fields no longer grant access based on the catalog role or the catalog administrator role (<a href="https://www.servicenow.com/docs/r/servicenow-platform/service-catalog/r_ServiceCatalogManagementTermsandRoles.html" target="_blank" rel="noopener"><code>catalog_admin</code></a>). The tables named include Request (<code>sc_request</code>), which holds an order, and Requested Item (<code>sc_req_item</code>), which holds each thing ordered.</p>
+
+            <h2>Who can lose access</h2>
+
+            <p>The same release notes say each affected ACL still lists at least one request management role. A user who depended on the catalog role alone no longer qualifies through those rules. Another ACL on the table may still let that user in, and the notes say the change covers only ACLs that the catalog team owns, without listing them.</p>
+
+            <p>That is why a list of role holders can overstate the problem. ServiceNow's <a href="https://www.servicenow.com/docs/r/platform-security/access-control/exploring-access-control-list.html" target="_blank" rel="noopener">ACL documentation</a> says that when two or more ACLs match at the same point in the processing order, passing any one of them is enough, while the matching table-level and field-level ACLs must both pass. A user might therefore keep a record through another rule and still lose a field on it, or lose nothing at all.</p>
+
+            <p>Start with teams whose only role for fulfilling orders is the catalog role. In a <a href="https://www.servicenow.com/community/itsm-forum/roles-needed-to-work-requested-items/td-p/513672" target="_blank" rel="noopener">2019 ServiceNow community thread</a>, a forum member recommends that role, named <code>catalog</code>, for people who handle only requested items, and describes teams that hold nothing else. Also check catalog administrators who look at or fix submitted orders, and integration accounts that were given a catalog role to read requests. The last two are suggestions, since the release notes do not list affected job types. The notes also speak of "catalog-related" roles without saying whether narrower ones such as <code>catalog_manager</code> or <code>catalog_editor</code> are included.</p>
+
+            <h2>What to check in a test instance</h2>
+
+            <ol>
+            <li>List users, groups and integration accounts with <code>catalog</code> or <code>catalog_admin</code>, then cross off anyone who also has a request management role. Count inherited roles too, because one role can contain others.</li>
+            <li>Upgrade a sub-production copy and <a href="https://www.servicenow.com/docs/r/platform-security/access-control/c_AccessControlRulesDebug.html" target="_blank" rel="noopener">impersonate the remaining users with security rule debugging on</a>, which shows the ACL rules each one passes and fails. Try the lists, forms, fields, reports and integrations they use.</li>
+            <li>Review the upgrade's skipped records. The upgrade <a href="https://www.servicenow.com/docs/r/platform-administration/upgrade-center/uc-resolve-skipped-update.html" target="_blank" rel="noopener">skips objects that you have customized</a>, so an ACL your team edited may keep its old role list. Decide for each one whether to keep your version, merge the new one or revert.</li>
+            <li>Give a request management role only where the job needs it, and retest.</li>
+            </ol>
+
+            <p>Step 3 matters even if testing shows no problem, because a skipped ACL can hide the change on your instance. One customer <a href="https://www.servicenow.com/community/developer-forum/ootb-acls-record-that-has-customer-updates-record-even-though-it/m-p/3623168" target="_blank" rel="noopener">reported in November 2026</a> that a Brazil upgrade had skipped many ACLs that it had not customized.</p>
+
+            <h2>Pick the replacement role with care</h2>
+
+            <p>The request management roles are not a like-for-like swap. This is how ServiceNow's <a href="https://www.servicenow.com/docs/r/it-service-management/request-management/req-mgmnt-roles-instld-itsm.html" target="_blank" rel="noopener">role reference</a> and its <a href="https://www.servicenow.com/docs/r/employee-service-management/employee-experience-foundation/ec-to-do-approval-roles.html" target="_blank" rel="noopener">page on approval roles</a>, both in their Brazil editions, describe four of them. Confirm the definitions on your own instance.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Role</th><th scope="col">What it gives</th><th scope="col">Catch</th></tr></thead>
+            <tbody>
+            <tr><td><code>sn_request_read</code></td><td data-label="What it gives">Read access to requests and requested items</td><td data-label="Catch">The two pages disagree on whether it is limited to approvers</td></tr>
+            <tr><td><code>sn_request_approver_read</code></td><td data-label="What it gives">Read access to requests for which the user has an approval record</td><td data-label="Catch">No help to someone who is not an approver</td></tr>
+            <tr><td><code>sn_request_write</code></td><td data-label="What it gives">Write access to requests and requested items</td><td data-label="Catch">Also contains other roles, including task editing and read access to the configuration management database (CMDB)</td></tr>
+            <tr><td><code>sn_request_comment_write</code></td><td data-label="What it gives">Write access to comments on requested items</td><td data-label="Catch">Does not work without write access to the table</td></tr>
+            </tbody>
+            </table>
+
+            <p>Check the read role before you assign it. The role reference says <code>sn_request_read</code> gives access "only for a user who is also an approver" of the request or item. The approval page says the same role "does not check for approving records". As of December 15, 2026, both pages were marked as updated on September 10, 2026. If the second one is right, the role may open every request, so test it with an order that the user does not approve.</p>
+
+            <p>The role reference also warns that <code>sn_request_read</code> may change and says not to assign it to users without the <code>business_stakeholder</code> role. <code>sn_request_write</code> gives far more than looking. For a read-only support group, I would test the read role first, and a narrow custom ACL if it does not fit, before handing out write access.</p>
+
+            <p>The change is part of Brazil itself, so plan these tests whichever release you upgrade from. The release notes give no upgrade step for it, but ServiceNow's <a href="https://www.servicenow.com/community/upgrades-and-patching-blogs/blog-1-kickstart-your-servicenow-brazil-release-guide/ba-p/3617254" target="_blank" rel="noopener">release guide</a> does: "Identify those users before upgrading and assign the right request management role."</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="servicenow-sandbox-escape-check-build.html">A ServiceNow patch number alone does not prove you have the fix</a></li>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A status page can show 100% uptime while your requests fail | Ni Yao</title>
+    <meta name="description" content="How status page uptime weights partial and degraded incidents, where vendors' rules differ, and what to measure for your own SLO instead.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/status-page-uptime-is-not-your-sli">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/status-page-uptime-is-not-your-sli">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A status page can show 100% uptime while your requests fail">
+    <meta property="og:description" content="How status page uptime weights partial and degraded incidents, where vendors' rules differ, and what to measure for your own SLO instead.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A status page can show 100% uptime while your requests fail</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>The uptime percentage on a vendor's status page is often a score built from how incidents were labeled, and it can read 100% for a period in which some of your requests failed. Do not copy it into a service level objective (SLO, your reliability target), a dependency review or a vendor comparison as if it were measured availability.</p>
+
+            <p>GitHub shows how this works. In an <a href="https://github.blog/news-insights/company-news/bringing-more-transparency-to-githubs-status-page/" target="_blank" rel="noopener">April 17, 2026 post</a>, it described three incident levels and published uptime per service over 90 days. A Major Outage counts for its full duration, a Partial Outage for 30% of it, and Degraded Performance, defined as "operational but impaired," for nothing, because "the service remains functional." A one-hour partial outage therefore counts as 18 minutes of downtime.</p>
+
+            <h2>The same history gives different percentages</h2>
+
+            <p>GitHub's <a href="https://www.githubstatus.com/" target="_blank" rel="noopener">status page</a> says it is "Powered by Atlassian Statuspage." Statuspage's <a href="https://support.atlassian.com/statuspage/docs/display-historical-uptime-of-components" target="_blank" rel="noopener">documented formula</a> uses the same weights, ignores degraded and maintenance states, and cannot be configured. Its customers can also edit a past day's outage time, for example to correct an incident that was left open.</p>
+
+            <p>Another status page provider, incident.io, uses a different rule. <a href="https://docs.incident.io/status-pages/uptime-calculation" target="_blank" rel="noopener">Its documentation</a> counts a partial outage as fully down and degraded performance as fully up.</p>
+
+            <p>Suppose a component spends five hours of a 90-day window (129,600 minutes) in partial outage, and is otherwise healthy.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Rule</th><th scope="col">Downtime counted</th><th scope="col">Uptime shown</th></tr></thead>
+            <tbody>
+            <tr><td>Partial outage weighted at 30%</td><td data-label="Downtime counted">90 minutes</td><td data-label="Uptime shown">99.93%</td></tr>
+            <tr><td>Partial outage counted in full</td><td data-label="Downtime counted">300 minutes</td><td data-label="Uptime shown">99.77%</td></tr>
+            <tr><td>Same five hours labeled degraded, under either rule</td><td data-label="Downtime counted">0 minutes</td><td data-label="Uptime shown">100%</td></tr>
+            </tbody>
+            </table>
+
+            <p>Against a 99.9% bar, which allows 129.6 minutes in that window, the first row passes and the second fails. Under the 30% rule, a component can spend 432 minutes, or 7.2 hours, in partial outage and still show 99.9%.</p>
+
+            <h2>Count failed requests on your own side</h2>
+
+            <p>A status color also says little about what share of traffic failed. Google's Site Reliability Engineering (SRE) book says a time-based availability metric is <a href="https://sre.google/sre-book/embracing-risk/" target="_blank" rel="noopener">"usually not meaningful"</a> for Google's globally distributed services, because some part of a service is almost always up, and it uses the share of successful requests instead. Google's SRE Workbook likewise recommends expressing a service level indicator (SLI, the measurement behind an SLO) as <a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener">good events divided by total events</a>, and discusses measuring at the load balancer or the client to get closer to what users see.</p>
+
+            <p>For a dependency, that means recording the outcome of every call your service makes to it: success, error or timeout. Suppose your traffic is steady, your SLO is 99.9% of requests over 90 days, and a dependency causes 5% of your requests to fail for 10 hours. That equals 30 minutes of total failure (600 minutes times 0.05), or about 23% of your 129.6-minute error budget, the amount of failure the SLO permits. If the vendor labels those hours degraded, its uptime figure does not move under either rule above.</p>
+
+            <p>Incident reports can tell you more than the colors. GitHub's <a href="https://github.blog/news-insights/company-news/github-availability-report-october-2026/" target="_blank" rel="noopener">availability report for October 2026</a>, for example, says web and API request failures peaked at 8.9% in one October 7 write outage and 9.3% in a second. Those are peaks across thousands of organizations, so they still cannot tell you what your own calls experienced.</p>
+
+            <h2>What to ask before you cite the number</h2>
+
+            <p>Ask whether the number comes from incident labels or from monitoring checks, which the status page tool openstatus <a href="https://www.openstatus.dev/docs/concept/uptime-calculation-and-values" target="_blank" rel="noopener">uses by default</a>. Even those checks are not your requests. Then ask which states count as downtime and at what weight, who chooses the state during an incident, by what threshold, and whether past entries can be changed. A good answer names an error rate or latency threshold for each level and says where revisions are recorded. If whoever runs the incident decides, that can be reasonable, but the percentage then rests partly on judgment.</p>
+
+            <p>If you run a status page yourself, print the counting rule next to the percentage, and write down the failure rate that moves a component from degraded to partial outage. Then check the last quarter's degraded incidents against your request logs. If any of them used a meaningful part of the error budget, either the threshold or the label was wrong for the people relying on that page.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="overload-outlives-its-trigger.html">An overload can outlast its trigger, so plan how to cut load</a></li>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

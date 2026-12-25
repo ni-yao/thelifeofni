@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Some Gemini cache writes will cost extra on Google Cloud from January 12 | Ni Yao</title>
+    <meta name="description" content="Google Cloud will bill cache writes at 1.25 times the input price for some Gemini models. See which ones and when caching still pays.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gemini-4-cache-write-charge-google-cloud">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gemini-4-cache-write-charge-google-cloud">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Some Gemini cache writes will cost extra on Google Cloud from January 12">
+    <meta property="og:description" content="Google Cloud will bill cache writes at 1.25 times the input price for some Gemini models. See which ones and when caching still pays.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Some Gemini cache writes will cost extra on Google Cloud from January 12</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud-ai.html">Google Cloud AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>From January 12, 2027, Google Cloud will charge more for input that some Gemini models write into their prompt cache: <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">1.25 times the standard input price by default</a>, according to its release notes for Gemini 4 Hydrogen and later models. If your application sends long requests that rarely repeat each other, its input bill can rise by up to 25% with no change on your side.</p>
+
+            <p>A prompt cache keeps the processed form of the beginning of a request, so that a later request starting the same way pays less for that part. On Google Cloud, implicit caching, the automatic kind, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview" target="_blank" rel="noopener">is enabled by default in every project</a>. Gemini 4 <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon" target="_blank" rel="noopener">Neon</a> and <a href="https://docs.cloud.google.com/gemini/platform/models/guides/gemini-4-hydrogen" target="_blank" rel="noopener">Hydrogen</a> support only this kind, for shared openings of at least 4,096 tokens (a token is a chunk of text, often part of a word). Shorter requests fall below that minimum and should see no change.</p>
+
+            <h2>Check the cache write column for your model</h2>
+
+            <p>The <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">Google Cloud price list</a> has cache read and cache write columns for Gemini 4. These are the standard rates for global endpoints, in dollars per million tokens. Non-global endpoints cost 10% more.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Cache write from January 12</th><th scope="col">Cache read</th></tr></thead>
+            <tbody>
+            <tr><td>Gemini 4 Neon</td><td data-label="Input">$3.00</td><td data-label="Cache write from January 12">$3.75</td><td data-label="Cache read">$0.15</td></tr>
+            <tr><td>Gemini 4 Hydrogen</td><td data-label="Input">$1.50</td><td data-label="Cache write from January 12">$1.875</td><td data-label="Cache read">$0.075</td></tr>
+            </tbody>
+            </table>
+
+            <p>The same list shows write prices for Gemini Helium and Gemini Titanium, but "N/A" in the write column for Gemini 4 Carbon and Argon. If you run one of those two, the list shows no new charge.</p>
+
+            <p>Do not copy the rules from the Gemini API, Google's separate developer service, without checking. <a href="https://aistudio.google.com/docs/caching" target="_blank" rel="noopener">Its caching page</a> says the write charge covers all Gemini 4 models and, for now, leaves out batch jobs (requests queued for later processing). The Google Cloud price list, by contrast, shows a Hydrogen write price of $0.9375 in its batch and deferred table.</p>
+
+            <h2>A cached share of about 21% is the line</h2>
+
+            <p>Writing replaces the ordinary input charge for those tokens; it is <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview" target="_blank" rel="noopener">not a separate storage fee</a>. A read costs 0.05 times the input price. Take the worst case at the default rate, in which every input token that is not read from the cache gets written to it. If a share <em>h</em> of your input comes from the cache, each input token then costs 1.25 minus 1.2 times <em>h</em>, relative to the base price. With caching off it costs 1.00. The two are equal when <em>h</em> is about 0.21. If only part of the rest is written, the line is lower.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Cached share of input</th><th scope="col">Relative input cost before January 12</th><th scope="col">From January 12</th><th scope="col">With caching off</th></tr></thead>
+            <tbody>
+            <tr><td>0%</td><td data-label="Relative input cost before January 12">1.00</td><td data-label="From January 12">1.25</td><td data-label="With caching off">1.00</td></tr>
+            <tr><td>21%</td><td data-label="Relative input cost before January 12">0.80</td><td data-label="From January 12">1.00</td><td data-label="With caching off">1.00</td></tr>
+            <tr><td>50%</td><td data-label="Relative input cost before January 12">0.53</td><td data-label="From January 12">0.65</td><td data-label="With caching off">1.00</td></tr>
+            <tr><td>80%</td><td data-label="Relative input cost before January 12">0.24</td><td data-label="From January 12">0.29</td><td data-label="With caching off">1.00</td></tr>
+            </tbody>
+            </table>
+
+            <p>So an agent that resends a long history on every step still comes out far ahead with caching, although it will pay more than before. A document extraction job whose long requests share little is the case to change. Suppose it sends 100,000 requests a day to Hydrogen, each with 20,000 input tokens that are never reused. Input costs $3,000 a day at the base rate and $3,750 at the write rate. Output is billed separately.</p>
+
+            <p>To find your own share, divide <code>cachedContentTokenCount</code>, the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview" target="_blank" rel="noopener">response field that counts cached input tokens</a>, by the total input token count. Do it for each workload, because an average over a chat agent and a one-off extraction job hides the second.</p>
+
+            <h2>Settle the controls before January 12</h2>
+
+            <p>The same date brings <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon" target="_blank" rel="noopener">cache controls with a configurable time to live</a> (TTL, how long an entry stays usable), and Google says longer retention costs more. The price list rows above show a single write price, so find out what a longer TTL costs before setting one.</p>
+
+            <p>For workloads below the line, Google Cloud already documents <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention" target="_blank" rel="noopener">a switch that turns off all caching for a project</a>. An Agent Platform administrator sets <code>disableCache</code> to <code>true</code> in the project's <code>cacheConfig</code>, and the change applies to all regions. It also ends cached reads for everything else in the project, so use it only where no workload benefits from them. The page does not mention the write charge, so check your first bill after January 12.</p>
+
+            <p>The Gemini API has <a href="https://aistudio.google.com/docs/caching" target="_blank" rel="noopener">a finer control</a>: <code>cache_control={"mode": "off"}</code> stops writes for one request and still allows reads of what is already cached. Do not copy it to Google Cloud. Version 3.12.0 of Google's Python SDK, released on December 18, <a href="https://github.com/googleapis/python-genai/blob/v3.12.0/google/genai/models.py" target="_blank" rel="noopener">raises an error there</a>, saying the parameter is "only supported in Gemini Developer API mode".</p>
+
+            <p>The Gemini API page also gives Gemini 4 a default minimum TTL of five minutes from January 12. Google Cloud's data retention page gives only a maximum, 24 hours. If your agent waits more than a few minutes between steps, for a human approval or a slow tool, do not assume the next step will hit the cache. Measure it, and compare the price of a longer TTL with the price of writing the context again.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud AI</h2>
+            <ul>
+                <li><a href="google-semantic-governance-skips-streaming.html">Google's new agent policy check does not inspect streamed responses</a></li>
+                <li><a href="memory-bank-sessions-iam-roles.html">Agent Platform User no longer grants access to sessions and memories</a></li>
+                <li><a href="topics/google-cloud-ai.html">All articles in Google Cloud AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

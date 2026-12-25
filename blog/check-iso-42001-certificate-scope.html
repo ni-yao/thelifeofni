@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An ISO 42001 certificate only covers what its scope names | Ni Yao</title>
+    <meta name="description" content="How to check which AI products a vendor's ISO/IEC 42001 certificate covers, what stays your job, and why it is not EU AI Act conformity.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-iso-42001-certificate-scope">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-iso-42001-certificate-scope">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An ISO 42001 certificate only covers what its scope names">
+    <meta property="og:description" content="How to check which AI products a vendor's ISO/IEC 42001 certificate covers, what stays your job, and why it is not EU AI Act conformity.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An ISO 42001 certificate only covers what its scope names</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>When a vendor says it is ISO/IEC 42001 certified, ask which products the certificate names before you accept that as an answer in a security or AI review. The certificate does not certify your application, and on its own it does not show that anything meets the EU AI Act.</p>
+            <p>The standard <a href="https://www.iso.org/standard/42001" target="_blank" rel="noopener">sets requirements for an AI management system</a>, meaning the policies, objectives and processes an organization uses to develop, provide or use AI responsibly. A certificate for it has a stated scope, and a company name on a slide does not tell you where that scope ends.</p>
+            <h2>Published scope lists differ between vendors</h2>
+            <p>Three large vendors show how to look it up.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Vendor</th><th scope="col">What it publishes about scope</th><th scope="col">Where to get the certificate</th></tr></thead>
+            <tbody>
+            <tr><td>Microsoft</td><td data-label="What it publishes about scope"><a href="https://learn.microsoft.com/compliance/regulatory/offering-iso-42001" target="_blank" rel="noopener">Nine named services</a>, including Microsoft Foundry, Microsoft Copilot Studio and GitHub Copilot (page updated September 11, 2026)</td><td data-label="Where to get the certificate">Service Trust Portal</td></tr>
+            <tr><td>Google Cloud</td><td data-label="What it publishes about scope"><a href="https://cloud.google.com/security/compliance/iso-42001" target="_blank" rel="noopener">Thirteen named products</a>, including Gemini Enterprise, Document AI, Speech-to-Text and Google Workspace with Gemini</td><td data-label="Where to get the certificate">Compliance Reports Manager</td></tr>
+            <tr><td>Amazon Web Services (AWS)</td><td data-label="What it publishes about scope"><a href="https://aws.amazon.com/blogs/security/aws-completed-its-second-iso-iec-420012023-surveillance-audit/" target="_blank" rel="noopener">A blog post</a> names Amazon Bedrock, Amazon Q Business, Amazon Textract and Amazon Transcribe (November 2024) and AWS DevOps Agent (added November 2026). The <a href="https://aws.amazon.com/compliance/iso-42001-faqs/" target="_blank" rel="noopener">FAQ page</a> says the services in scope are listed in the certificate</td><td data-label="Where to get the certificate">AWS Artifact</td></tr>
+            </tbody>
+            </table>
+            <p>Match the names against your architecture, component by component. Suppose a design uses a hosted model, a speech service and a search index. Each needs to appear in a scope document, or be written down as not covered. If a product has been renamed, or your feature is in preview (released early, before general availability), ask the vendor to confirm in writing whether the audit included it.</p>
+            <h2>Your own system is a separate audit</h2>
+            <p>Using a certified service does not pass the certificate on to you. AWS says <a href="https://aws.amazon.com/compliance/iso-42001-faqs/" target="_blank" rel="noopener">"Your organization is not automatically certified by association."</a> Microsoft says customers that need their own certification can use Microsoft's in the assessment, but that they are <a href="https://learn.microsoft.com/compliance/regulatory/offering-iso-42001" target="_blank" rel="noopener">responsible for engaging an assessor</a> to evaluate their own controls and implementation.</p>
+            <p>For a technical seller, this belongs in the statement of work. Write which party answers for the prompts, the data sources, access permissions, output testing and human review. A vendor's certificate is evidence about the vendor's part.</p>
+            <h2>The EU AI Act points to a different standard</h2>
+            <p>Buyers in the European Union may ask whether the certificate settles AI Act compliance. It does not. A <a href="https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards_en" target="_blank" rel="noopener">harmonized standard</a> is a European standard written at the European Commission's request. Once its reference is published in the EU's Official Journal, applying it <a href="https://digital-strategy.ec.europa.eu/en/policies/ai-act-standardisation" target="_blank" rel="noopener">creates a presumption of compliance</a> with the legal requirements it covers.</p>
+            <p>The first one for the AI Act is EN 18286, and its reference was <a href="https://eur-lex.europa.eu/eli/dec_impl/2026/2274/oj/eng" target="_blank" rel="noopener">published on October 14, 2026</a>. The Commission says it was <a href="https://digital-strategy.ec.europa.eu/en/policies/ai-act-standardisation" target="_blank" rel="noopener">designed to help providers of high-risk systems</a> comply with Article 17, which <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-17" target="_blank" rel="noopener">requires a quality management system</a>. In the Act, the <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3" target="_blank" rel="noopener">provider</a> is the organization that develops a system, or has it developed, and puts it on the market or into service under its own name. That may be you, not your vendor. The law firm Orrick <a href="https://www.orrick.com/en/Insights/2026/10/First-Harmonised-Technical-Standard-Published-Under-the-EU-AI-Act" target="_blank" rel="noopener">notes</a> that EN 18286 shares its structure with ISO/IEC 42001, but that following ISO/IEC 42001 alone does not give the presumption.</p>
+            <p>Using EN 18286 is voluntary, and it does not cover the whole Act. The high-risk obligations themselves <a href="https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force" target="_blank" rel="noopener">apply from December 2, 2027</a> for the uses <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3" target="_blank" rel="noopener">listed in Annex III</a>, such as recruitment or credit scoring, and from August 2, 2028 for AI built into regulated products under Annex I.</p>
+            <h2>Four questions for the vendor</h2>
+            <ol>
+            <li>Can we have the certificate and its scope statement? A good answer is a document or a portal link, with an expiry date.</li>
+            <li>Which of the components in our design are named in it? A good answer goes through them one by one and admits the gaps.</li>
+            <li>Who issued it, and who accredited the issuer? AWS, for example, <a href="https://aws.amazon.com/compliance/iso-42001-faqs/" target="_blank" rel="noopener">names Schellman Compliance as its certification body</a>, accredited by the ANSI National Accreditation Board.</li>
+            <li>If our system is high-risk under the AI Act, what are you providing toward it beyond this certificate? A good answer names documents and responsibilities, and says who, if anyone, is applying EN 18286.</li>
+            </ol>
+            <p>If the vendor cannot answer the second question, treat the certificate as background and review the product on its own evidence.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="size-ai-pilot-for-peak-rate-limits.html">The same AI traffic counts differently against each provider's limits</a></li>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="ai-search-data-readiness-permissions.html">Fix document permissions before you add an AI assistant</a></li>
+                <li><a href="eu-ai-act-dates-buyers-after-omnibus.html">The EU AI Act delay did not move the chatbot notice</a></li>
+                <li><a href="ai-acceptance-criteria-survive-model-retirement.html">Acceptance tests for AI have to outlive the model</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The renamed Grok TypeScript SDK now calls api.grok.com by default | Ni Yao</title>
+    <meta name="description" content="Grok's TypeScript SDK 0.2.17 moves its default host from api.x.ai to api.grok.com. Check allowlists, proxies, CSP and test mocks before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/grok-sdk-default-host-moves-to-api-grok-com">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/grok-sdk-default-host-moves-to-api-grok-com">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="The renamed Grok TypeScript SDK now calls api.grok.com by default">
+    <meta property="og:description" content="Grok's TypeScript SDK 0.2.17 moves its default host from api.x.ai to api.grok.com. Check allowlists, proxies, CSP and test mocks before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>The renamed Grok TypeScript SDK now calls api.grok.com by default</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/x-and-xai.html">X and xAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Version 0.2.17 of the official Grok TypeScript SDK, dated December 18, 2026, <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.17/CHANGELOG.md" target="_blank" rel="noopener">changes the default API host</a> from <code>api.x.ai</code> to <code>api.grok.com</code>. If your network or your tests only know the old name, a routine dependency update can break calls that worked before.</p>
+
+            <p>The SDK (software development kit) is the library your code uses to call Grok. Its changelog calls this a behavior change. A client created without a <code>baseURL</code> setting now sends requests to <code>https://api.grok.com/v1</code>, and its realtime voice connection goes to <code>wss://api.grok.com/v1/realtime</code>. The changelog also says <code>https://api.x.ai/v1</code> keeps working, and gives no end date for it.</p>
+
+            <h2>The package rename and the host change are separate steps</h2>
+
+            <p>The package was also renamed. The old one, <code>@xai-official/sdk</code>, stops at version 0.2.14 and is <a href="https://registry.npmjs.org/@xai-official/sdk" target="_blank" rel="noopener">marked deprecated on npm</a> in favor of <code>@grok/sdk</code>. The project's <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.17/README.md" target="_blank" rel="noopener">README</a> tells users to install the new name and change their imports. Installing the latest <code>@grok/sdk</code> also moves you to the new host.</p>
+
+            <p>You can do one without the other. The default host is one constant in the source, and it changed between <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.16/src/constants.ts" target="_blank" rel="noopener">0.2.16</a> and <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.17/src/constants.ts" target="_blank" rel="noopener">0.2.17</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Package and version</th><th scope="col">Default host</th></tr></thead>
+            <tbody>
+            <tr><td><code>@xai-official/sdk</code> 0.2.14 (last release)</td><td data-label="Default host"><code>api.x.ai</code></td></tr>
+            <tr><td><code>@grok/sdk</code> 0.2.10 to 0.2.16</td><td data-label="Default host"><code>api.x.ai</code></td></tr>
+            <tr><td><code>@grok/sdk</code> 0.2.17</td><td data-label="Default host"><code>api.grok.com</code></td></tr>
+            </tbody>
+            </table>
+
+            <p>A patch update can bring this change in without anyone editing <code>package.json</code>. Under npm's version rules, <a href="https://github.com/npm/node-semver/blob/main/README.md" target="_blank" rel="noopener">a caret range on a 0.x release</a> such as <code>^0.2.16</code> accepts any later 0.2 version, including 0.2.17. The README labels the SDK experimental and advises you to pin an exact version. A committed lockfile also holds the version you have until something updates it, so read its diff in your next dependency pull request.</p>
+
+            <h2>Where the old hostname is written down</h2>
+
+            <p>The changelog names four places to look. An outbound firewall allowlist that permits only <code>api.x.ai</code> will refuse the new host. A proxy rule keyed on the hostname, for example one that adds logging or routes traffic, may stop matching. In a browser app, a Content Security Policy (the header that limits which servers a page may contact) has to allow the new address, including the <code>wss://</code> form if you use realtime voice. A test mock that intercepts <code>api.x.ai</code> will no longer intercept, so a test could try to reach the real service.</p>
+
+            <p>I would search the repository and the infrastructure configuration for <code>api.x.ai</code> before upgrading. Then either allow <code>api.grok.com</code> alongside the old name, or keep the old host explicitly while the network change goes through review.</p>
+
+            <pre class="code-block"><code>import { Grok } from "@grok/sdk";
+
+const client = new Grok({
+  baseURL: "https://api.x.ai/v1", // remove once api.grok.com is allowed
+});</code></pre>
+
+            <p>The standalone <code>connectRealtime</code> function, which the README recommends for browsers, ignores that setting and <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.17/src/realtime.ts" target="_blank" rel="noopener">takes its own <code>baseURL</code></a>. Your API key variable can stay as it is. The client <a href="https://github.com/xai-org/xai-sdk-ts/blob/v0.2.17/src/env.ts" target="_blank" rel="noopener">reads <code>XAI_API_KEY</code> first</a> and falls back to <code>GROK_API_KEY</code>.</p>
+
+            <h2>The docs use the new host, the Python SDK does not</h2>
+
+            <p>The change is not limited to TypeScript. The company behind Grok, which now calls itself <a href="https://spacexsi.com/news" target="_blank" rel="noopener">SpaceX Super Intelligence</a> or SpaceXSI, gives <code>https://api.grok.com</code> as the inference address in its <a href="https://docs.grok.com/developers/rest-api-reference/inference" target="_blank" rel="noopener">API reference</a>, so code written from the current docs will call it too. As of December 25, 2026, the latest Python SDK, 1.21.0, <a href="https://github.com/xai-org/xai-sdk-python/blob/v1.21.0/src/xai_sdk/client.py" target="_blank" rel="noopener">still defaults to <code>api.x.ai</code></a>, and code that sets its own base URL keeps calling whatever you configured. Expect to allow both hostnames.</p>
+
+            <p>Do not turn your search into a blanket replacement, though. It also finds <code>management-api.x.ai</code>, which the same reference still lists for managing API keys, teams and billing.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in X and xAI</h2>
+            <ul>
+                <li><a href="grok-api-ramp-limit-slow-down.html">Grok API can return 429 even when you are under your rate limit</a></li>
+                <li><a href="topics/x-and-xai.html">All articles in X and xAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

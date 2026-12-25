@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Context graphs can be free, but agent calls on them are metered | Ni Yao</title>
+    <meta name="description" content="Per-call costs worked out from AWS's own AWS Context pricing example, why they may run higher, and what to check before a pilot.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aws-context-free-graph-metered-calls">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aws-context-free-graph-metered-calls">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AWS Context graphs can be free, but agent calls on them are metered">
+    <meta property="og:description" content="Per-call costs worked out from AWS's own AWS Context pricing example, why they may run higher, and what to check before a pilot.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AWS Context graphs can be free, but agent calls on them are metered</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>AWS Context can build and store its map of your data for nothing, but you pay whenever your agents search it or ask it a question. AWS made the service <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/" target="_blank" rel="noopener">generally available on December 1, 2026</a>, and its own pricing example that starts with a free graph still comes to $1,955.85 a month once the one-time trial credit is used up.</p>
+
+            <p>The service builds a context graph, a map of how a company's data connects and what it means, which agents query before they answer. According to the <a href="https://aws.amazon.com/data/context/pricing/" target="_blank" rel="noopener">pricing page</a>, creation and storage are free for graphs built from the metadata of supported AWS structured data services, including Aurora, RDS, DynamoDB, Redshift, Athena and S3. Agent operations, such as retrieval, search and feedback, cost $0.04 per agent-unit, AWS's measure of the inference and compute its agents use. Building graphs from documents and other sources also uses agent-units, and storing them costs $5 per gigabyte a month.</p>
+
+            <h2>What one call costs in AWS's example</h2>
+
+            <p>The pricing page does not give a fixed number of units per call and says the figure depends on response mode and workload. Its <a href="https://aws.amazon.com/data/context/pricing/" target="_blank" rel="noopener">second worked example</a> does give call counts and unit totals for a quality team querying DynamoDB tables, so you can divide one by the other. The per-call columns below are that division, and the monthly figures are units times $0.04.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Operation</th><th scope="col">Calls a month</th><th scope="col">Units per call</th><th scope="col">Price per call</th><th scope="col">Monthly cost</th></tr></thead>
+            <tbody>
+            <tr><td>Agentic retrieval</td><td data-label="Calls a month">30,000</td><td data-label="Units per call">0.831</td><td data-label="Price per call">$0.0332</td><td data-label="Monthly cost">$996.90</td></tr>
+            <tr><td>Feedback agent</td><td data-label="Calls a month">45,000</td><td data-label="Units per call">0.313</td><td data-label="Price per call">$0.0125</td><td data-label="Monthly cost">$562.95</td></tr>
+            <tr><td>Graph search</td><td data-label="Calls a month">40,000</td><td data-label="Units per call">0.188</td><td data-label="Price per call">$0.0075</td><td data-label="Monthly cost">$300.00</td></tr>
+            <tr><td>Graph traversal</td><td data-label="Calls a month">80,000</td><td data-label="Units per call">0.030</td><td data-label="Price per call">$0.0012</td><td data-label="Monthly cost">$96.00</td></tr>
+            </tbody>
+            </table>
+
+            <p>The total is $1,955.85. A one-time trial of 3,750 units, usable in the first 30 days, takes $150 off the first month, which gives AWS's $1,805.85.</p>
+
+            <p>Do not treat 0.83 units as the price of a question. The same page says the whole trial would pay for <a href="https://aws.amazon.com/data/context/pricing/" target="_blank" rel="noopener">about 2,700 retrieval calls with answer generation</a>, which works out to about 1.39 units, or $0.056, per call. That is roughly two thirds more than in the example, and the page does not explain the gap. (For search and traversal, the two agree.) At 100,000 questions a month, you would pay about $3,300 at the example's rate and about $5,600 at the trial's.</p>
+
+            <h2>Choose who runs the retrieval loop</h2>
+
+            <p>You can let AWS do the reasoning or do it in your own agent. The managed operation, <code>AgenticRetrieve</code>, searches the graph, follows relationships and returns an answer. With it, the <a href="https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval.html" target="_blank" rel="noopener">documentation says</a> AWS chooses the model, the searches, the traversal depth and the time budget. To control those, AWS tells you to call the search and traversal operations from your own agent.</p>
+
+            <p>In the example, one agentic retrieval costs as much as about four searches or 28 traversals. That does not make the do-it-yourself route cheaper by default: AWS's price includes the model work, while in your own agent you pay separately for the tokens (the chunks of text a model bills by) that your model uses to read the results and decide the next step. During the trial, run the same real questions both ways and compare the totals.</p>
+
+            <h2>What to settle before a pilot</h2>
+
+            <p>Check where your data is. AWS Context runs in US East (N. Virginia), US West (Oregon) and Europe (Ireland), and <a href="https://docs.aws.amazon.com/pdfs/context/latest/userguide/context-ug.pdf" target="_blank" rel="noopener">does not support cross-Region access</a>, so each data source must be in the same Region as the context.</p>
+
+            <p>Check which parts you need are finished. AWS's <a href="https://aws.amazon.com/data/context/features/" target="_blank" rel="noopener">features page</a> marks these as preview, among others: ontologies (models of business concepts, such as "customer", that the service links to your data), the feedback loop, the Databricks and Snowflake connections, and Amazon RDS for PostgreSQL, MySQL, MariaDB and SQL Server. In those RDS databases, agents can <a href="https://docs.aws.amazon.com/pdfs/context/latest/userguide/context-ug.pdf" target="_blank" rel="noopener">discover metadata but not query the data</a>.</p>
+
+            <p>Decide whether you need feedback, the second-largest line in the example. The feedback loop learns from traces, records of what your agents did, and runs for a context only <a href="https://docs.aws.amazon.com/context/latest/userguide/feedback-loop.html" target="_blank" rel="noopener">after you turn on trace analysis</a>. The pricing page does not say what triggers a feedback call, so measure retrieval on its own first.</p>
+
+            <p>Finally, plan your own spending alarm. The pricing page marks budgets in agent-units as <a href="https://aws.amazon.com/data/context/pricing/" target="_blank" rel="noopener">"Coming soon"</a> (page copy of December 22, 2026). Until they arrive, set a cost alert in <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html" target="_blank" rel="noopener">AWS Budgets</a>, whose data can run hours behind, and cap how often an agent may retrieve for one task. A lower <code>maxIterations</code>, the <a href="https://docs.aws.amazon.com/context/latest/userguide/control-scope-depth-and-timing.html" target="_blank" rel="noopener">limit on model steps per question</a>, also costs less, according to AWS.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="bedrock-budget-blocking-whole-accounts.html">AWS's new AI budgets can block Bedrock, but only whole accounts</a></li>
+                <li><a href="agentcore-evaluations-price-cut-trace-size.html">AgentCore's 10x cheaper evaluations depend on your session size</a></li>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Blueprints assignments freeze on December 31, 2026 | Ni Yao</title>
+    <meta name="description" content="From December 31, 2026, Azure Blueprints assignments can only be read or deleted. What to change first, what to export, and how to replace the locks.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-blueprints-assignment-freeze">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-blueprints-assignment-freeze">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Azure Blueprints assignments freeze on December 31, 2026">
+    <meta property="og:description" content="From December 31, 2026, Azure Blueprints assignments can only be read or deleted. What to change first, what to export, and how to replace the locks.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Azure Blueprints assignments freeze on December 31, 2026</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>From December 31, 2026, existing Azure Blueprints assignments <a href="https://learn.microsoft.com/azure/governance/blueprints/blueprint-retirement" target="_blank" rel="noopener">can no longer be modified</a>, a month before the service is retired on January 31, 2027. If an assignment locks resources that you still need to change or delete, you have until December 30 at the latest to switch its locking mode. After that, your remaining lever is to delete the assignment.</p>
+            <p>Azure Blueprints, which is still in preview, <a href="https://learn.microsoft.com/azure/governance/blueprints/overview" target="_blank" rel="noopener">packages templates, policy assignments and role assignments</a> and applies them to a subscription. Its locks are <a href="https://learn.microsoft.com/azure/governance/blueprints/concepts/resource-locking" target="_blank" rel="noopener">deny assignments</a>, rules that block an action even when a role would allow it.</p>
+
+            <h2>After December 30, you can only read and delete</h2>
+            <p>The <a href="https://learn.microsoft.com/azure/governance/blueprints/blueprint-retirement-faq" target="_blank" rel="noopener">retirement FAQ</a> says that from December 31 updates are fully disabled, while reading and deleting remain available. New assignments have been blocked since October 31, so a deleted one cannot be recreated.</p>
+            <p>Microsoft documents <a href="https://learn.microsoft.com/azure/governance/blueprints/concepts/resource-locking" target="_blank" rel="noopener">two ways to release the locks</a>: update the assignment to "Don't Lock", or delete it. The freeze leaves only the second. Deleting an assignment leaves its resources in place, unless an API call sets <a href="https://learn.microsoft.com/rest/api/blueprints/assignments/delete" target="_blank" rel="noopener"><code>deleteBehavior=all</code></a>, which deletes what the assignment created. Check policy assignments afterward: Microsoft's sample <a href="https://github.com/Azure/azure-blueprints/blob/master/skills/azure-blueprints-migration/SKILL.md" target="_blank" rel="noopener">migration skill for AI assistants</a> warns that embedded ones can be removed too.</p>
+            <p>At retirement, Microsoft says, it <a href="https://learn.microsoft.com/azure/governance/blueprints/blueprint-retirement-faq" target="_blank" rel="noopener">removes all remaining locks</a>, and definitions and assignments that you have not exported are permanently deleted. Deployed resources stay, but the lock no longer stops anyone whose role permits changing or deleting them. The API and the Azure CLI and PowerShell commands stop working too, so fix any pipeline that calls them.</p>
+
+            <h2>Export first, then replace the locks</h2>
+            <p>Start with the inventory. The <a href="https://learn.microsoft.com/azure/governance/blueprints/blueprint-retirement" target="_blank" rel="noopener">retirement page</a> points to a view of impacted resources by subscription, and warns that it misses definitions saved at a management group (a container for several subscriptions) that are not assigned anywhere. The Blueprints portal lists those.</p>
+            <p>The <code>Az.Blueprint</code> PowerShell module can <a href="https://learn.microsoft.com/azure/governance/blueprints/how-to/import-export-ps" target="_blank" rel="noopener">export a definition and its artifacts</a> as JSON files. That page covers definitions only, so save each assignment too, from the portal or with the REST API's <a href="https://learn.microsoft.com/rest/api/blueprints/assignments/get" target="_blank" rel="noopener">Get call</a>, which returns its parameters, locking mode and excluded principals (identities the lock ignores).</p>
+            <p>The recommended replacement is <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks" target="_blank" rel="noopener">deployment stacks</a>, which manage the resources in a Bicep or ARM template as one unit and can apply deny settings to them. You first have to <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/migrate-blueprint" target="_blank" rel="noopener">convert the exported JSON into a template</a>. Microsoft's <a href="https://learn.microsoft.com/azure/governance/blueprints/migrate-to-template-specs" target="_blank" rel="noopener">step-by-step guide</a> calls the two deny modes similar to the old locks.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Blueprints locking mode</th><th scope="col">Closest deployment stack setting</th></tr></thead>
+            <tbody>
+            <tr><td>Don't Lock</td><td data-label="Closest deployment stack setting"><code>None</code></td></tr>
+            <tr><td>Do Not Delete</td><td data-label="Closest deployment stack setting"><code>DenyDelete</code></td></tr>
+            <tr><td>Read Only</td><td data-label="Closest deployment stack setting"><code>DenyWriteAndDelete</code></td></tr>
+            </tbody>
+            </table>
+            <p>The same guide deploys the stack first, confirms that its deny settings are applied, and only then removes the blueprint assignment. That order may fail under a Read Only lock, because the lock <a href="https://learn.microsoft.com/azure/governance/blueprints/concepts/resource-locking" target="_blank" rel="noopener">exempts only</a> the assignment's own identity and the principals you excluded. Through December 30 you can switch such an assignment to Do Not Delete, which allows changes. Check the impact first, because the update also <a href="https://learn.microsoft.com/azure/governance/blueprints/how-to/update-existing-assignments" target="_blank" rel="noopener">redeploys the blueprint's templates</a>. After the freeze, the fallback for a Read Only assignment is to have the new template ready, delete the assignment, create the stack at once, and treat the interval as unprotected.</p>
+
+            <h2>Stack locks have their own gaps</h2>
+            <p>Do not assume that a matching setting gives matching protection. Check these documented limits against what each assignment protects.</p>
+            <ul>
+            <li>A Blueprints lock on a resource <a href="https://learn.microsoft.com/azure/governance/blueprints/concepts/resource-locking" target="_blank" rel="noopener">also applies to its child resources</a>, such as the rules in a network security group. A stack covers children that its template does not define <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks-known-issues" target="_blank" rel="noopener">only if you apply the settings to child scopes</a>. Even then, if the template defines a resource group, the resources in it are protected only if the template defines them too.</li>
+            <li>Like Blueprints locks, deny settings cover management operations, <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks" target="_blank" rel="noopener">not data operations</a>. They also skip resources that Azure creates implicitly, such as the virtual machines behind a managed Kubernetes cluster.</li>
+            <li>A stack created at resource group scope <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks-known-issues" target="_blank" rel="noopener">does not stop someone deleting that group</a>. Microsoft advises deploying at subscription scope and defining the group in the template.</li>
+            <li>Protecting a resource does not stop someone <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks-known-issues" target="_blank" rel="noopener">moving it to another resource group</a>, and the stack's protection does not move with it.</li>
+            </ul>
+            <p>The Azure Deployment Stack Contributor role cannot create or delete a stack's deny assignments; the <a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks" target="_blank" rel="noopener">Azure Deployment Stack Owner role</a> can. Assign that to the deploying identity before you delete any blueprint assignment.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-postgresql-14-extended-support.html">Azure starts charging extra for PostgreSQL 14 on February 1, 2027</a></li>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
