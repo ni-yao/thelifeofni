@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Limit what an agent can do after it reads untrusted text | Ni Yao</title>
+    <meta name="description" content="Adaptive attacks beat prompt injection filters. Compare design patterns that restrict an agent's actions, and what each still leaves open.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/prompt-injection-design-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/prompt-injection-design-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Limit what an agent can do after it reads untrusted text">
+    <meta property="og:description" content="Adaptive attacks beat prompt injection filters. Compare design patterns that restrict an agent's actions, and what each still leaves open.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Limit what an agent can do after it reads untrusted text</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>Do not let a filter be the only thing between untrusted text and a tool that can send data or change something. Prompt injection is text in a web page, email or document that a language model follows as if it were an instruction. A study first posted on October 10, 2025 tested attackers who adjust to the defence in front of them, and <a href="https://arxiv.org/abs/2510.09023" target="_blank" rel="noopener">bypassed 12 published defences</a> against jailbreaks and injections, most with success rates above 90 percent.</p>
+            <p>The authors' complaint is that defences are often scored against fixed attack strings or weak automated searches. When you read a vendor's block rate, ask whether the testers had seen how the defence works and were allowed to keep trying. A filter still removes crude attempts and gives you something to alert on. It should not be what makes a dangerous action acceptable.</p>
+            <h2>Remove one of three capabilities</h2>
+            <p>Meta proposed a rule for this on October 31, 2025. Until detection is reliable, an agent should have <a href="https://ai.meta.com/blog/practical-ai-agent-security/" target="_blank" rel="noopener">no more than two of three properties</a> in one session: it processes untrusted input, it can reach private data or sensitive systems, and it can change state or communicate outside.</p>
+            <p>Suppose a support agent reads incoming customer email, looks up account records and sends replies. It has all three. You could have a person approve each reply, restrict it to a fixed template sent only to the address on file, or split reading and sending into separate sessions with a narrow, validated hand-off between them. Meta says an agent that needs all three should not run without supervision.</p>
+            <h2>Choose a structure that limits what injected text can reach</h2>
+            <p>A paper on <a href="https://arxiv.org/html/2506.08837v3" target="_blank" rel="noopener">design patterns for securing agents</a> states the principle: once an agent has read untrusted input, it must be constrained so that the input cannot trigger consequential actions. The table compares four of the paper's six patterns.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Pattern</th><th scope="col">How it works</th><th scope="col">What an attacker can still do</th><th scope="col">Fits</th></tr></thead><tbody>
+            <tr><td>Action selector</td><td data-label="How it works">The model picks from fixed actions and never sees tool output</td><td data-label="What an attacker can still do">Very little through tool data, at the cost of flexibility</td><td data-label="Fits">Fixed menus, such as linking to an order or to the password settings</td></tr>
+            <tr><td>Plan, then execute</td><td data-label="How it works">The list of calls is fixed before untrusted data is read</td><td data-label="What an attacker can still do">Change the content or arguments of a planned call</td><td data-label="Fits">Tasks whose steps are known up front</td></tr>
+            <tr><td>Map and reduce</td><td data-label="How it works">An isolated model handles each document and returns a constrained value</td><td data-label="What an attacker can still do">Falsify the value for its own document</td><td data-label="Fits">Screening many files</td></tr>
+            <tr><td>Two models</td><td data-label="How it works">A planner with tools never sees untrusted text; a second model without tools reads it</td><td data-label="What an attacker can still do">Corrupt what the second model returns</td><td data-label="Fits">Assistants that summarise and then act</td></tr>
+            </tbody></table>
+            <p>None of these makes output trustworthy. In the screening case, a hostile document can still argue its way to a good score. With plan then execute, a fixed decision to send an email <a href="https://arxiv.org/html/2506.08837v3" target="_blank" rel="noopener">does not stop injected text from changing what the email says</a>, so validate arguments (recipient, amount, file path) in ordinary code outside the model.</p>
+            <h2>Start by listing what each agent can touch</h2>
+            <p>For every agent, write down where its input comes from, what private data its credentials reach and every way it can send information out. Count indirect routes too, such as fetching a web address the model chose or rendering an image link. Where all three appear, decide which one to remove or which actions need approval, and show the approver the actual arguments, not a summary written by the model.</p>
+            <p>The rule has <a href="https://ai.meta.com/blog/practical-ai-agent-security/" target="_blank" rel="noopener">stated limits</a>. Meta says it does not cover other agent risks, including mistakes, made-up answers or excessive privileges, and that lower-consequence effects such as misleading text remain. A design can satisfy it and still fail if a user confirms a warning without reading it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

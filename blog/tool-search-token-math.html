@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price tool search against your cache hit rate before counting savings | Ni Yao</title>
+    <meta name="description" content="A worked calculation of what deferring tool definitions saves with and without prompt caching, and how Claude and OpenAI differ.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/tool-search-token-math">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/tool-search-token-math">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Price tool search against your cache hit rate before counting savings">
+    <meta property="og:description" content="A worked calculation of what deferring tool definitions saves with and without prompt caching, and how Claude and OpenAI differ.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Price tool search against your cache hit rate before counting savings</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>Tool search can cut the context that tool definitions occupy by most of their size, but how much money that saves depends on whether those definitions were already cached. Instead of loading every tool schema into the model's context at the start, tool search keeps most of them out and lets the model look up the few it needs. Anthropic's documentation gives an example in which five connected services use <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">about 55,000 tokens of definitions</a> before the model does any work, and says search typically reduces this by over 85 percent.</p>
+            <h2>The same saving at three cache hit rates</h2>
+            <p>Suppose an agent makes 10,000 model calls a day with those 55,000 tokens, and search brings the loaded definitions down to 15 percent, or 8,250 tokens. <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Claude Sonnet 5.6 is listed</a> at $2 per million input tokens, $2.50 to write a five-minute cache and $0.10 to read it. The table prices only the tool definitions, treats every uncached token in the two cached rows as a cache write, and assumes the same hit rate with and without search.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Cache hit rate</th><th scope="col">All tools loaded, per day</th><th scope="col">With tool search, per day</th><th scope="col">Difference</th></tr></thead><tbody>
+            <tr><td>No caching</td><td data-label="All tools loaded, per day">$1,100</td><td data-label="With tool search, per day">$165</td><td data-label="Difference">$935</td></tr>
+            <tr><td>90 percent</td><td data-label="All tools loaded, per day">$187</td><td data-label="With tool search, per day">$28</td><td data-label="Difference">$159</td></tr>
+            <tr><td>100 percent</td><td data-label="All tools loaded, per day">$55</td><td data-label="With tool search, per day">$8</td><td data-label="Difference">$47</td></tr>
+            </tbody></table>
+            <p>The percentage saved is the same in every row. The dollars differ by a factor of about twenty. A team that already caches well should expect the bottom rows at best. Definitions that search finds <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching" target="_blank" rel="noopener">are appended to the conversation</a> instead of sitting in the cached start of the prompt, so each conversation pays for them uncached once, and the model spends output tokens on the query. Tool search <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">has no separate meter</a>, and loaded definitions are billed as ordinary input tokens.</p>
+            <p>To run this for your own agent, take the token count of your definitions from a real request, your daily model calls, and your measured cache hit rate. Then check the bill after a week, because the 85 percent figure is the vendor's and your tool mix will differ.</p>
+            <h2>Accuracy may justify it before cost does</h2>
+            <p>Anthropic says Claude's ability to pick the right tool <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">degrades beyond 30 to 50 available tools</a>. Its guidance is to consider search from 10 tools or 10,000 tokens of definitions, and to skip it with fewer than 10 tools, when every request uses every tool, or when definitions are tiny. Keep the three to five most used tools loaded so that common requests need no search.</p>
+            <p>Search adds a new way to fail: the model cannot call a tool it did not find. Before switching, collect real requests with the tool each one should use, and measure how often that tool is in the results. Names and descriptions now do retrieval work, so write them in the words users use for the task.</p>
+            <h2>What differs between Claude and OpenAI</h2>
+            <p>With both vendors you mark rarely used tools with <code>defer_loading: true</code>, and what a search finds is added after the existing context, which preserves the cache. What the model sees before it searches is different, and that changes your numbers. Of your tools, Claude at first sees <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">only the search tool and those you did not defer</a>. An OpenAI model <a href="https://developers.openai.com/api/docs/guides/tools-tool-search" target="_blank" rel="noopener">still sees the name and description</a> of a function that is deferred on its own, so the saving is mostly the parameter schema. OpenAI therefore recommends namespaces, which are groups of functions (it suggests fewer than 10 each) that show up as one name and description.</p>
+            <p>Both also let your application do the lookup, which helps when the available tools depend on the customer or project. OpenAI then accepts tools that were not in the original request. With Claude's tool search, <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool" target="_blank" rel="noopener">every definition still goes into each request</a>, and a deferred tool cannot carry a cache breakpoint.</p>
+            <p>Claude's built-in search comes in regular expression and keyword-ranking (BM25) variants, for Claude 4.5 and later. On Amazon Bedrock, AWS says it <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-anthropic-claude-messages-tool-use.html" target="_blank" rel="noopener">works through the InvokeModel API and the <code>bedrock-mantle</code> endpoint</a>, but not through the Converse API. OpenAI's version works in the Responses API with <a href="https://developers.openai.com/api/docs/guides/tools-tool-search" target="_blank" rel="noopener">GPT-5.4 and later</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

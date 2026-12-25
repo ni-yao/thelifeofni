@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A token cost estimate needs a cache hit rate, not only a price list | Ni Yao</title>
+    <meta name="description" content="A worked monthly estimate for one AI use case: the same traffic costs $435 to $1,950 on one model, depending on caching and batch processing.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/token-cost-estimate-caching-batch">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/token-cost-estimate-caching-batch">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A token cost estimate needs a cache hit rate, not only a price list">
+    <meta property="og:description" content="A worked monthly estimate for one AI use case: the same traffic costs $435 to $1,950 on one model, depending on caching and batch processing.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A token cost estimate needs a cache hit rate, not only a price list</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>A token estimate built from a price list alone can be wrong by a factor of two. The same use case on the same model costs very different amounts depending on how much of each prompt the provider can reuse from its cache and whether the work can wait, so ask about both before quoting a number.</p>
+
+            <p>A token, a short piece of text, is the unit that model providers bill by. Input tokens are what you send and output tokens are what the model generates. Suppose a support desk sends a model 100,000 requests a month. Each one has 5,000 tokens of instructions and reference text that never change, plus 1,000 tokens that do, and is billed for 500 output tokens. That is 500 million fixed input tokens, 100 million variable ones and 50 million output tokens.</p>
+
+            <h2>The same traffic, five bills</h2>
+
+            <p>The rates are for Claude Sonnet 5.6 on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Anthropic's pricing page</a>, read in December 2026: per million tokens, $2 input, $10 output, $2.50 to write the cache and $0.10 to read it. OpenAI's <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">pricing page</a> listed the same four figures for GPT-6.2 Sol, for requests of up to 272,000 input tokens. Its cache write rate is for a 30-minute cache, while Anthropic's $2.50 buys a 5-minute one. Equal rates do not mean equal bills, because the same text can be a different number of tokens on another model.</p>
+
+            <p>A prompt cache stores the unchanging start of a prompt so later requests can reuse it at the read rate. The hit rate below is the share of requests that find it there. A batch is a set of requests submitted to be completed later, for which Anthropic takes 50% off input and output.</p>
+
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Scenario</th><th scope="col">Fixed text</th><th scope="col">Variable text</th><th scope="col">Output</th><th scope="col">Month</th></tr></thead><tbody>
+            <tr><td>No caching</td><td data-label="Fixed text">$1,000</td><td data-label="Variable text">$200</td><td data-label="Output">$500</td><td data-label="Month">$1,700</td></tr>
+            <tr><td>Cache, 90% hits</td><td data-label="Fixed text">$170</td><td data-label="Variable text">$200</td><td data-label="Output">$500</td><td data-label="Month">$870</td></tr>
+            <tr><td>Cache, no hits</td><td data-label="Fixed text">$1,250</td><td data-label="Variable text">$200</td><td data-label="Output">$500</td><td data-label="Month">$1,950</td></tr>
+            <tr><td>Batch, no caching</td><td data-label="Fixed text">$500</td><td data-label="Variable text">$100</td><td data-label="Output">$250</td><td data-label="Month">$850</td></tr>
+            <tr><td>Batch, 90% hits</td><td data-label="Fixed text">$85</td><td data-label="Variable text">$100</td><td data-label="Output">$250</td><td data-label="Month">$435</td></tr>
+            </tbody></table>
+
+            <p>The fixed text at 90% hits is 450 million tokens read at $0.10 ($45) and 50 million written at $2.50 ($125). With these rates, caching it pays off once more than about 21% of requests hit. Below that, the write premium costs more than the reads save.</p>
+
+            <h2>Where the hit rate comes from</h2>
+
+            <p>The shape of the traffic decides it. Anthropic's <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">prompt caching documentation</a> gives a default lifetime of 5 minutes, refreshed on each use, and requires the cached segment to be 100 percent identical. A busy desk keeps the cache warm. One that gets a request every ten minutes overnight misses every time, unless it pays $4 per million tokens to write a 1-hour cache instead. A timestamp near the top of the prompt breaks the match on every request, and a customer name there breaks it between customers. Parallel requests sent before the first response starts also miss.</p>
+
+            <p>So ask for requests per hour across a whole week, not a monthly total. Then check the estimate in a pilot with the usage fields the API returns, which separate tokens written to the cache, tokens read from it and uncached input.</p>
+
+            <h2>What moves the number after that</h2>
+
+            <p>The batch rows are only for work that can wait, such as nightly ticket summaries, not for a person waiting for an answer. The discount combines with caching, but Anthropic gives cache hits in a batch <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing" target="_blank" rel="noopener">on a best-effort basis</a> and says users typically see 30% to 98%, so do not assume 90% there.</p>
+
+            <p>Output deserves its own test. If requests average 1,000 output tokens instead of 500, the 90% case rises from $870 to $1,370. Run real requests and read the billed count, because the tokens a Claude model spends on thinking are <a href="https://platform.claude.com/docs/en/build-with-claude/thinking/pricing" target="_blank" rel="noopener">billed as output</a> whether or not the response shows them.</p>
+
+            <p>Model choice moves this bill most. At Claude Haiku 5.5's rates for prompts up to 100,000 tokens ($0.10 input, $0.50 output), the uncached month is $85 instead of $1,700. Whether the smaller model answers well enough is a question for your evaluation set, not the price list.</p>
+
+            <p>Finally, add what the table leaves out: retries, test and evaluation runs, extra calls if the design chains several model steps, and any premium for keeping processing in one region. Anthropic lists 1.1 times for US-only inference on Claude 4.6 and later models, and OpenAI lists a 10% uplift for regional processing on models released on or after March 5, 2026. Hosting through a cloud provider can carry its own prices, so quote from the page that matches how the customer will buy.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="ai-acceptance-criteria-survive-model-retirement.html">Acceptance tests for AI have to outlive the model</a></li>
+                <li><a href="ai-privacy-review-retention-by-feature.html">A no-training promise does not answer the retention question</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

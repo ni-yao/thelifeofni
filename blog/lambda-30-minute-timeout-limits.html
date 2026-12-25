@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lambda's 30-minute timeout does not lift your callers' own limits | Ni Yao</title>
+    <meta name="description" content="Lambda functions can run 30 minutes, but API gateways, SQS visibility, some event sources and retries need separate checks.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/lambda-30-minute-timeout-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/lambda-30-minute-timeout-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Lambda's 30-minute timeout does not lift your callers' own limits">
+    <meta property="og:description" content="Lambda functions can run 30 minutes, but API gateways, SQS visibility, some event sources and retries need separate checks.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Lambda's 30-minute timeout does not lift your callers' own limits</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Since AWS <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">announced it on November 19, 2026</a>, on-demand Lambda Event Functions (ordinary event-driven functions, billed per use) can run for 30 minutes instead of 15. Raising the setting only changes how long your code may run. The service that calls the function, the queue that feeds it and the client waiting for the answer each keep their own clock.</p>
+
+            <p>The <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html" target="_blank" rel="noopener">default timeout is still 3 seconds and the maximum is now 1,800</a>. AWS says the longer limit applies in <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">all commercial regions at standard Lambda pricing</a>. The function keeps its runtime, handler, IAM (Identity and Access Management) role and network configuration.</p>
+
+            <h2>Synchronous callers often give up much earlier</h2>
+            <p>A synchronous call is one where the caller holds the connection open for the result. If the caller stops waiting, <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-services.html" target="_blank" rel="noopener">the function keeps running and you pay for the time</a>. The caller sees a failure while the work may still succeed, and a retry can then do it twice.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Caller</th><th scope="col">How long it waits</th></tr></thead>
+            <tbody>
+            <tr><td>Amazon Cognito user pool trigger</td><td data-label="How long it waits">5 seconds</td></tr>
+            <tr><td>API Gateway REST API</td><td data-label="How long it waits">29 seconds by default</td></tr>
+            <tr><td>API Gateway HTTP API</td><td data-label="How long it waits">30 seconds at most</td></tr>
+            <tr><td>Lambda function URL</td><td data-label="How long it waits">Until the function returns</td></tr>
+            <tr><td>AWS Step Functions (Standard workflows)</td><td data-label="How long it waits">Until the function returns</td></tr>
+            </tbody>
+            </table>
+            <p>The figures come from the <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-services.html" target="_blank" rel="noopener">Lambda documentation on caller timeouts</a>, and the announcement names <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">Standard workflows</a> for Step Functions. If you invoke the function from your own code with an AWS SDK, AWS says to <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">lengthen the client's read and socket timeouts</a> too. For a web request that takes minutes, I would accept the request, return a job ID and do the work asynchronously.</p>
+
+            <h2>Queue settings and event sources need their own check</h2>
+            <p>If the function reads from Amazon Simple Queue Service (SQS), a message being processed is hidden from other consumers for the visibility timeout. Raise that <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html" target="_blank" rel="noopener">before you raise the function timeout</a>. AWS advises <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">at least six times the function timeout</a>, which for a 30-minute function means at least three hours. The downside is a slow retry. When the function fails, the message <a href="https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html" target="_blank" rel="noopener">reappears only after the visibility timeout runs out</a>, so it can wait up to three hours.</p>
+            <p>Some event source mappings (the pollers that read a queue or stream and invoke your function) do not get the new limit. Those for Amazon MQ and Amazon DocumentDB <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">stay at 14 minutes</a>. So do Kafka mappings created before November 19, 2026, unless they use provisioned mode. Check the creation date of an old Kafka mapping before you rely on a longer run.</p>
+
+            <h2>Longer runs raise the cost of a retry</h2>
+            <p>For asynchronous invocations, Lambda retries a failed or timed-out function <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">up to two times by default</a>. Suppose a function hangs until a 30-minute timeout on every attempt. Three attempts can bill 90 minutes of compute for one event, twice what the same pattern cost at 15 minutes. Make the handler safe to run again, save progress as you go, and send exhausted events to a dead-letter queue or failure destination that someone watches.</p>
+            <p>Set the timeout from measured duration plus a margin, not from the maximum. A function that normally takes 40 seconds and is allowed 30 minutes can sit on a stuck network call for the whole half hour before anything reports an error. Set shorter timeouts on the calls inside your code so that they fail first.</p>
+            <p>Other forms of Lambda have different ceilings. Web Functions, which run your code as an HTTP server, <a href="https://docs.aws.amazon.com/lambda/latest/dg/web-functions-how-it-works.html" target="_blank" rel="noopener">allow up to 15 minutes per request</a>. Functions on Lambda Managed Instances (Lambda running on EC2 instances in your account) <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html" target="_blank" rel="noopener">allow up to 90 minutes for asynchronous and most event source invocations</a>, while their synchronous calls <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">share the 30-minute limit</a>. The start-up (init) limit for on-demand functions remains <a href="https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/" target="_blank" rel="noopener">10 seconds</a>. If start-up takes longer, Lambda <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html" target="_blank" rel="noopener">runs it again at the first invocation, under the function timeout</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="rds-postgresql-14-end-of-support.html">RDS PostgreSQL 14 starts costing extra on March 1, 2027</a></li>
+                <li><a href="s3-intelligent-tiering-default-storage-class.html">S3 Intelligent-Tiering as a default does not move existing objects</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

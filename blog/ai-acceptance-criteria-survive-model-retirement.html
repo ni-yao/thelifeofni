@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceptance tests for AI have to outlive the model | Ni Yao</title>
+    <meta name="description" content="Model versions retire, sometimes on 60 days' notice. Six clauses that make AI acceptance criteria something a customer can run again.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ai-acceptance-criteria-survive-model-retirement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ai-acceptance-criteria-survive-model-retirement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Acceptance tests for AI have to outlive the model">
+    <meta property="og:description" content="Model versions retire, sometimes on 60 days' notice. Six clauses that make AI acceptance criteria something a customer can run again.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Acceptance tests for AI have to outlive the model</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>Write the acceptance criteria for an AI feature as a test the customer can run again, not as a sign-off that happens once. The model you demonstrate has a limited life, and before it is retired somebody has to show that the replacement is good enough.</p>
+
+            <h2>The model under your sign-off has an end date</h2>
+
+            <p>Anthropic says it gives <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">at least 60 days' notice before retiring</a> a publicly released model, and requests fail once the model is retired. Claude Sonnet 4.5 shows the pace: notice on September 30, 2026, and retirement on November 30 on the platforms that Anthropic operates.</p>
+
+            <p>Microsoft's <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements" target="_blank" rel="noopener">lifecycle policy for Foundry models</a> sets a minimum of 6 or 12 months of availability for generally available models, depending on the family, with at least 60 days' notice before retirement. Preview models can go with 15 days' notice. On Standard deployment types, which bill per token, Microsoft upgrades retiring model versions automatically, so behaviour can change without a release on your side. A deployment that opts out of upgrades <a href="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/model-versions" target="_blank" rel="noopener">stops working when its model is retired</a>. Provisioned deployments, which reserve capacity, are not upgraded for you, and calls to a retired model return an error.</p>
+
+            <p>Amazon Bedrock keeps <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html" target="_blank" rel="noopener">its own schedule</a>: most models get a six-month Legacy period before end of life, some get 45 days, and migration does not happen automatically. AWS says its dates may differ from the ones a model's maker publishes, so check the platform the customer buys from. All three companies publish retirement dates per model, some only as an earliest date. Look yours up before you sign.</p>
+
+            <h2>Clauses worth writing into the statement of work</h2>
+
+            <p>Each of these turns a later argument into a task with an owner.</p>
+
+            <ol>
+            <li><strong>Name what was accepted.</strong> Record the model identifier and version, the platform, the deployment type, the prompt version and the retrieval sources. Without these, a later failure cannot be compared with anything.</li>
+            <li><strong>Deliver the test set.</strong> The inputs, the expected behaviour and the grading rules belong to the customer and ship with the system. Include cases that must be refused or handed to a person.</li>
+            <li><strong>Set thresholds by type of failure.</strong> A clumsy sentence and an invented refund policy should not share one average. Allow a rate for the first and state a zero-tolerance rule, checked on every run, for the second.</li>
+            <li><strong>Say how results are judged.</strong> If a model grades the answers, keep that grader's version fixed too, and have a person review a sample. The grader will be retired as well, so repeat that review when it is replaced. Otherwise the ruler can change along with the thing being measured.</li>
+            <li><strong>Define the triggers for a rerun.</strong> A retirement notice, an automatic upgrade, a prompt change, a new document source and a material change in the kind of questions users ask are all reasons.</li>
+            <li><strong>Price the rerun.</strong> State who watches for notices, who runs the tests, who pays for the model calls and who may approve the replacement.</li>
+            </ol>
+
+            <h2>What to do when the notice arrives</h2>
+
+            <p>Run the old and the candidate model on the same test set while both are still available, and keep the old model's answers, because you cannot produce new ones after it is retired. Sixty days is short if the test set has to be written first. Read the individual failures as well as the totals, because a replacement can score the same overall while failing on different cases. Then check cost and latency, which can move with the model even when quality holds.</p>
+
+            <p>Passing the test does not prove the system is safe or correct on inputs nobody thought to include. Keep monitoring live traffic, and add each real failure to the set so the next migration is tested against it. The notice periods above are the providers' published policies as of December 2026. A contract or a later policy change can differ, so check the current page before you promise a support window.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="ai-privacy-review-retention-by-feature.html">A no-training promise does not answer the retention question</a></li>
+                <li><a href="token-cost-estimate-caching-batch.html">A token cost estimate needs a cache hit rate, not only a price list</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
