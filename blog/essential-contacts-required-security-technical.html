@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Use group addresses for Google Cloud security and technical contacts | Ni Yao</title>
+    <meta name="description" content="Google Cloud now requires Security and Technical contacts on organizations older than 90 days. Use monitored groups, since they replace its role-based fallback.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/essential-contacts-required-security-technical">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/essential-contacts-required-security-technical">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Use group addresses for Google Cloud security and technical contacts">
+    <meta property="og:description" content="Google Cloud now requires Security and Technical contacts on organizations older than 90 days. Use monitored groups, since they replace its role-based fallback.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Use group addresses for Google Cloud security and technical contacts</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud.html">Google Cloud</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Google Cloud now says that organizations and standalone projects (those with no organization above them) older than 90 days need Essential Contacts for Security and Technical notices. A shared, monitored group address set on the organization, or on the standalone project, covers this. Choose it with care, because your own contacts take the place of the role-based recipients that Google otherwise picks.</p>
+
+            <p>Essential Contacts is Google Cloud's directory of email addresses for each type of notice. A <a href="https://docs.cloud.google.com/resource-manager/docs/release-notes" target="_blank" rel="noopener">release note dated December 22, 2026</a> states the requirement. One address in the All category satisfies both, and contacts set on an organization or folder <a href="https://docs.cloud.google.com/resource-manager/docs/managing-notification-contacts" target="_blank" rel="noopener">count for the folders and projects below</a>. If they are missing, the console prompts you to add them, and the <a href="https://docs.cloud.google.com/resource-manager/docs/managing-notification-contacts" target="_blank" rel="noopener">dialog returns 24 hours after you dismiss it</a>. The pages cited here name no penalty beyond that.</p>
+
+            <h2>Your contacts replace the role-based fallback</h2>
+
+            <p>With nothing configured, notices still go somewhere. Google <a href="https://docs.cloud.google.com/resource-manager/docs/essential-contacts-fallback-contacts" target="_blank" rel="noopener">falls back to people who hold certain IAM roles</a> (IAM is the cloud's permission system), but only when no custom contact exists for that category on the resource, its parent folders or the organization.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Category</th><th scope="col">Fallback recipient</th><th scope="col">Who Google suggests you list</th></tr></thead>
+            <tbody>
+            <tr><td>Security</td><td data-label="Fallback recipient">Organization Administrator</td><td data-label="Who Google suggests you list">Security and incident response teams, the security operations center, the CISO</td></tr>
+            <tr><td>Technical</td><td data-label="Fallback recipient">Project Owner</td><td data-label="Who Google suggests you list">IT operations, site reliability and on-call engineers, technical support</td></tr>
+            </tbody>
+            </table>
+
+            <p>The suggestions come from the <a href="https://docs.cloud.google.com/resource-manager/docs/managing-notification-contacts" target="_blank" rel="noopener">Essential Contacts overview</a>. The practical risk follows from the fallback rule. Suppose an administrator clears the prompt by entering their own address. The category now has a custom contact, so the fallback no longer applies to it, and notices can depend on one person's inbox. Some services <a href="https://docs.cloud.google.com/resource-manager/docs/essential-contacts-fallback-contacts" target="_blank" rel="noopener">may still email role holders directly</a>, which is no substitute for a list you control.</p>
+
+            <p>The same list decides who gets Google's organization-level <a href="https://docs.cloud.google.com/advisory-notifications/docs/security-privacy-advisory-overview" target="_blank" rel="noopener">security and privacy advisories</a>, its notices of critical events: they go to the Security and All contacts. Project-level advisories go by IAM role instead, first to the project's Owners.</p>
+
+            <h2>Check what each level resolves to</h2>
+
+            <p>First list the contacts that apply to the organization and to a few projects, including inherited ones, then add what is missing. Both commands need the Essential Contacts API enabled:</p>
+
+            <pre class="code-block"><code>gcloud essential-contacts compute \
+    --notification-categories="security" \
+    --organization="ORGANIZATION_ID"
+
+gcloud essential-contacts create --email="SECURITY_GROUP_ADDRESS" \
+    --notification-categories="security" \
+    --language="en" \
+    --organization="ORGANIZATION_ID"</code></pre>
+
+            <p>In most organizations I would use two group addresses, one for security and one for operations, rather than a single All contact that receives billing and legal notices too. So repeat both commands for <code>technical</code> with the operations address, and use <code>--project</code> to check projects or to cover a standalone one. Adding contacts takes the <a href="https://docs.cloud.google.com/resource-manager/docs/manage-essential-contacts" target="_blank" rel="noopener">Essential Contacts Admin role</a>.</p>
+
+            <p>Then send a test message from the console and confirm with the people on the list that it arrived. It comes from a Google no-reply sender, so check spam filters and the group's rules on outside senders. The console also <a href="https://docs.cloud.google.com/resource-manager/docs/manage-essential-contacts" target="_blank" rel="noopener">lets you validate contacts every year</a>.</p>
+
+            <h2>Stop the list from drifting</h2>
+
+            <p>An organization policy, <code>essentialcontacts.allowedContactDomains</code>, <a href="https://docs.cloud.google.com/resource-manager/docs/manage-essential-contacts" target="_blank" rel="noopener">restricts which email domains new contacts can use</a>. Organizations created on or after May 3, 2024 <a href="https://docs.cloud.google.com/resource-manager/docs/manage-baseline-constraints" target="_blank" rel="noopener">start with a managed version enforced</a>, so an address at another domain can be refused there. Neither changes existing contacts, so review those by hand for personal or former-vendor addresses.</p>
+
+            <p>You can also watch for changes. Since a <a href="https://docs.cloud.google.com/resource-manager/docs/release-notes" target="_blank" rel="noopener">November 13, 2026 update</a>, creating, updating and deleting contacts through the v1 API writes Admin Activity audit logs, as does sending a test message. An alert on deletions would tell you when someone removes the address your incident process relies on. The alpha and beta API versions <a href="https://docs.cloud.google.com/resource-manager/docs/essential-contacts-audit-logging" target="_blank" rel="noopener">write only Data Access logs</a>, which you have to enable.</p>
+
+            <p>Some products <a href="https://docs.cloud.google.com/resource-manager/docs/managing-notification-contacts" target="_blank" rel="noopener">do not use Essential Contacts</a> and may need their own opt-in, so check those separately.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud</h2>
+            <ul>
+                <li><a href="bigquery-fluid-scaling-short-spaced-bursts.html">BigQuery fluid scaling saves most when bursts are short and far apart</a></li>
+                <li><a href="gke-ktls-container-escape-upgrade-nodes.html">Upgrade GKE nodes by hand to close the kernel TLS container escape</a></li>
+                <li><a href="cos-kernel-af-alg-disabled.html">GKE 1.38's COS image disables AF_ALG, so find what uses it first</a></li>
+                <li><a href="compute-engine-add-cmek-existing-disks.html">You can add your own key to an existing disk, but not remove it</a></li>
+                <li><a href="gke-new-clusters-dns-endpoint-default.html">New GKE 1.38 clusters turn off IP access to the API server by default</a></li>
+                <li><a href="topics/google-cloud.html">All articles in Google Cloud</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

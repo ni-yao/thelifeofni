@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redeploy Agent Studio apps that went to Cloud Run before September 2 | Ni Yao</title>
+    <meta name="description" content="CVE-2026-93329 lets a crafted request read private Cloud Storage files through older Agent Studio web apps. What to redeploy, lock down and check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agent-studio-apps-before-september-need-redeploy">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agent-studio-apps-before-september-need-redeploy">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Redeploy Agent Studio apps that went to Cloud Run before September 2">
+    <meta property="og:description" content="CVE-2026-93329 lets a crafted request read private Cloud Storage files through older Agent Studio web apps. What to redeploy, lock down and check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Redeploy Agent Studio apps that went to Cloud Run before September 2</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud-ai.html">Google Cloud AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If anyone in your organization turned an Agent Studio prompt into a web app on Cloud Run before September 2, 2026, that app needs to be regenerated and redeployed. Google's fix does not reach copies that are already running, and <a href="https://www.cve.org/CVERecord?id=CVE-2026-93329" target="_blank" rel="noopener">the CVE record</a> says customers must redeploy them.</p>
+
+            <p>Agent Studio is the prompt workbench in Google Cloud's Gemini Enterprise Agent Platform. Its App Builder, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-studio/deploy-vais-prompt" target="_blank" rel="noopener">a preview feature</a> as of December 1, turns a prompt into a web app hosted on Cloud Run. The flaw, CVE-2026-93329, sits in the generated app's <code>/api-proxy</code> endpoint, a server route that relays requests. Google's <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#November_30_2026" target="_blank" rel="noopener">release note of November 30</a> describes it as server-side request forgery (the server can be made to send requests an attacker chooses) combined with a "confused deputy" (the server uses its own rights on someone else's behalf).</p>
+
+            <h2>What an old app can expose</h2>
+
+            <p>According to <a href="https://www.cve.org/CVERecord?id=CVE-2026-93329" target="_blank" rel="noopener">the record</a>, which Google filed, someone with access to a deployed app can use a crafted request to read private Cloud Storage objects in the project that hosts it. Google scores it 8.7 out of 10 (High), with no privileges or user action needed. The same record carries an assessment from the Cybersecurity and Infrastructure Security Agency (CISA) that listed no known exploitation as of November 30.</p>
+
+            <p>Access may be wide. As of December 1, 2026, Google's <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-studio/deploy-vais-prompt" target="_blank" rel="noopener">deployment guide</a> said these apps deploy with unauthenticated access enabled by default, though the person deploying can require authentication instead. Submitting a prompt also takes a secret key in the URL, which the guide calls "basic protection." Neither the release note nor the CVE record says the key protects the proxy, so I would not count on it.</p>
+
+            <p>The record marks versions before September 2 as affected but was published 89 days later, on November 30, so an app may have been running the old code all autumn.</p>
+
+            <h2>Redeploy, then check access and identity</h2>
+
+            <ol>
+            <li>List the Cloud Run services in every project where people use Agent Studio, and ask the owners which ones came from a prompt. In Agent Studio, the <strong>Manage web app</strong> dialog <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-studio/deploy-vais-prompt" target="_blank" rel="noopener">shows when an app was last deployed</a>.</li>
+            <li>Save any hand edits first. Redeploying <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-studio/deploy-vais-prompt" target="_blank" rel="noopener">overwrites changes made outside Agent Studio</a>, including edits in the Cloud Run source editor. When you restore your edits, leave out the old <code>/api-proxy</code> code.</li>
+            <li>Open the prompt in Agent Studio and click <strong>Update app</strong>, which is <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes#November_30_2026" target="_blank" rel="noopener">the route Google gives</a> for regenerating and redeploying. If nobody needs the app, delete the service instead.</li>
+            <li>If you copied the generated code into your own repository or pipeline, search it for <code>/api-proxy</code> and replace the old code with a newly generated version. I would not expect an update in Agent Studio to repair that copy.</li>
+            <li>Remove public access unless the app needs it. A Cloud Run service can be public <a href="https://docs.cloud.google.com/run/docs/authenticating/public" target="_blank" rel="noopener">in two ways</a>, a disabled invoker check (the permission check on each caller) or the invoker role granted to <code>allUsers</code>, so close both. Tell the app's users first, because its URL will then show <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agent-studio/deploy-vais-prompt" target="_blank" rel="noopener">an <code>Error: Forbidden</code> page</a>. To let chosen people back in, turn on <a href="https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run" target="_blank" rel="noopener">Identity-Aware Proxy</a>, which authenticates visitors before they reach the app.</li>
+            <li>Check which service account (the app's own identity) the service uses, on its Security tab in the console. Cloud Run falls back to a default account that <a href="https://docs.cloud.google.com/run/docs/securing/service-identity" target="_blank" rel="noopener">might automatically hold the Editor role</a>, which is broad. Google recommends an account you create with minimal permissions. <a href="https://docs.cloud.google.com/run/docs/configuring/services/service-identity" target="_blank" rel="noopener">Grant it the roles the app needs</a> before you switch.</li>
+            </ol>
+
+            <p>These commands, from Google's pages on <a href="https://docs.cloud.google.com/run/docs/authenticating/public" target="_blank" rel="noopener">public access</a>, <a href="https://docs.cloud.google.com/run/docs/securing/managing-access" target="_blank" rel="noopener">access control</a> and <a href="https://docs.cloud.google.com/run/docs/configuring/services/service-identity" target="_blank" rel="noopener">service identity</a>, turn the check back on, show who holds roles on the service, remove the public grant if the list shows one, and switch the account.</p>
+
+            <pre class="code-block"><code>gcloud run services update SERVICE_NAME --invoker-iam-check
+gcloud run services get-iam-policy SERVICE_NAME
+gcloud run services remove-iam-policy-binding SERVICE_NAME \
+  --member=allUsers --role=roles/run.invoker
+gcloud run services update SERVICE_NAME --service-account SERVICE_ACCOUNT</code></pre>
+
+            <p>After any later <strong>Update app</strong>, check both settings again.</p>
+
+            <h2>A quiet log may not clear you</h2>
+
+            <p>If you want to know whether anyone read your files, first check what was being recorded. Google Cloud's Data Access audit logs, which record reads of data, <a href="https://docs.cloud.google.com/logging/docs/audit" target="_blank" rel="noopener">are disabled by default</a> for services other than BigQuery. If they were off for Cloud Storage in that project, finding no read entries tells you nothing. Note which buckets held sensitive objects while the old app was up, and treat anything secret stored there, such as a key or password file, as a candidate for rotation.</p>
+
+            <p>Apps first generated and deployed on or after September 2 fall outside the affected range in the CVE record.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud AI</h2>
+            <ul>
+                <li><a href="adk-python-217-upgrade-behavior-changes.html">Test four behaviors before you move to ADK Python 2.17</a></li>
+                <li><a href="gemini-deferred-tier-half-price-agent-traps.html">Gemini's Deferred tier halves the price if your agent can wait</a></li>
+                <li><a href="gemini-4-cache-write-charge-google-cloud.html">Some Gemini cache writes will cost extra on Google Cloud from January 12</a></li>
+                <li><a href="google-semantic-governance-skips-streaming.html">Google's new agent policy check does not inspect streamed responses</a></li>
+                <li><a href="memory-bank-sessions-iam-roles.html">Agent Platform User no longer grants access to sessions and memories</a></li>
+                <li><a href="topics/google-cloud-ai.html">All articles in Google Cloud AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
