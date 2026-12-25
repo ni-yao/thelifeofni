@@ -28,6 +28,10 @@ This is a static website showcasing my professional resume. The website is built
    - `script.js`: Marks the current section in the navigation
    - `images/`: Profile photo, project screenshots and the link preview image
    - `blog/`: Blog posts, with their own `styles.css`
+   - `blog/archive/`: Older blog articles, many in one text file, because Cloudflare Pages limits the number of files per site
+   - `functions/blog/[slug].js`: Shows an article from `blog/archive/` at its usual address (a Cloudflare Pages Function)
+   - `_routes.json`: The addresses for which Cloudflare runs that function
+   - `_headers`: Keeps the files in `blog/archive/` out of search results
    - `monitor.js`: Website monitoring script
 
 4. **Design Elements**

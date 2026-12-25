@@ -1,0 +1,3 @@
+# These files hold older blog articles as text. Search engines should list the articles, not the files.
+/blog/archive/*
+  X-Robots-Tag: noindex
