@@ -23,7 +23,8 @@ This is a static website showcasing my professional resume. The website is built
 
 3. **File Structure**
    - `index.html`: Main website content
-   - `styles.css`: Styling for `index.html` and `privacy.html`, including the print version
+   - `404.html`: Shown at any address that does not exist
+   - `styles.css`: Styling for `index.html`, `privacy.html` and `404.html`, including the print version
    - `script.js`: Marks the current section in the navigation
    - `images/`: Profile photo, project screenshots and the link preview image
    - `blog/`: Blog posts, with their own `styles.css`
@@ -75,6 +76,7 @@ To run this website locally:
 ## File Structure
 
 - `index.html` - Main HTML file
+- `404.html` - Shown, with status 404, at any address that does not exist
 - `styles.css` - CSS styles
 - `script.js` - JavaScript functionality
 - `blog/` - Blog posts and their styles
@@ -92,7 +94,7 @@ To customize the website:
 3. Add or remove sections as needed
 4. Update the contact information and social links
 
-When you change `styles.css` or `script.js`, raise the `?v=` number on their links in `index.html` and `privacy.html`. Browsers keep these files for up to four hours, so without a new number a returning visitor sees the new page with the old styles.
+When you change `styles.css` or `script.js`, raise the `?v=` number on their links in `index.html`, `privacy.html` and `404.html`. Browsers keep these files for up to four hours, so without a new number a returning visitor sees the new page with the old styles.
 
 To add a blog post, copy a recent one such as `blog/llm-slos.html` and change its title, description, address, date and text. The title, description and address each appear twice in the page head, and the date appears there and under the title. Then add a row to `blog/index.html` and a line to `sitemap.xml`. Leave `.html` out of the address in both the page head and the sitemap, because Cloudflare Pages redirects to the address without it. Scripts that a post links to go in `blog/code/`. When you change `blog/styles.css`, raise the `?v=` number on its link in every page in `blog/`.
 

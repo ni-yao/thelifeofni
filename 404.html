@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found | Ni Yao</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css?v=2">
+    <style>
+        /* This page is a single band, so the band fills the window. */
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .hero {
+            flex: 1;
+            grid-template-columns: minmax(0, 1fr);
+        }
+    </style>
+</head>
+<body>
+    <!-- Cloudflare Pages shows this page at any address that does not exist, so every link here starts with a slash. -->
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <a class="site-name" href="/">Ni Yao</a>
+        <nav aria-label="Main">
+            <ul>
+                <li><a href="/#project">Project</a></li>
+                <li><a href="/#experience">Experience</a></li>
+                <li><a href="/#skills">Skills</a></li>
+                <li><a href="/#contact">Contact</a></li>
+                <li><a href="/blog/">Blog</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main id="main" class="hero">
+        <div class="hero-text">
+            <h1>Page not found</h1>
+            <p class="hero-summary">There is no page at this address. The address may have a typo, or the page may have moved.</p>
+            <ul class="button-row">
+                <li><a class="button" href="/">Go to the home page</a></li>
+                <li><a class="button button-outline" href="/blog/">Read the blog</a></li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
