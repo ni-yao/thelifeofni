@@ -47,7 +47,7 @@
 
             <h2>The same project can have several retention periods</h2>
 
-            <p>Zero data retention (ZDR) is an arrangement under which the provider does not keep prompts and responses after answering. It has to be granted, and it does not cover every feature. Anthropic offers two versions: its original one, now called Legacy ZDR, and <a href="https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview" target="_blank" rel="noopener">Enterprise Frontier Safeguards</a>, a beta for eligible organisations that writes encrypted copies of prompts and responses to storage the customer owns.</p>
+            <p>Zero data retention (ZDR) is an arrangement under which the provider does not keep prompts and responses after answering. It has to be granted, and it does not cover every feature. Anthropic offers two versions: its original one, now called Legacy ZDR, and <a href="https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview" target="_blank" rel="noopener">Enterprise Frontier Safeguards</a>, a beta for eligible organizations that writes encrypted copies of prompts and responses to storage the customer owns.</p>
 
             <table class="comparison-table text-table"><thead><tr><th scope="col">Feature</th><th scope="col">What the provider's page says is kept</th><th scope="col">Covered by ZDR</th></tr></thead><tbody>
             <tr><td>OpenAI Chat Completions</td><td data-label="What the provider&#x27;s page says is kept">Monitoring logs up to 30 days; no application state, with exceptions</td><td data-label="Covered by ZDR">Yes, with limitations</td></tr>
@@ -67,7 +67,7 @@
 
             <h2>Exceptions that survive the arrangement</h2>
 
-            <p>ZDR still has conditions. Anthropic says it may keep data where law requires it or where its safety systems flag it, and that <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention" target="_blank" rel="noopener">inputs and outputs of a flagged session can be retained for up to 2 years</a>. It also lists models, Claude Opus 5.6 among them, that require 30-day retention unless an organisation qualifies to use them with ZDR, so the model choice can change the answer too. OpenAI says an image that its classifier flags as possible child sexual abuse material is <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">kept for manual review even under ZDR</a>.</p>
+            <p>ZDR still has conditions. Anthropic says it may keep data where law requires it or where its safety systems flag it, and that <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention" target="_blank" rel="noopener">inputs and outputs of a flagged session can be retained for up to 2 years</a>. It also lists models, Claude Opus 5.6 among them, that require 30-day retention unless an organization qualifies to use them with ZDR, so the model choice can change the answer too. OpenAI says an image that its classifier flags as possible child sexual abuse material is <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">kept for manual review even under ZDR</a>.</p>
 
             <p>Two more boundaries matter. OpenAI says data sent to a Model Context Protocol (MCP) server, a connector to an outside tool, is subject to that server's own retention policy. And the data processor, the company that handles the data on your behalf, depends on where you buy the model. Anthropic says it <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention" target="_blank" rel="noopener">is the processor</a> for Claude Platform on AWS, for Claude in Microsoft Foundry and for the Google Cloud service that it manages itself. For Amazon Bedrock and the Google-managed service, the processor is the cloud provider, so its documents are the ones to read.</p>
 
@@ -77,7 +77,7 @@
 
             <ol>
             <li>List every endpoint and tool the design calls, including file upload, search indexes, batch jobs and code execution. Ask for retention per item.</li>
-            <li>Record which arrangement has been approved, and for which organisation, project or workspace. OpenAI says ZDR <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">requires prior approval</a>, so a plan to ask later is not an approval.</li>
+            <li>Record which arrangement has been approved, and for which organization, project or workspace. OpenAI says ZDR <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">requires prior approval</a>, so a plan to ask later is not an approval.</li>
             <li>Name the owner of deletion for anything kept until deleted, and check that a job or an expiry setting really removes it.</li>
             <li>Include your own copies. Application logs, traces and evaluation sets often hold the same prompts, under whatever retention your logging system has.</li>
             <li>Note the model, its version and the platform, and rerun this list when any of them changes.</li>
