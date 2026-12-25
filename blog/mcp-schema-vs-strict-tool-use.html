@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check MCP tool schemas before you turn on strict mode | Ni Yao</title>
+    <meta name="description" content="MCP allows any JSON Schema 2020-12 keyword, but Claude and Azure OpenAI strict modes do not. What differs and how to adapt a tool schema.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-schema-vs-strict-tool-use">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-schema-vs-strict-tool-use">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check MCP tool schemas before you turn on strict mode">
+    <meta property="og:description" content="MCP allows any JSON Schema 2020-12 keyword, but Claude and Azure OpenAI strict modes do not. What differs and how to adapt a tool schema.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check MCP tool schemas before you turn on strict mode</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>A valid Model Context Protocol (MCP) tool can carry an input schema that a model provider's strict mode will not accept. MCP is the open protocol that lets an agent discover and call tools on a server, and strict mode is the provider setting that forces the model's arguments to match a JSON Schema. The two support different amounts of JSON Schema, so check each tool before you turn strict on.</p>
+            <p>The <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener">2026-07-28 revision of MCP</a> loosened <code>inputSchema</code> and <code>outputSchema</code> to allow any JSON Schema 2020-12 keywords. Numeric ranges on a parameter were <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic#json-schema-usage" target="_blank" rel="noopener">already valid</a>, and a server author can now also put <code>oneOf</code>, <code>anyOf</code> or <code>not</code> <a href="https://modelcontextprotocol.io/seps/2106-json-schema-2020-12" target="_blank" rel="noopener">beside the required <code>"type": "object"</code></a> at the top of an input schema.</p>
+
+            <h2>Where the three sets of rules differ</h2>
+            <p>The table compares Anthropic's <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules" target="_blank" rel="noopener">schema rules for Claude</a> as of December 25, 2026 with Microsoft's <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">structured outputs page for Azure OpenAI</a> as of December 14. Claude's rules are the same for strict tool use and for JSON responses. Microsoft's page calls its limits Azure-specific and does not say whether an unsupported keyword causes an error.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Schema feature</th><th scope="col">Claude strict tools</th><th scope="col">Azure OpenAI structured outputs</th></tr></thead>
+            <tbody>
+            <tr><td><code>minimum</code>, <code>maximum</code></td><td data-label="Claude strict tools">Rejected with a 400 error</td><td data-label="Azure OpenAI structured outputs">Unsupported</td></tr>
+            <tr><td><code>pattern</code></td><td data-label="Claude strict tools">Supported, with limits on regex features</td><td data-label="Azure OpenAI structured outputs">Unsupported</td></tr>
+            <tr><td><code>maxLength</code></td><td data-label="Claude strict tools">Accepted but not enforced</td><td data-label="Azure OpenAI structured outputs">Unsupported</td></tr>
+            <tr><td>Optional properties</td><td data-label="Claude strict tools">Allowed, with a cap on some models</td><td data-label="Azure OpenAI structured outputs">All fields must be required</td></tr>
+            <tr><td>Recursion</td><td data-label="Claude strict tools">Recursive schemas not supported</td><td data-label="Azure OpenAI structured outputs">Supported</td></tr>
+            </tbody>
+            </table>
+            <p>Claude also <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules" target="_blank" rel="noopener">rejects</a> <code>oneOf</code>, <code>not</code>, external <code>$ref</code> links and <code>anyOf</code> beside <code>type</code>, and requires <code>additionalProperties</code> to be <code>false</code> on objects. Claude 5.5 and earlier models allow <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models" target="_blank" rel="noopener">20 strict tools, 24 optional parameters and 16 parameters that use <code>anyOf</code> or a list of types</a> per request, counted across all strict schemas. For later models, the only explicit limit Anthropic lists is <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules" target="_blank" rel="noopener">256 strict tools</a>, though a large set can still fail as too complex to compile.</p>
+            <p>MCP also defines a keyword that is not part of JSON Schema. A server can add <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#x-mcp-header" target="_blank" rel="noopener"><code>x-mcp-header</code> to a parameter</a> so that its value is copied into an HTTP header for proxies to route on. Claude 5.5 and earlier models <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models" target="_blank" rel="noopener">accept most such keywords</a>, but later models <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules" target="_blank" rel="noopener">return a 400 error for most of them</a>, and Anthropic says to remove those that an MCP server's schema brings into a strict tool. Remove <code>x-mcp-header</code> only from the copy sent to the model, because an MCP client on the HTTP transport <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#custom-headers-from-tool-parameters" target="_blank" rel="noopener">must still set the header</a>.</p>
+
+            <h2>Send the model a reduced copy and validate against the original</h2>
+            <p>Suppose a server publishes this tool schema, which is valid MCP:</p>
+            <pre class="code-block"><code>{
+  "type": "object",
+  "properties": {
+    "query": {"type": "string"},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+  },
+  "required": ["query"]
+}</code></pre>
+            <p>For a Claude strict tool, drop <code>minimum</code> and <code>maximum</code>, add <code>"additionalProperties": false</code>, and state the range in the description of <code>limit</code>. For Azure OpenAI, also add <code>limit</code> to <code>required</code> and, if callers may omit it, give it the type <code>["integer", "null"]</code>, the pattern Microsoft <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">suggests for optional fields</a>. Your code then has to treat <code>null</code> as absent before it calls the server, because the original schema does not allow <code>null</code>.</p>
+            <p>The range still has to be checked somewhere. MCP says servers <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools" target="_blank" rel="noopener">must validate all tool inputs</a>, and a client can check the arguments against the original schema before sending them. Return a failure as a tool execution error with a message the model can act on, such as "limit must be 100 or less".</p>
+
+            <h2>Check whether strict mode is really on</h2>
+            <p>With OpenAI's own API, the risk is leaving <code>strict</code> out. Its <a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">function calling guide</a> says the Responses API then tries to convert the schema into strict mode and falls back to best-effort calling when it cannot, while Chat Completions stays non-strict by default. A tool can therefore work in testing without the guarantee you assumed it had. Check whether the tool that the Responses API returns shows <code>strict: false</code>, or set <code>strict: true</code> yourself, so that a schema that breaks the rules is rejected.</p>
+            <p>Strict mode on Claude also has exceptions. Anthropic says to run tool calls <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use" target="_blank" rel="noopener">only when the response finishes and stops with <code>tool_use</code></a>, since a cut-off or failed response can leave a call that does not match. Azure adds a constraint of its own: set <code>parallel_tool_calls</code> to <code>false</code>, because <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/structured-outputs" target="_blank" rel="noopener">structured outputs do not work with parallel function calls</a>.</p>
+            <p>A practical first step is to list the tools from every server you connect and search their schemas for the keywords above. A matching shape says nothing about whether the values are right or the caller is allowed to use them, so keep authorization checks on the server.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="mcp-client-id-metadata-documents.html">MCP's URL-based client IDs make your auth server fetch strangers' files</a></li>
+                <li><a href="mcp-url-elicitation-same-user.html">An MCP server must check who opens its sign-in link</a></li>
+                <li><a href="mcp-tool-annotations-hints.html">A wrong readOnlyHint can skip a prompt or repeat an MCP tool call</a></li>
+                <li><a href="nist-agent-identity-tenets-mcp-gap.html">NIST proposes that delegated agent access only narrows. Test yours</a></li>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

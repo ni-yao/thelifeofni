@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A broken DNSSEC signature can stop your certificate renewal | Ni Yao</title>
+    <meta name="description" content="Public CAs must validate DNSSEC on CAA and domain validation lookups. What that covers and the order in which to debug a SERVFAIL.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/broken-dnssec-blocks-certificate-issuance">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/broken-dnssec-blocks-certificate-issuance">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A broken DNSSEC signature can stop your certificate renewal">
+    <meta property="og:description" content="Public CAs must validate DNSSEC on CAA and domain validation lookups. What that covers and the order in which to debug a SERVFAIL.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A broken DNSSEC signature can stop your certificate renewal</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>If your domain is signed with DNSSEC (the DNS extension that lets resolvers verify signed records) and the signatures or keys are broken, a public certificate authority (CA) must not treat that as a harmless lookup error. The CA/Browser Forum's Baseline Requirements, the rules for public TLS certificates, have <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#122-relevant-dates" target="_blank" rel="noopener">required DNSSEC validation since March 15, 2026</a>, so a fault in your zone can stop a renewal. Some CAs, including Let's Encrypt, <a href="https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/WNGFxQjPkPY" target="_blank" rel="noopener">already validated before that</a>.</p>
+
+            <p>Domains without DNSSEC gain no new obligation. The <a href="https://cabforum.org/2025/06/18/ballot-sc-085v2-require-validation-of-dnssec-when-present-for-caa-and-dcv-lookups/" target="_blank" rel="noopener">ballot that made the change</a> applies validation where DNSSEC is present.</p>
+
+            <h2>Which lookups have to validate</h2>
+
+            <p>The <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#4222-dnssec-validation-requirements" target="_blank" rel="noopener">requirements cover two kinds of query</a> made from the CA's primary vantage point. One is domain validation, where you prove control of a name. The other is the check for CAA (Certification Authority Authorization) records, which name the CAs allowed to issue for a domain. CAs may not switch validation off by local policy for these, apart from some lookups in email-based validation methods. Their extra remote vantage points may validate but do not have to.</p>
+
+            <p>The reach is wider than the one record you published for the challenge. The CAA search <a href="https://www.rfc-editor.org/rfc/rfc8659" target="_blank" rel="noopener">follows aliases and climbs toward the DNS root</a> until it finds a record, and CNAME lookups made during domain validation are also <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#3224-validation-of-domain-authorization-or-control" target="_blank" rel="noopener">inside the rule</a>. Suppose <code>_acme-challenge.shop.example.com</code> is a CNAME into a separate zone run for automation. A broken signature in that second zone can fail validation for the shop, even though <code>example.com</code> itself is healthy.</p>
+
+            <p>A missing CAA record does not get you out. Let's Encrypt, for example, <a href="https://letsencrypt.org/docs/caa/" target="_blank" rel="noopener">checks CAA before every issuance</a>, so lookup errors can appear when you have never created one.</p>
+
+            <h2>A timeout on a signed zone is not a pass</h2>
+
+            <p>The requirements let a CA treat a failed CAA lookup as permission to issue only when <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#4221-caa-record-processing" target="_blank" rel="noopener">three conditions all hold</a>. The failure is outside the CA's infrastructure, the lookup was retried at least once, and the CA has confirmed that the domain is "Insecure". In DNSSEC terms that means the resolver <a href="https://www.rfc-editor.org/rfc/rfc4035#section-4.3" target="_blank" rel="noopener">knows there is no signed chain of trust</a> to the data. A domain signed all the way from the DNS root does not meet that test. The requirements also say that <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#42225-dnssec-validation-errors" target="_blank" rel="noopener">validation errors such as SERVFAIL</a> (the DNS "server failure" answer) must not count as permission.</p>
+
+            <p>The maximum lifetime of a public TLS certificate has been 200 days since March 15, 2026 and <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/#632-certificate-operational-periods-and-key-pair-usage-periods" target="_blank" rel="noopener">drops to 100 days on March 15, 2027</a>. That means more renewals, and more chances to meet a broken zone.</p>
+
+            <h2>Check in this order when renewal returns SERVFAIL</h2>
+
+            <ol>
+            <li>Query a validating resolver such as 1.1.1.1 for the name and record type that failed (CAA, or TXT for a DNS challenge), once normally and once with <code>dig +cd</code>, which <a href="https://manpages.debian.org/testing/bind9-dnsutils/dig.1.en.html" target="_blank" rel="noopener">asks the server to skip DNSSEC validation</a>. If only the first query returns SERVFAIL, suspect validation. An empty answer is not a fault in itself: <a href="https://letsencrypt.org/docs/caa/" target="_blank" rel="noopener">most CAA responses are empty</a>.</li>
+            <li>Run <a href="https://manpages.debian.org/testing/bind9-dnsutils/delv.1.en.html" target="_blank" rel="noopener"><code>delv</code> with <code>+cdflag</code> and <code>+vtrace</code></a>. The first makes a validating resolver hand over the invalid answer. The second logs how <code>delv</code> validates it.</li>
+            <li>Look at the whole chain in <a href="https://letsencrypt.org/docs/caa/" target="_blank" rel="noopener">DNSViz, the debugger Let's Encrypt suggests</a>. Include parent zones and every CNAME target.</li>
+            <li>If DNSSEC is clean, check that each authoritative nameserver is reachable and that no firewall drops CAA queries. Let's Encrypt lists both as <a href="https://letsencrypt.org/docs/caa/" target="_blank" rel="noopener">causes of failed lookups</a>.</li>
+            <li>Retry against your CA's test environment if it has one, such as <a href="https://letsencrypt.org/docs/staging-environment/" target="_blank" rel="noopener">Let's Encrypt's staging service</a>, before retrying in production.</li>
+            </ol>
+
+            <p>Some resolvers, <a href="https://developers.cloudflare.com/1.1.1.1/infrastructure/extended-dns-error-codes/" target="_blank" rel="noopener">including 1.1.1.1</a>, attach an <a href="https://rfc-editor.org/rfc/rfc8914" target="_blank" rel="noopener">Extended DNS Error</a> code that narrows the cause, and <code>dig</code> shows it.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th><th scope="col">Where I would look</th></tr></thead>
+            <tbody>
+            <tr><td>7, Signature Expired</td><td data-label="Meaning">No signature is currently valid and some have expired</td><td data-label="Where I would look">The job or service that re-signs the zone</td></tr>
+            <tr><td>8, Signature Not Yet Valid</td><td data-label="Meaning">No signature is currently valid and some start in the future</td><td data-label="Where I would look">Clocks on the signer and the resolver</td></tr>
+            <tr><td>9, DNSKEY Missing</td><td data-label="Meaning">The parent has a DS record (a pointer to your key) with no usable matching key in your zone</td><td data-label="Where I would look">A recent key rollover or DNS provider move</td></tr>
+            <tr><td>10, RRSIGs Missing</td><td data-label="Meaning">Records that should be signed have no signature</td><td data-label="Where I would look">A server publishing an unsigned copy of the zone</td></tr>
+            </tbody>
+            </table>
+
+            <p>Treat the code as a hint. It is <a href="https://rfc-editor.org/rfc/rfc8914" target="_blank" rel="noopener">not authenticated unless the DNS transaction is secured</a>, and your resolver's answer may differ from what the CA's resolver saw. The <a href="https://bind9.readthedocs.io/en/stable/dnssec-guide.html#basic-dnssec-troubleshooting" target="_blank" rel="noopener">BIND DNSSEC Guide</a> shows how expired signatures, clock errors, and DS mismatches look in practice.</p>
+
+            <p>For prevention, I would alert before signatures expire and whenever no DS record at the parent matches a key in the zone. Include the zones your challenge CNAMEs point to. These rules bind publicly trusted CAs; for a private CA, check its own policy.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="dns-persist-record-formats.html">Check which draft your CA reads before using dns-persist-01</a></li>
+                <li><a href="lets-encrypt-64-day-renewal-timers.html">A 60-day renewal timer leaves 4 days on a 64-day certificate</a></li>
+                <li><a href="leap-seconds-stop-may-2027.html">Leap seconds stop in May 2027, but keep the code that handles them</a></li>
+                <li><a href="public-certs-drop-client-auth.html">Renewing a public certificate can break your mutual TLS client</a></li>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

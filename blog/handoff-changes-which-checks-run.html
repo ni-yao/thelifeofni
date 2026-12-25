@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A handoff changes what an agent sees and which checks run | Ni Yao</title>
+    <meta name="description" content="How handoffs and agents-as-tools differ in history and control in the OpenAI Agents SDK and Google ADK, and which guardrails run in OpenAI's SDK.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/handoff-changes-which-checks-run">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/handoff-changes-which-checks-run">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A handoff changes what an agent sees and which checks run">
+    <meta property="og:description" content="How handoffs and agents-as-tools differ in history and control in the OpenAI Agents SDK and Google ADK, and which guardrails run in OpenAI's SDK.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A handoff changes what an agent sees and which checks run</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>An agent can pass work to a second agent in two ways, and the choice decides what the second agent reads, who answers the user next and which of your safety checks run. In a handoff, the second agent takes over the conversation. In the agent-as-tool pattern, the first agent calls it like a function and keeps control. Choose for each specialist and test the result.</p>
+
+            <h2>The specialist can read everything or only the request</h2>
+            <p>In the OpenAI Agents SDK, a receiving agent <a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">sees the entire previous conversation history</a> unless you change that. An input filter, a function that edits what gets passed on, can trim or redact it. The documentation says such filters are not supported when OpenAI's servers hold the conversation state, and that the beta setting that folds history into a summary <a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">does not redact sensitive data</a>.</p>
+            <p>For an agent called as a tool, <a href="https://openai.github.io/openai-agents-python/tools/" target="_blank" rel="noopener">the parent run's conversation state is not inherited automatically</a>. By default the caller passes one text field, so anything the specialist needs, such as an order number or a constraint the user stated, has to be in it or be shared deliberately, for example through a common session.</p>
+            <p>Google's Agent Development Kit (ADK) draws a similar line. A Google engineering post from December 2025 says an agent used as a tool sees <a href="https://developers.googleblog.com/en/architecting-efficient-context-aware-multi-agent-framework-for-production/" target="_blank" rel="noopener">only the specific instructions and necessary artifacts</a>, such as files, and no history. After a transfer, the sub-agent gets the relevant history by default, and setting <code>include_contents</code> to <code>none</code> <a href="https://adk.dev/agents/llm-agents/" target="_blank" rel="noopener">limits it to its instruction and the current turn</a>.</p>
+
+            <h2>A handoff leaves control with the specialist by default</h2>
+            <p>After a transfer, an ADK sub-agent by default <a href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noopener">keeps control until it explicitly transfers back</a>. Version 2.0 of ADK for Python added two modes that return control to the parent automatically: <code>task</code>, which can ask the user questions, and <code>single_turn</code>, for work without user interaction. For standard delegation, the documentation now prefers <a href="https://adk.dev/tools-custom/function-tools/" target="_blank" rel="noopener">a <code>single_turn</code> sub-agent</a> to wrapping an agent as a tool.</p>
+            <p>In the OpenAI SDK, <a href="https://openai.github.io/openai-agents-python/multi_agent/" target="_blank" rel="noopener">a handoff does not automatically return control</a> to the previous agent. To get it back within the same run, register a handoff back and tell the specialist to use it. The model still decides whether to do so. For the next turn, your code picks the agent, and the documentation suggests <a href="https://openai.github.io/openai-agents-python/results/" target="_blank" rel="noopener">the last one that ran</a>.</p>
+            <p>Suppose a triage agent sends someone to a refund specialist, and the user then asks about a delivery. The refund agent needs either a route back or instructions for what to say about questions outside its job.</p>
+
+            <h2>Guardrails attach to particular agents and calls</h2>
+            <p>A guardrail is a check that runs on input, output or a tool call and can stop it. In the OpenAI SDK, <a href="https://openai.github.io/openai-agents-python/guardrails/" target="_blank" rel="noopener">each type runs at a different point</a>, and an agent called as a tool gets <a href="https://openai.github.io/openai-agents-python/tools/" target="_blank" rel="noopener">a nested run</a> in which its own guardrails apply.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Check</th><th scope="col">After a handoff</th><th scope="col">Specialist called as a tool</th></tr></thead>
+            <tbody>
+            <tr><td>Input guardrail</td><td data-label="After a handoff">The starting agent's guardrail checks the initial request. The receiving agent's does not, by default.</td><td data-label="Specialist called as a tool">The first agent's guardrail checks the user's request. The specialist's checks the text it was passed.</td></tr>
+            <tr><td>Output guardrail</td><td data-label="After a handoff">Only the agent that writes the answer runs its own. The triage agent's does not cover the specialist's answer.</td><td data-label="Specialist called as a tool">The specialist's guardrail checks its result. The first agent's checks the final answer.</td></tr>
+            <tr><td>Tool guardrail</td><td data-label="After a handoff">Runs on every call to a guarded function tool. It does not cover the handoff itself, hosted tools such as web search or built-in tools such as the shell.</td><td data-label="Specialist called as a tool">The same, for the specialist's own tools. <code>as_tool</code> has no direct option for guarding the call itself.</td></tr>
+            </tbody>
+            </table>
+            <p>If your code starts the next turn with the specialist, the triage agent's input guardrails do not check the user's new message. Guardrails set on <code>RunConfig</code> <a href="https://openai.github.io/openai-agents-python/ref/run_config/" target="_blank" rel="noopener">check the initial input and each answer</a>, whichever agent is active.</p>
+            <p>In the tool form, a failed check inside the specialist's run does not stop the outer run by default. The first agent's model <a href="https://openai.github.io/openai-agents-python/ref/agent/" target="_blank" rel="noopener">gets an error message</a> instead. Pass <code>failure_error_function=None</code> to <code>as_tool</code> if your application should receive the exception.</p>
+            <p>To check what a destination agent receives in a handoff, attach input guardrails to it and turn on <code>run_handoff_input_guardrails</code>, which arrived in version 0.26.2 and is off by default:</p>
+            <pre class="code-block"><code>result = await Runner.run(
+    triage_agent,
+    user_message,
+    run_config=RunConfig(run_handoff_input_guardrails=True),
+)</code></pre>
+            <p>A failed check stops the destination's model call, but <a href="https://openai.github.io/openai-agents-python/guardrails/" target="_blank" rel="noopener">tools on the source agent and handoff callbacks may already have run</a>. A guarded handoff also raises an error with some forms of server-held history, including a <code>conversation_id</code>.</p>
+
+            <h2>What to verify for each specialist</h2>
+            <p>OpenAI's guidance is to use <a href="https://openai.github.io/openai-agents-python/multi_agent/" target="_blank" rel="noopener">agents as tools for a bounded subtask</a> and handoffs when the specialist should respond to the user directly. I would start with the tool form and move to a handoff only when the specialist needs to hold the conversation.</p>
+            <p>Either way, write a test that sends a request your guardrail should block through the delegated path, not only through the front agent. Then print what the specialist's model received, and look for data it has no need to see and facts it needed but did not get. If the specialist can issue refunds or change records, put the check on that tool, where it applies however the agent was reached.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="langgraph-durability-modes.html">LangGraph's durability setting decides what a crash costs your agent</a></li>
+                <li><a href="compaction-drops-instructions.html">Keep your agent's rules out of the history it compacts</a></li>
+                <li><a href="hosted-agent-session-expiry.html">Save pending approvals outside your agent's hosted session</a></li>
+                <li><a href="agent-step-limit-defaults.html">Set your agent's step limit, because defaults run from 10 to none</a></li>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

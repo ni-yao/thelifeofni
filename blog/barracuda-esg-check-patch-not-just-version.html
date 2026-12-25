@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Barracuda ESG for patch BNSF-40690, not only its version | Ni Yao</title>
+    <meta name="description" content="CVE-2026-151754 is being exploited. Firmware 9.2 to 9.4 needs patch BNSF-40690, 9.1 and older must upgrade, and November's patches do not help.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/barracuda-esg-check-patch-not-just-version">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/barracuda-esg-check-patch-not-just-version">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check Barracuda ESG for patch BNSF-40690, not only its version">
+    <meta property="og:description" content="CVE-2026-151754 is being exploited. Firmware 9.2 to 9.4 needs patch BNSF-40690, 9.1 and older must upgrade, and November's patches do not help.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T02:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check Barracuda ESG for patch BNSF-40690, not only its version</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, <span class="clock">2:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run a Barracuda Email Security Gateway (ESG), an appliance that filters mail before it reaches your mail server, check that security patch BNSF-40690 is on it. Barracuda <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">says the patch fixes CVE-2026-151754 on firmware 9.2.x, 9.3.x and 9.4.x</a>, while appliances on 9.1.x and earlier get no patch and must move to firmware 9.4.0.033. A firmware number read on its own can therefore mislead you.</p>
+
+            <p>The flaw lets someone who can reach the web administration interface run operating system commands without logging in, by getting crafted mail details into a log that the appliance then processes, according to <a href="https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md" target="_blank" rel="noopener">the advisory from Mandiant</a>, Google's incident response firm. Barracuda <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">reports exploitation on a limited number of appliances</a>, where attackers gained root (full administrator) access, installed persistent malicious files and removed log entries. The US Cybersecurity and Infrastructure Security Agency (CISA) added the flaw to its <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">Known Exploited Vulnerabilities catalog</a> on December 17, 2026, and gave federal civilian agencies until December 20 to act.</p>
+
+            <h2>Two sources describe the fix differently</h2>
+
+            <p>The <a href="https://www.cve.org/CVERecord?id=CVE-2026-151754" target="_blank" rel="noopener">public CVE record</a> describes builds before 9.4.0.033 as affected, and Mandiant <a href="https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md" target="_blank" rel="noopener">tells administrators to upgrade to 9.4.0.033 or later</a>. Barracuda's advisory adds the second route, the patch for the 9.2 to 9.4 branches. So a version number below 9.4.0.033 <a href="https://thehackernews.com/2026/12/hackers-exploit-critical-barracuda-flaw.html" target="_blank" rel="noopener">does not on its own mean that an appliance is unpatched</a>, as The Hacker News points out. An inventory tool that compares only version numbers could flag a patched unit anyway, so record both the version and the patch for each unit.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Firmware on the appliance</th><th scope="col">Barracuda's fix for CVE-2026-151754</th></tr></thead>
+            <tbody>
+            <tr><td>9.2.x, 9.3.x and 9.4.x</td><td data-label="Barracuda&#x27;s fix for CVE-2026-151754">Patch BNSF-40690</td></tr>
+            <tr><td>9.1.x and earlier</td><td data-label="Barracuda&#x27;s fix for CVE-2026-151754">Upgrade to 9.4.0.033; no patch will be released</td></tr>
+            </tbody>
+            </table>
+
+            <p>Mandiant says the flaw was fixed in 9.4.0.033, but Barracuda's table lists the patch for 9.4.x without an exception for that build. Look for the patch on 9.4.0.033 too, including after an upgrade from 9.1 or older.</p>
+
+            <p>Barracuda says it deployed the patch automatically, but <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">asks customers to confirm it and apply it by hand if it is missing</a>. Do not assume that it arrived. BleepingComputer <a href="https://www.bleepingcomputer.com/news/security/barracuda-patches-security-gateway-zero-day-exploited-in-attacks/" target="_blank" rel="noopener">reported on December 18</a> that the automatic deployment went to appliances with automatic patching enabled, and Barracuda's <a href="https://documentation.campus.barracuda.com/wiki/spaces/BSFv51/pages/6695156/How+to+Apply+the+Latest+Firmware+Patches" target="_blank" rel="noopener">patching guide</a> lists Disable as the default mode. The setting, Apply Patches, is on the Advanced &gt; Firmware Update page, and Barracuda <a href="https://trust.barracuda.com/security/pre-authentication-authorization-bypass-command-injection" target="_blank" rel="noopener">recommends the automatic mode</a>. In that mode an appliance checks for patches hourly, but you have to reboot it yourself when a patch requires that. The guide does not explain how an applied patch is shown, so ask Barracuda Support if the page leaves you unsure.</p>
+
+            <h2>November's patches do not cover this flaw</h2>
+
+            <p>This is the third ESG flaw with reported exploitation since November, <a href="https://securityweek.com/barracuda-warns-of-third-exploited-esg-vulnerability-since-november" target="_blank" rel="noopener">as SecurityWeek counts them</a>. The first two, CVE-2026-116606 and CVE-2026-111560, could be <a href="https://trust.barracuda.com/security/pre-authentication-authorization-bypass-command-injection" target="_blank" rel="noopener">combined to gain root access</a> and were fixed on ESG by patch BNSF-40425 or BNSF-40430, depending on the firmware version. Barracuda says <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">those patches do not address the December flaw</a>. A ticket closed in November says nothing about BNSF-40690.</p>
+
+            <h2>Restrict the interface, then look for earlier access</h2>
+
+            <p>Barracuda recommends <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">restricting the web interface to trusted networks</a>. I would do that first on any unit that still answers from the internet. For appliances on 9.1 or older it buys time for the upgrade, but it is not a fix.</p>
+
+            <p>Then check for compromise, because Barracuda warns that the patch does not remove files or configuration changes that an attacker already made. On December 18 it <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">added these addresses to its advisory</a> as indicators of compromise, or signs of an intrusion. The first four are listed as attacker nodes and the last two as relays, one for access to the admin interface and one for reconnaissance.</p>
+
+            <pre class="code-block"><code>58.241.7.174
+123.203.135.164
+103.40.172.18
+180.158.190.248
+45.76.52.198
+149.54.250.15</code></pre>
+
+            <p>Search for them in firewall, proxy and network flow logs kept off the appliance, since its own logs may have been edited. A search with no matches does not prove the unit is clean, and Barracuda <a href="https://securityweek.com/barracuda-warns-of-third-exploited-esg-vulnerability-since-november" target="_blank" rel="noopener">had not said by December 18 when the attacks began</a>, so go back as far as your retention allows. The company says it is contacting customers whose appliances show signs of compromise. If you find a match or one of <a href="https://www.bleepingcomputer.com/news/security/barracuda-patches-security-gateway-zero-day-exploited-in-attacks/" target="_blank" rel="noopener">the other signs that Barracuda named</a> (unexpected files, unexpected scheduled tasks or unexplained gaps in the logs), open a case with <a href="https://www.barracuda.com/support/contact" target="_blank" rel="noopener">Barracuda Support</a> before you treat the appliance as trustworthy.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="micollab-november-patch-not-enough.html">November's MiCollab patch is not enough: move to 10.3 HF1</a></li>
+                <li><a href="movable-type-second-december-update-still-needed.html">Movable Type's December 1 update leaves two more attacked flaws open</a></li>
+                <li><a href="cisco-asa-hotfix-builds-above-fix-still-vulnerable.html">Some higher-numbered Cisco ASA builds still lack the VPN fix</a></li>
+                <li><a href="trellix-hx-exploited-but-not-in-kev.html">Trellix HX was exploited, but CISA's KEV list had no entry by December 23</a></li>
+                <li><a href="vcenter-vmdir-bypass-hunt-after-patching.html">Patching vCenter will not remove an attacker's new admin account</a></li>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
