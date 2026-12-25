@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog | Ni Yao</title>
-    <meta name="description" content="Posts by Ni Yao on running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
+    <meta name="description" content="Articles by Ni Yao on networking, site reliability, sales engineering, AI agents, technology companies, security incidents and AI models.">
     <link rel="canonical" href="https://thelifeofni.com/blog/">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
@@ -13,7 +13,7 @@
     <meta property="og:url" content="https://thelifeofni.com/blog/">
     <meta property="og:site_name" content="Ni Yao">
     <meta property="og:title" content="Blog | Ni Yao">
-    <meta property="og:description" content="Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
+    <meta property="og:description" content="Networking, site reliability, sales engineering and AI agents, with news from technology companies, security incidents, AI models and startups.">
     <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
     <header class="site-header">
@@ -33,7 +33,10 @@
 
     <main class="container">
         <h1>Blog</h1>
-        <p class="lead">Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.</p>
+        <p class="lead">Networking, site reliability, sales engineering and AI agents, with news from technology companies, security incidents, AI models and startups.</p>
+
+        <!-- new articles: start -->
+        <!-- new articles: end -->
 
         <section class="section" aria-labelledby="ai-systems">
             <h2 id="ai-systems">Running AI systems in production</h2>
@@ -41,42 +44,42 @@
                 <li class="row">
                     <div>
                         <a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">HTTP success hides many LLM failures. Page on what code can check on every response, and size the quality ticket by how many responses you can judge.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">In a simulated LLM outage, three attempts per call kept the service down, and a 10% retry budget brought it back in minutes. Includes a table of which errors to retry.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">A model that tries again after a timeout sends a new tool-call ID, so a check on that ID refunds twice. Save the operation first, then commit it by its own ID.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">How to size an LLM eval set from the drop you need to catch, and why averaging repeat runs finds regressions that a majority vote can hide. With a script.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">An LLM call can return 200 and still be slow or wrong. These are the trace fields that explain why, and a way to record them while OpenTelemetry's names keep changing.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">What six postmortems from OpenAI, Google, Microsoft and Anthropic teach an API customer: which fallback fits each failure, and what tells you to use it.</p>
                 </li>
