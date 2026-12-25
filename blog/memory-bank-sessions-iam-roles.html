@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Platform User no longer grants access to sessions and memories | Ni Yao</title>
+    <meta name="description" content="Google removed 17 Memory Bank and Sessions permissions from broad IAM roles. Which agents are affected, which narrower role to grant, and how to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/memory-bank-sessions-iam-roles">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/memory-bank-sessions-iam-roles">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Agent Platform User no longer grants access to sessions and memories">
+    <meta property="og:description" content="Google removed 17 Memory Bank and Sessions permissions from broad IAM roles. Which agents are affected, which narrower role to grant, and how to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Agent Platform User no longer grants access to sessions and memories</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud-ai.html">Google Cloud AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Google has taken the Memory Bank and Sessions permissions out of several broad IAM (Identity and Access Management) roles on its <a href="https://docs.cloud.google.com/gemini/platform/name-changes" target="_blank" rel="noopener">Gemini platform</a>, formerly Gemini Enterprise Agent Platform. If your agent code runs under your own service account and relies on Agent Platform User (<code>roles/aiplatform.user</code>) to read or write conversation history, it needs a second role.</p>
+            <p><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions" target="_blank" rel="noopener">Sessions</a> stores the events of a conversation, and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank" target="_blank" rel="noopener">Memory Bank</a> stores longer-lived facts drawn from conversations. A <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">breaking change in the December 7, 2026 release notes</a> removes 17 permissions for the two, where they were included, from Agent Platform User, Viewer, Express User and Express Admin, and from the Aiplatform Editor role. Agent Platform Administrator keeps them.</p>
+
+            <h2>Who loses access</h2>
+            <p>According to the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">same note</a>, the affected principals are user accounts and custom service accounts, whether the code runs on Agent Runtime (Google's managed service for running agents), Cloud Run, Google Kubernetes Engine or a developer's machine. Agents on Agent Runtime that use Agent Identity (a separate identity for each agent) or the default service agent are not affected.</p>
+            <p>There is one catch for Agent Identity. Such an agent can already use the sessions and memories of its own instance, but needs a dedicated or custom role to reach another one, according to the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions" target="_blank" rel="noopener">Sessions overview</a> and the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank/setup" target="_blank" rel="noopener">Memory Bank setup page</a>.</p>
+
+            <h2>The Editor roles cannot read</h2>
+            <p>Google offers three narrower roles for each service. The names invite a mistake, because Editor here covers changes only. An agent that both writes and recalls should get the User role.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Role ID (after <code>roles/aiplatform.</code>)</th><th scope="col">Allows</th><th scope="col">Does not allow</th></tr></thead>
+            <tbody>
+            <tr><td><code>sessionViewer</code></td><td data-label="Allows">Get and list sessions, list events</td><td data-label="Does not allow">Creating sessions, appending events</td></tr>
+            <tr><td><code>sessionEditor</code></td><td data-label="Allows">Create, update, delete, append events</td><td data-label="Does not allow">Getting or listing</td></tr>
+            <tr><td><code>sessionUser</code></td><td data-label="Allows">Both of the above</td><td data-label="Does not allow"></td></tr>
+            <tr><td><code>memoryViewer</code></td><td data-label="Allows">Get, list and retrieve memories, get and list revisions</td><td data-label="Does not allow">Creating or generating memories</td></tr>
+            <tr><td><code>memoryEditor</code></td><td data-label="Allows">Create, update, delete, generate, roll back</td><td data-label="Does not allow">Getting, listing or retrieving</td></tr>
+            <tr><td><code>memoryUser</code></td><td data-label="Allows">Both of the above</td><td data-label="Does not allow"></td></tr>
+            </tbody>
+            </table>
+            <p>The rows follow Google's role tables for <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions/iam-conditions" target="_blank" rel="noopener">Sessions</a> and <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank/iam-conditions" target="_blank" rel="noopener">Memory Bank</a>. Keep Agent Platform User where you need it for other work. A custom service account on Agent Runtime <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/setup" target="_blank" rel="noopener">typically still needs it</a>, and creating or updating a Memory Bank instance <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank/setup" target="_blank" rel="noopener">uses it too</a>.</p>
+            <p>These roles can also be limited with IAM Conditions, for example to one <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions/iam-conditions" target="_blank" rel="noopener">session user ID</a> or one <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank/iam-conditions" target="_blank" rel="noopener">memory scope</a>, the set of key-value pairs attached to a memory. Listing sessions does not support conditions, and neither do memory methods that span several scopes, such as listing memories. An identity that makes those calls needs a grant without a condition.</p>
+
+            <h2>Check the live role, then the principal</h2>
+            <p>Google's own pages disagree about what Agent Platform User contains. On December 23, 2026, the <a href="https://docs.cloud.google.com/iam/docs/roles-permissions/aiplatform" target="_blank" rel="noopener">IAM role reference</a> still listed the memory and session permissions under it, although the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/setup" target="_blank" rel="noopener">Agent Runtime setup page</a> says it does not include them. Ask IAM what the role contains now:</p>
+            <pre class="code-block"><code>gcloud iam roles describe roles/aiplatform.user \
+  | grep -E 'aiplatform\.(memor|session)'</code></pre>
+            <p>Some matches are expected, because <code>aiplatform.sessions.run</code> and the <code>aiplatform.memoryBanks</code> permissions are not among those removed. If others still appear, do not rely on them. Then list every identity that calls either service, including developers who run agents locally. <a href="https://docs.cloud.google.com/iam/docs/troubleshooting-access" target="_blank" rel="noopener">Policy Troubleshooter</a> can tell you whether one of them holds a given permission, such as <code>aiplatform.sessions.create</code>.</p>
+            <p>A missing grant shows up as a 403 <code>PERMISSION_DENIED</code> error. Users on Google's developer forum reported <a href="https://discuss.google.dev/t/roles-aiplatform-user-returning-inconsistent-permission-sets-seconds-apart/420564" target="_blank" rel="noopener">intermittent 403s starting December 6</a>, with the role returning different permission sets on successive checks. Three said that granting Session User appeared to stop them. One posted what they said was a reply from Google support, blaming a "security-driven IAM rollout" announced by email to <a href="https://docs.cloud.google.com/resource-manager/docs/manage-essential-contacts" target="_blank" rel="noopener">Essential Contacts</a>, the addresses registered on a project, folder or organization for Google's notices. If an agent began failing around then with no change on your side, check this before debugging the code, and check who receives those emails.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud AI</h2>
+            <ul>
+                <li><a href="google-semantic-governance-skips-streaming.html">Google's new agent policy check does not inspect streamed responses</a></li>
+                <li><a href="topics/google-cloud-ai.html">All articles in Google Cloud AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

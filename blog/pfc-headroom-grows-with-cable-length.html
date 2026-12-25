@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check the cable length behind your RoCE headroom settings | Ni Yao</title>
+    <meta name="description" content="A worked PFC headroom calculation at 400 Gb/s shows how cable length and packet size change the buffer a lossless Ethernet switch must reserve.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/pfc-headroom-grows-with-cable-length">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/pfc-headroom-grows-with-cable-length">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check the cable length behind your RoCE headroom settings">
+    <meta property="og:description" content="A worked PFC headroom calculation at 400 Gb/s shows how cable length and packet size change the buffer a lossless Ethernet switch must reserve.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check the cable length behind your RoCE headroom settings</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>A network carrying RDMA over Converged Ethernet (RoCE, direct memory-to-memory transfers over Ethernet) usually relies on Priority-based Flow Control (PFC) to avoid dropping packets, and PFC only works if a switch holds back enough buffer for data still arriving after it says stop. That reserve, called headroom, is often sized from a cable length the switch has been told, so a default or stale value can drop packets or waste buffer.</p>
+
+            <p>PFC pauses one traffic class on one link. The pause frame takes time to reach the sender, the sender takes time to react, and the bytes already on the wire keep coming. A <a href="https://www.ieee802.org/1/files/public/docs2021/cz-finn-pfc-headroom-0629-v01.pdf" target="_blank" rel="noopener">2021 contribution to IEEE 802.1</a> also counts data in the receiver's pipeline and data the far end has already committed. Too little reserve and the supposedly lossless class drops frames.</p>
+
+            <h2>At 400 Gb/s, 300 meters needs about 149 KB more than 5 meters</h2>
+
+            <p>SONiC, the open source switch operating system, publishes the <a href="https://github.com/sonic-net/SONiC/blob/master/doc/qos/dynamically-headroom-calculation.md" target="_blank" rel="noopener">headroom formula</a> for its dynamic buffer mode; its traditional mode looks the value up in a table by port speed and cable length. The <a href="https://github.com/sonic-net/sonic-swss/blob/master/cfgmgr/buffer_headroom_mellanox.lua" target="_blank" rel="noopener">implementation for NVIDIA's Mellanox Spectrum chips</a> counts the cable twice (out and back) at a signal speed of 198,000,000 meters per second. At 400 Gb/s that is about 505 bytes per meter. The same code allows 905 pause quanta, units of 512 bit times, for the peer to respond, which is 57,920 bytes.</p>
+
+            <p>The table adds those two terms to a 9,100-byte port MTU (maximum transmission unit, the largest packet) and a 1,500-byte lossless packet. It assumes large packets and leaves out the hardware's internal delays and the smaller reserve used to resume traffic. Each figure is this formula's floor for one lossless class on one port, not a setting to copy.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Cable length</th><th scope="col">Bytes on cable, round trip</th><th scope="col">Headroom floor</th><th scope="col">64 ports at this length</th></tr></thead>
+            <tbody>
+            <tr><td>5 m</td><td data-label="Bytes on cable, round trip">2,525</td><td data-label="Headroom floor">about 71 KB</td><td data-label="64 ports at this length">about 4.5 MB</td></tr>
+            <tr><td>40 m</td><td data-label="Bytes on cable, round trip">20,202</td><td data-label="Headroom floor">about 89 KB</td><td data-label="64 ports at this length">about 5.7 MB</td></tr>
+            <tr><td>300 m</td><td data-label="Bytes on cable, round trip">151,515</td><td data-label="Headroom floor">about 220 KB</td><td data-label="64 ports at this length">about 14.1 MB</td></tr>
+            <tr><td>500 m</td><td data-label="Bytes on cable, round trip">252,525</td><td data-label="Headroom floor">about 321 KB</td><td data-label="64 ports at this length">about 20.5 MB</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last column assumes a 64-port switch, in decimal units. A second lossless class doubles it. Buffer limits have shaped designs before: a <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/11/rdma_sigcomm2016.pdf" target="_blank" rel="noopener">2016 Microsoft paper on RoCE at scale</a> reported switches with 9 MB or 12 MB of buffer, distances up to 300 meters, and enough headroom for only two lossless classes.</p>
+
+            <h2>Small packets can matter more than distance</h2>
+
+            <p>Switch buffers are allocated in fixed-size cells, so a small packet can occupy far more memory than its length. With the <a href="https://github.com/sonic-net/sonic-buildimage/blob/master/platform/mellanox/asic_table.j2" target="_blank" rel="noopener">192-byte cells SONiC lists</a> for Spectrum-4 and Spectrum-5, 64-byte packets consume three bytes of buffer for every byte received. The formula has a small packet percentage for this. At 100, the worst case and the design document's example, the 300-meter floor grows from about 220 KB to about 657 KB. SONiC's <a href="https://github.com/sonic-net/sonic-buildimage/blob/master/files/build_templates/buffers_config.j2" target="_blank" rel="noopener">default template</a> sets 50, with 1,024-byte packets for the rest, which works out to about 271 KB in the Spectrum code.</p>
+
+            <p>SONiC can also save buffer with a <a href="https://github.com/sonic-net/SONiC/blob/master/doc/qos/dynamically-headroom-calculation.md" target="_blank" rel="noopener">shared headroom pool</a>, betting that not every port will need its worst case at once. Ask what oversubscription ratio or pool size is configured and who decided it was safe for your traffic.</p>
+
+            <h2>Where the cable length comes from</h2>
+
+            <p>On SONiC and Junos switches the length is configured, not measured. SONiC's default template can assign it from the roles of the two devices, for example 5 m from top-of-rack switch to server, 40 m from leaf to top-of-rack and 300 m from spine to leaf. Platforms and operators can override that map. Juniper's <a href="https://juniper.net/documentation/en_US/junos13.2/topics/reference/configuration-statement/cable-length-edit-class-of-service-congestion-notification-qfx-series.html" target="_blank" rel="noopener">QFX documentation for Junos 13.2</a>, an old release, gives a default of 100 meters, so check your own version. The gap matters: a <a href="https://community.networking.hpe.com/blogs/parthipan-ts/2025/11/17/lossless-ethernet-with-pfc-for-aiml-workloads" target="_blank" rel="noopener">November 2025 community post on Juniper's QFX5K switches</a> lists about 65 KB of headroom at 10 meters and 244 KB at 100 meters for one lossless class at 400 Gb/s.</p>
+
+            <p>On a SONiC fabric, compare the configured length per port with your cabling records, then check the resulting profiles with <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#dynamic-buffer-management" target="_blank" rel="noopener"><code>show buffer information</code></a> in dynamic mode or <code>show buffer configuration</code> in traditional mode. Longer cables than configured are the dangerous case. Recheck after a speed change, a move to another hall or a new switch model, since each vendor supplies its own calculation.</p>
+
+            <p>A standard for automating this is years away. The <a href="https://1.ieee802.org/tsn/802-1qdt/" target="_blank" rel="noopener">IEEE P802.1Qdt project</a> aims to specify automated headroom calculation based on measured round-trip delay. A <a href="https://www.ieee802.org/1/files/public/docs2026/dt-par-ext-0326-v01.pdf" target="_blank" rel="noopener">2026 extension request</a> called the draft 40% stable and expected to submit it for approval in March 2029. Until then, I would treat cable length as a setting that needs an owner.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="ultra-ethernet-1-1-questions-before-buying.html">Ultra Ethernet 1.1 support needs a feature-by-feature check</a></li>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

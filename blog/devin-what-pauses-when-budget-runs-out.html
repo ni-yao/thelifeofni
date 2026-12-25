@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Before buying Devin, find out what pauses when the budget runs out | Ni Yao</title>
+    <meta name="description" content="How Cognition's Devin coding agent behaves at each plan's spending limit, and what to measure and ask before signing.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/devin-what-pauses-when-budget-runs-out">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/devin-what-pauses-when-budget-runs-out">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Before buying Devin, find out what pauses when the budget runs out">
+    <meta property="og:description" content="How Cognition's Devin coding agent behaves at each plan's spending limit, and what to measure and ask before signing.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Before buying Devin, find out what pauses when the budget runs out</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you are evaluating Devin, the coding agent from the startup Cognition, ask early what stops working when the money for it runs out. The answer differs by plan, and it reaches automations and code review as well as the chat window where an engineer assigns a task.</p>
+
+            <p>Devin takes a task and works on it in its own virtual machine, planning, running code and using a browser, and it <a href="https://docs.devin.ai/admin/billing/usage" target="_blank" rel="noopener">bills for the work performed</a>. Cognition said on December 3, 2026 that it had <a href="https://cognition.com/blog/cognition-at-78b" target="_blank" rel="noopener">raised over $3 billion at a $78 billion valuation</a>. The company says its revenue run-rate (recent revenue projected over a year) passed $1.4 billion, and it names Goldman Sachs, Mercedes-Benz and NASA among its users.</p>
+
+            <h2>Each plan stops in its own way</h2>
+
+            <p>Among the paid self-serve plans, Pro costs $20 a month and Max $200, both for one person, while Teams is <a href="https://docs.devin.ai/admin/billing/self-serve" target="_blank" rel="noopener">a flat $80 a month</a> that becomes prepaid credit shared by all members. Pro has daily and weekly allowances and Max a larger weekly one. The billing documentation gives no numeric size for either. Enterprise is billed in Agent Compute Units (ACUs), Devin's metering unit, <a href="https://docs.devin.ai/admin/billing/enterprise" target="_blank" rel="noopener">at the rate in the order form</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Limit reached</th><th scope="col">What the documentation says happens</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Pro or Max allowance and credits</td><td data-label="What the documentation says happens">Sessions pause until the allowance refreshes or you buy credits</td></tr>
+            <tr><td>Teams shared credits</td><td data-label="What the documentation says happens">Sessions pause until credits are added; there is no per-member allowance to fall back on</td></tr>
+            <tr><td>Teams per-member cap</td><td data-label="What the documentation says happens"><a href="https://docs.devin.ai/admin/billing/user-limits" target="_blank" rel="noopener">That member's new work is blocked and running sessions sleep</a>; other members keep working</td></tr>
+            <tr><td>Enterprise budget</td><td data-label="What the documentation says happens">New sessions cannot start and running sessions sleep</td></tr>
+            </tbody>
+            </table>
+
+            <p>Free mode may be an exception to these pauses. As of December 24, 2026, Cognition's pricing page lists <a href="https://devin.ai/pricing" target="_blank" rel="noopener">two concurrent Free mode sessions</a> per user on Pro and Teams and four on Max. They cost nothing and run on Cognition's own model. Neither that page nor the billing documentation says whether they keep running on an empty balance, so ask.</p>
+
+            <p>On self-serve plans, running out of credits also means that <a href="https://docs.devin.ai/admin/billing/self-serve" target="_blank" rel="noopener">automations stop running and Devin Review</a>, the code review product, falls back to a plain diff viewer. An exhausted Enterprise budget <a href="https://docs.devin.ai/admin/billing/budgets" target="_blank" rel="noopener">stops full reviews</a> too. If a team has built a nightly job or a review step around Devin, an empty balance changes its delivery process. Auto-reload can refill credits automatically, which trades that risk for a less predictable bill.</p>
+
+            <p>Enterprise budgets are monthly limits arranged in a tree, and <a href="https://docs.devin.ai/admin/billing/budgets" target="_blank" rel="noopener">running out at any parent level stops the branches below it</a>. A budget with no limit of its own is still capped by its parents. The window starts with your billing phase, which may not be the first of the month.</p>
+
+            <h2>Measure a task before you size the plan</h2>
+
+            <p>Cognition says that, apart from the few units that keep its virtual machine running, Devin <a href="https://docs.devin.ai/admin/billing/usage" target="_blank" rel="noopener">does not consume usage while waiting</a> for your reply or for a test suite, or while cloning repositories. It goes to sleep after five minutes of inactivity by default. Consumption follows the number and complexity of the actions, so two tickets of the same apparent size can cost different amounts. Windows sessions may take 30 minutes to go to sleep, and they use about 9% more than equivalent Linux sessions.</p>
+
+            <p>The December announcement also says <a href="https://cognition.com/blog/cognition-at-78b" target="_blank" rel="noopener">sessions became up to 40% more cost-efficient</a>. That is the vendor's own figure and an upper bound, so do not put it into a budget. Run a trial on a sample of real tickets, add up the usage with the failed attempts included, and divide it by the number of changes your reviewers were willing to merge.</p>
+
+            <h2>Questions to settle before signing</h2>
+
+            <p>Ask what one ACU costs and what happens when any contracted volume is used up, which the billing pages linked above do not say. Cognition's published <a href="https://cognition.com/legal/enterprise-terms-of-service" target="_blank" rel="noopener">master services agreement</a> leaves fees to the order form, so get the answer written there: a rate, and whether work stops or continues at another price. Ask also who can raise a limit at 2 a.m. if a blocked session is part of a release.</p>
+
+            <p>Check the controls on Devin Bots, the assistants that can start sessions of their own. A Bot's usage <a href="https://docs.devin.ai/work-with-devin/bots/usage-limits" target="_blank" rel="noopener">includes its chat and every session it starts</a>. On Enterprise that counts toward the creator's own limit by default, and a limit set on the Bot only stops it if budgets and user limits are enabled, which requires contacting the account team.</p>
+
+            <p>Then compare with the coding tools you already pay for. GitHub Copilot, for example, meters usage in credits, and as of December 25, 2026 its documentation says that Business and Enterprise plans <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing" target="_blank" rel="noopener">allow paid usage beyond the included credits by default</a>. An administrator can turn that off. A spending budget for the organization or enterprise also works, but it only stops usage if <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/budgets" target="_blank" rel="noopener">a setting that is off by default</a> is switched on. With either product, the setting to find before the pilot is the one that decides between a stopped agent and a larger invoice.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

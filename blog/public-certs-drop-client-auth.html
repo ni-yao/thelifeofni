@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Renewing a public certificate can break your mutual TLS client | Ni Yao</title>
+    <meta name="description" content="Public CAs are removing client authentication from TLS certificates. See the cutoff dates and how to check which mTLS links could fail.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/public-certs-drop-client-auth">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/public-certs-drop-client-auth">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Renewing a public certificate can break your mutual TLS client">
+    <meta property="og:description" content="Public CAs are removing client authentication from TLS certificates. See the cutoff dates and how to check which mTLS links could fail.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Renewing a public certificate can break your mutual TLS client</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>If a service of yours proves its identity to another with a certificate issued for a website, that can stop working at a coming renewal. Public certificate authorities (CAs) are removing the permission that lets such a certificate act as a client, and Let's&nbsp;Encrypt already has.</p>
+            <p>The permission is a field called extended key usage (EKU), which lists what a certificate may be used for. One value covers servers (<code>serverAuth</code>) and another covers clients (<code>clientAuth</code>). In mutual TLS (mTLS), where both ends of a connection present certificates, the connecting end needs the second. OpenSSL's rule for checking a client is that any EKU present <a href="https://docs.openssl.org/4.0/man1/openssl-verification-options/" target="_blank" rel="noopener">must allow <code>clientAuth</code></a>, so a certificate that lists only <code>serverAuth</code> fails that check.</p>
+            <h2>The last dates fall in February and March 2027</h2>
+            <p>The push comes from Google Chrome. Version 1.8 of the Chrome Root Program Policy, which sets the rules for CAs that Chrome trusts, says website certificates issued on or after March 15, 2027 <a href="https://googlechrome.github.io/chromerootprogram/crp/policy/" target="_blank" rel="noopener">may assert only <code>serverAuth</code></a>. The CAs below have set their own, earlier dates.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Certificate authority</th><th scope="col">Left out by default since</th><th scope="col">No longer issued at all</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://letsencrypt.org/upcoming-features" target="_blank" rel="noopener">Let's&nbsp;Encrypt</a></td><td data-label="Left out by default since">February 11, 2026</td><td data-label="No longer issued at all">Since July 8, 2026</td></tr>
+            <tr><td><a href="https://www.sectigo.com/faq-client-authentication-eku-deprecation" target="_blank" rel="noopener">Sectigo</a></td><td data-label="Left out by default since">October 14, 2025</td><td data-label="No longer issued at all">From February 10, 2027</td></tr>
+            <tr><td><a href="https://knowledge.digicert.com/alerts/sunsetting-client-authentication-eku-from-digicert-public-tls-certificates" target="_blank" rel="noopener">DigiCert</a></td><td data-label="Left out by default since">October 1, 2025</td><td data-label="No longer issued at all">From March 1, 2027</td></tr>
+            </tbody>
+            </table>
+            <p>A certificate you already hold does not change. DigiCert says those issued with <code>clientAuth</code> before its cutoff <a href="https://knowledge.digicert.com/alerts/sunsetting-client-authentication-eku-from-digicert-public-tls-certificates" target="_blank" rel="noopener">remain trusted until they expire</a>. That delays the failure to the day a renewed or reissued certificate is installed, possibly by an automated job that reports success.</p>
+            <p>The delay is short. Public website certificates issued since March 15, 2026 <a href="https://cabforum.org/working-groups/server/baseline-requirements/requirements/" target="_blank" rel="noopener">last at most 200 days</a>. One issued with <code>clientAuth</code> on the last day of February 2027 therefore runs out by mid-September 2027.</p>
+            <h2>Look for the servers that also dial out</h2>
+            <p>Let's&nbsp;Encrypt says <a href="https://letsencrypt.org/2025/05/14/ending-tls-client-authentication/" target="_blank" rel="noopener">most people who use its certificates to secure websites</a> won't be affected. The exposure is in machine-to-machine links, and a post on the Apache Software Foundation's blog names mTLS deployments of <a href="https://news.apache.org/foundation/entry/the-public-ca-clientauth-eku-sunset-what-apache-software-deployers-need-to-know" target="_blank" rel="noopener">Kafka, Cassandra and ZooKeeper</a> among those at risk if their client certificates come from a public CA. I would check in this order.</p>
+            <ol>
+            <li>List every place that requires a client certificate, including cluster links between nodes and endpoints where partners connect to you.</li>
+            <li>Find which certificate each caller presents and who issued it. A certificate from your own private CA is outside this change, and Chrome's policy says it <a href="https://googlechrome.github.io/chromerootprogram/crp/policy/" target="_blank" rel="noopener">does not apply to enterprise CAs</a>.</li>
+            <li>Read the EKU on each public one with the command below. <code>TLS Web Client Authentication</code> in the output means the current certificate has it, which says nothing about its replacement.</li>
+            <li>Check how the next one will be issued, including the CA, the certificate profile and the renewal date.</li>
+            </ol>
+            <pre class="code-block"><code>openssl x509 -in cert.pem -noout -text | grep -A1 "Extended Key Usage"</code></pre>
+            <p>To test a replacement before it goes live, run <code>openssl verify</code> with <code>-purpose sslclient</code>, the receiving side's trust file as <code>-CAfile</code> and your intermediate certificates as <code>-untrusted</code>.</p>
+            <h2>Move the client identity, and tell the other side</h2>
+            <p>For links you control at both ends, a common answer is a private CA for client certificates, while the public certificate stays on the server side. The Apache post describes that <a href="https://news.apache.org/foundation/entry/the-public-ca-clientauth-eku-sunset-what-apache-software-deployers-need-to-know" target="_blank" rel="noopener">split arrangement</a>, and also the option of dropping client certificates in favor of tokens or passwords over ordinary TLS.</p>
+            <p>Links that cross organizations take longer, because the receiver has to trust your new issuer before you switch. Ask each partner which CAs they accept and how much notice they need for a change. DigiCert also offers <a href="https://knowledge.digicert.com/alerts/sunsetting-client-authentication-eku-from-digicert-public-tls-certificates" target="_blank" rel="noopener">other certificate hierarchies</a> that can still serve client authentication, including X9 PKI (a separate trust system) and roots that it says Chrome and Firefox will not trust for TLS. Confirm that every system in the path trusts the chosen root before relying on one.</p>
+            <p>The same applies in reverse. If your service accepts client certificates that partners got from public CAs, their renewals can fail at your door, so send them these dates.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="ipv6-mostly-option-108.html">IPv6-mostly saves IPv4 addresses without a second network</a></li>
+                <li><a href="post-quantum-tls-clienthello-size.html">Post-quantum TLS makes the first handshake message span packets</a></li>
+                <li><a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a></li>
+                <li><a href="dnssec-root-key-rollover.html">Check your resolvers before the old DNSSEC root key is revoked</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

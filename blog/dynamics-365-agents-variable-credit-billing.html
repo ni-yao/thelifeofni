@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Central's invoice agent looks pricier from January 2027 | Ni Yao</title>
+    <meta name="description" content="Dynamics 365 agents move to task-based Copilot Credit billing. Compare the current fixed rates with Microsoft's new estimates and check your caps.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/dynamics-365-agents-variable-credit-billing">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/dynamics-365-agents-variable-credit-billing">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Business Central's invoice agent looks pricier from January 2027">
+    <meta property="og:description" content="Dynamics 365 agents move to task-based Copilot Credit billing. Compare the current fixed rates with Microsoft's new estimates and check your caps.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Business Central's invoice agent looks pricier from January 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Set against current rates, Microsoft's own estimates suggest that the invoice and sales order agents in Business Central, its business management software, will use more credits for simple work from January 2027. Until then, each action costs a fixed number of Copilot Credits (the usage unit Microsoft bills for AI features). After the change, the charge <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2026-december" target="_blank" rel="noopener">scales with the complexity of the task</a>, so a task can cost less or more.</p>
+
+            <p>The rollout <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2026-december" target="_blank" rel="noopener">runs in two phases and applies automatically</a>. Business Central, the Finance agents, Supply Chain Management's Procurement Agent and most Project Operations agents move between January 4 and 31. Sales, Customer Service, Customer Insights and the Project Operations Approvals Agent move between January 21 and February 28.</p>
+
+            <h2>The same invoice, old meter and new</h2>
+
+            <p>Business Central's documentation lists the current rates. As of December 25, 2026, the Payables Agent, which processes vendor invoices, costs <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/tenant-admin-center-manage-consumption-billing" target="_blank" rel="noopener">50 credits per invoice plus 5 per line</a>. The Sales Order Agent is charged by step, such as 5 credits to check item availability. The Expense Agent costs 25 credits per expense, plus 15 when an approval policy applies, although <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-agent" target="_blank" rel="noopener">its own overview page</a> says 50 credits per receipt.</p>
+
+            <p>Microsoft published <a href="https://www.microsoft.com/en-us/licensing/news/d365agents-copilot-credits" target="_blank" rel="noopener">estimates for the new method</a> on December 3. The "current" column is arithmetic from the rates above, matched approximately to Microsoft's descriptions.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Task</th><th scope="col">Current credits</th><th scope="col">New estimate</th></tr></thead>
+            <tbody>
+            <tr><td>Invoice, 1 to 2 lines, known vendor, no purchase order match</td><td data-label="Current credits">55 to 60</td><td data-label="New estimate">70 to 75</td></tr>
+            <tr><td>Invoice, 3 to 8 lines, some investigation or a clear purchase order</td><td data-label="Current credits">65 to 90</td><td data-label="New estimate">75 to 150</td></tr>
+            <tr><td>Simple sales request by email, one quote with reply</td><td data-label="Current credits">about 14</td><td data-label="New estimate">30 to 50</td></tr>
+            <tr><td>Simple receipt, 1 to 2 lines, no policy rules</td><td data-label="Current credits">25 or 50</td><td data-label="New estimate">10 to 15</td></tr>
+            </tbody>
+            </table>
+
+            <p>On these estimates the receipt gets cheaper, while the short invoice and the sales request cost more. For 3 to 8 lines, the ranges overlap. Suppose a company processes 1,000 three-line invoices a month, all matching the table's second row. That is 65,000 credits at the current rate and 75,000 to 150,000 under the new method. At the <a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/bade/documents/products-and-services/en-us/ai/CopilotCreditsGuide.pdf" target="_blank" rel="noopener">pay-as-you-go price of $0.01 per credit</a>, $650 becomes $750 to $1,500. This is an illustration from vendor estimates, not a measurement, and contract pricing can differ. Prepaid packs rise to the same price per credit: <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2026-december" target="_blank" rel="noopener">from January 1, 2027</a>, new purchases and renewals list at $250 a month for 25,000 credits, up from $200.</p>
+
+            <h2>Running out stops invoice processing</h2>
+
+            <p>A budget sized on the old rates could run out early. When the credit quota is gone, the Payables Agent <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/payables-agent-setup" target="_blank" rel="noopener">stops processing new invoices</a>. When credits return, it works through the emails that piled up, which Microsoft warns can use a significant part of the renewed credits quickly.</p>
+
+            <p>Without extra setup, Business Central environments <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/tenant-admin-center-manage-consumption-billing" target="_blank" rel="noopener">draw on the default environment of Power Platform</a>, Microsoft's low-code service. To limit one separately, an internal administrator must link it to its own Power Platform environment. In the Power Platform admin center you can then <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2026-december" target="_blank" rel="noopener">allocate credits to that environment</a> and choose whether it stops there or draws on the company's unallocated pool. Pay-as-you-go <a href="https://learn.microsoft.com/en-us/power-platform/admin/manage-copilot-studio-copilot-credits-capacity" target="_blank" rel="noopener">lets usage continue</a> and moves the risk to the Azure bill.</p>
+
+            <h2>Measure a baseline before January 4</h2>
+
+            <p>The Payables Agent's configuration page has a <a href="https://learn.microsoft.com/en-us/dynamics365/business-central/payables-agent-setup" target="_blank" rel="noopener">Cost section that shows total credits consumed</a>. Note the total at the start and end of a week, with the number of invoices and lines. Repeat this in February, after Business Central's rollout window closes, and compare credits per invoice. Test the budget against harder invoices too: Microsoft puts one with nine or more lines, several purchase orders or a missing order number at <a href="https://www.microsoft.com/en-us/licensing/news/d365agents-copilot-credits" target="_blank" rel="noopener">an estimated 150 to 300 credits</a>.</p>
+
+            <p>Integrations change too. From early 2027, tool calls through the Model Context Protocol (MCP, a standard way for AI agents to use software) in Business Central, ERP and Commerce <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2026-december" target="_blank" rel="noopener">are billed at a fixed 0.1 credits each</a>, including usage that qualifying licenses such as Dynamics 365 Premium previously covered. On the ERP server, agents built outside Copilot Studio <a href="https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/dev-itpro/copilot/copilot-mcp" target="_blank" rel="noopener">already pay that rate</a> when no such license covers them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="foundry-copilot-harness-sandbox-billing.html">Foundry's Copilot harness bills compute you cannot size in advance</a></li>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

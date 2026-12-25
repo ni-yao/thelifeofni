@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git worktrees separate your agents' files and little else | Ni Yao</title>
+    <meta name="description" content="Parallel coding agents in git worktrees still share the stash, config and hooks, and can collide on Compose project names, ports and databases.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/worktrees-share-more-than-files">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/worktrees-share-more-than-files">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Git worktrees separate your agents' files and little else">
+    <meta property="og:description" content="Parallel coding agents in git worktrees still share the stash, config and hooks, and can collide on Compose project names, ports and databases.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Git worktrees separate your agents' files and little else</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>A git worktree, a second working directory attached to the same repository, gives each coding agent its own copy of the files. It does not give each agent its own stash, git settings, hooks, database or network ports, so plan for those before running several agents at once.</p>
+
+            <p>Coding tools now set worktrees up for you. <a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener">Claude Code's documentation</a> describes a <code>--worktree</code> flag that starts a session on its own branch and says plainly that worktrees "isolate file edits." <a href="https://learn.chatgpt.com/docs/environments/git-worktrees" target="_blank" rel="noopener">OpenAI's Codex</a> manages worktrees too and by default starts them in a detached HEAD state, meaning no branch is checked out.</p>
+
+            <h2>Git shares the stash, settings and hooks</h2>
+
+            <p>Git's <a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">worktree manual</a> says references under <code>refs/</code>, the names git uses to point at commits, are shared between worktrees, with a few listed exceptions. The stash, git's holding area for uncommitted changes, <a href="https://git-scm.com/docs/git-stash" target="_blank" rel="noopener">lives in <code>refs/stash</code></a>, which is not one of them. It follows that an agent running <code>git stash pop</code> in one worktree can apply changes that another agent stashed elsewhere and remove them from the shared list. I would instruct agents to make a temporary commit on their own branch instead, creating that branch first if the worktree is detached.</p>
+
+            <p>The repository's config file is <a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">also shared by default</a>, so a <code>git config</code> change made in one worktree reaches the others. Per-worktree settings need the <code>worktreeConfig</code> extension, and older git versions refuse to open a repository that has it. The default hooks, scripts git runs at points such as commit and push, <a href="https://git-scm.com/docs/gitrepository-layout" target="_blank" rel="noopener">come from the main repository's <code>.git</code> directory</a>, so a hook that one agent edits runs for all of them.</p>
+
+            <p>Tool permissions can carry over as well. In Claude Code, approving a shell command with "don't ask again" in a worktree <a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener">saves the rule to the main checkout</a>, where it applies to every worktree and outlasts the one where you approved it. The documentation notes exceptions, including Windows.</p>
+
+            <h2>A new worktree starts without your ignored files</h2>
+
+            <p>A fresh checkout has no <code>.env</code> file and no installed dependencies. <a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener">Claude Code</a> reads a <code>.worktreeinclude</code> file that lists which ignored files to copy into the worktrees it creates, and so does <a href="https://learn.chatgpt.com/docs/environments/git-worktrees" target="_blank" rel="noopener">Codex in the ChatGPT desktop app</a>. Keep that list short, because each copy of a secrets file is one more place an agent can read it. Dependencies still need a setup step.</p>
+
+            <p>At cleanup, Claude Code's <a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener">exit check does not count ignored files</a> as work, so a result file written to an ignored path can be deleted with the worktree.</p>
+
+            <h2>Databases and ports need their own separation</h2>
+
+            <p>Nothing in git separates running services. If your tests use Docker Compose, which starts a set of containers from one file, the <a href="https://docs.docker.com/compose/how-tos/project-name/" target="_blank" rel="noopener">project name</a> is what keeps one copy apart from another. By default it is the name of the directory holding the Compose file.</p>
+
+            <p>That default keeps copies apart only when their folders have different names. Codex's command-line tool, as of version 0.180.0, <a href="https://raw.githubusercontent.com/openai/codex/rust-v0.180.0/codex-rs/worktree/src/paths.rs" target="_blank" rel="noopener">gives every worktree folder the repository's name</a>, and a Compose file kept in a <code>docker/</code> subfolder makes every project name <code>docker</code>. In both cases the agents share containers. A <code>COMPOSE_PROJECT_NAME</code> variable or a <code>name:</code> entry in the file also <a href="https://docs.docker.com/compose/how-tos/project-name/" target="_blank" rel="noopener">overrides the directory name</a>, and the variable <a href="https://docs.docker.com/compose/how-tos/environment-variables/envvars/" target="_blank" rel="noopener">can be set in <code>.env</code></a>, which you may have just copied into every worktree. Pass a different name per worktree with the <code>-p</code> flag, which outranks both. A volume to which the file gives <a href="https://docs.docker.com/reference/compose-file/volumes/" target="_blank" rel="noopener">a fixed name</a> stays shared even then.</p>
+
+            <p>Fixed host ports <a href="https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/" target="_blank" rel="noopener">collide</a> even with separate project names. Where the port number does not matter, Docker lets you <a href="https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/" target="_blank" rel="noopener">leave out the host port</a> and assigns a free one; your tests then have to look it up.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Check before adding a second agent</th><th scope="col">What to do</th></tr></thead>
+            <tbody>
+            <tr><td>Agents that use <code>git stash</code></td><td data-label="What to do">Commit to the agent's branch instead</td></tr>
+            <tr><td>Git config and hooks</td><td data-label="What to do">Block or review agent changes to them</td></tr>
+            <tr><td>Ignored files</td><td data-label="What to do">List only what tests need in <code>.worktreeinclude</code></td></tr>
+            <tr><td>Compose project name</td><td data-label="What to do">Set it per worktree with <code>-p</code></td></tr>
+            <tr><td>Host ports and databases</td><td data-label="What to do">Give each worktree its own, or run those tests in turn</td></tr>
+            </tbody>
+            </table>
+
+            <p>If your repository uses submodules, repositories nested inside it, note that git's manual calls support incomplete and <a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener">advises against multiple checkouts</a> of the parent project. Separate clones can use more disk but give each agent its own stash, config and hooks. They still share your machine's ports.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="metr-slowdown-figure-out-of-date.html">METR's 19% AI slowdown is out of date, so time your own tasks</a></li>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

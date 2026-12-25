@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Splunk's new agent evaluators cover less on SaaS than on-premises | Ni Yao</title>
+    <meta name="description" content="Before planning on Splunk's Eval-G1 models, check the SaaS evaluator list, plan, realm, latency and what replaces AI Agent Monitoring.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/splunk-agent-evaluators-saas-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/splunk-agent-evaluators-saas-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Splunk's new agent evaluators cover less on SaaS than on-premises">
+    <meta property="og:description" content="Before planning on Splunk's Eval-G1 models, check the SaaS evaluator list, plan, realm, latency and what replaces AI Agent Monitoring.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Splunk's new agent evaluators cover less on SaaS than on-premises</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cisco.html">Cisco</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you plan to judge AI agents with Splunk's new Eval-G1 models, check your plan, your <a href="https://help.splunk.com/en/splunk-observability-cloud/administer/org-reference-info/view-your-realm-api-endpoints-and-organization" target="_blank" rel="noopener">realm</a> (the Splunk deployment that hosts your organization) and whether you run the software as a service (SaaS) or on your own hardware. Cisco's announcement does not mention the limits that the documentation lists for SaaS. Eval-G1 models are small language models that score an agent's answers or block unsafe ones, in place of a large model acting as judge.</p>
+
+            <p>Cisco, which owns Splunk, <a href="https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2026/m11/cisco-unveils-frontier-ai-red-teaming-and-agent-observability-to-secure-the-agentic-enterprise.html" target="_blank" rel="noopener">said in a November 2026 release</a> that the models and a tool for tuning them were generally available starting that month. It claims they cost up to 98% less to run than a commercial large language model.</p>
+
+            <h2>SaaS gets five kinds of preset check</h2>
+
+            <p>Splunk's <a href="https://agent-observability-docs.splunk.com/saas/overview" target="_blank" rel="noopener">SaaS overview</a> marks preset Eval-G1 evaluators as fully supported on-premises and only partly supported on SaaS.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Question</th><th scope="col">What Splunk's pages said on December 25, 2026</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Which preset checks run on SaaS?</td><td data-label="What Splunk&#x27;s pages said on December 25, 2026">Context adherence (whether the answer sticks to the supplied material), prompt injection, and input and output checks for personal data, sexism and toxicity (<a href="https://agent-observability-docs.splunk.com/saas/overview" target="_blank" rel="noopener">SaaS overview</a>)</td></tr>
+            <tr><td>Can you fine-tune on SaaS?</td><td data-label="What Splunk&#x27;s pages said on December 25, 2026">In the us0 realm, with other realms in progress (<a href="https://agent-observability-docs.splunk.com/saas/overview" target="_blank" rel="noopener">SaaS overview</a>)</td></tr>
+            <tr><td>Which realms have Eval-G1?</td><td data-label="What Splunk&#x27;s pages said on December 25, 2026">us0, us1, eu0 and au0 (<a href="https://agent-observability-docs.splunk.com/release-notes-saas" target="_blank" rel="noopener">release notes</a>, under its earlier name, Luna-3), but not jp0 (<a href="https://agent-observability-docs.splunk.com/saas/overview" target="_blank" rel="noopener">SaaS overview</a>)</td></tr>
+            <tr><td>Which plan do you need?</td><td data-label="What Splunk&#x27;s pages said on December 25, 2026">The Enterprise tier, according to the <a href="https://agent-observability-docs.splunk.com/concepts/luna/luna" target="_blank" rel="noopener">Eval-G1 page</a>. The <a href="https://help.splunk.com/en/splunk-observability-cloud/get-started/splunk-observability-cloud-overview/choose-an-edition-essentials-and-premier" target="_blank" rel="noopener">Observability Cloud edition table</a> has no Enterprise column. It includes small-model evaluation, listed as Luna, in Premier but not in Essentials.</td></tr>
+            </tbody>
+            </table>
+
+            <p>Ask Splunk which plan name applies to your contract. In eu0 or au0, confirm availability too: Splunk's <a href="https://www.splunk.com/en_us/blog/artificial-intelligence/introducing-evaluation-engine.html" target="_blank" rel="noopener">Evaluation Engine post</a> calls the service that runs the models "Splunk-hosted in US regions, or self-hosted on your own GPUs." <a href="https://agent-observability-docs.splunk.com/concepts/evaluators/overview" target="_blank" rel="noopener">Most preset checks</a> are built on a large language model. The one for tool choice <a href="https://agent-observability-docs.splunk.com/concepts/evaluators/agentic/tool-selection-quality" target="_blank" rel="noopener">sends it several requests</a>, which Splunk says may affect usage and billing.</p>
+
+            <h2>Measure latency before you block inline</h2>
+
+            <p>A guardrail that sits in the request path adds its delay to every answer it checks, and Splunk's figures are hard to compare. Its <a href="https://www.splunk.com/en_us/blog/observability/splunk-observability-at-cisco-live.html" target="_blank" rel="noopener">Cisco Live blog</a> says Eval-G1 returns evaluations in about 100 milliseconds. The <a href="https://www.splunk.com/en_us/blog/artificial-intelligence/introducing-evaluation-engine.html" target="_blank" rel="noopener">Evaluation Engine post</a> says each verdict takes about a third of a second. The <a href="https://agent-observability-docs.splunk.com/concepts/luna/luna" target="_blank" rel="noopener">Eval-G1 documentation</a> publishes end-to-end p95 latency, meaning 95% of requests finish within the figure. On an Nvidia H100 graphics processor it lists about 195 milliseconds at 2,000 tokens (fragments of text), 478 at 15,000 and 1,058 at 32,000.</p>
+
+            <p>Neither post states the input size or hardware behind its figure, and the documentation does not say which hardware serves SaaS customers. Test with your own longest inputs, especially if agents pass retrieved documents to the check. The Cisco Live blog also cites 95% benchmark accuracy without naming the benchmark, so score a sample of your own traffic that people have already labeled.</p>
+
+            <h2>The older monitoring product is on the way out</h2>
+
+            <p>Teams using the earlier feature in Splunk Observability Cloud have a second reason to look. Its <a href="https://help.splunk.com/en/splunk-observability-cloud/observability-for-ai/splunk-ai-agent-monitoring/set-up-ai-agent-monitoring" target="_blank" rel="noopener">setup page</a> says "Splunk AI Agent Monitoring is scheduled for deprecation." It points users to Splunk Agent Observability and says to contact Splunk for access. I found no end date on that page, so ask for one in writing.</p>
+
+            <p>Check where people will read conversations after the move. In the integrated SaaS product, trace inputs and outputs <a href="https://agent-observability-docs.splunk.com/saas/overview" target="_blank" rel="noopener">appear on Agent Observability pages but not on the application performance monitoring pages</a>, and results do not show up in global search. Runbooks that send an on-call engineer to those places need an edit.</p>
+
+            <p>Then estimate the bill. Splunk's <a href="https://agent-observability-docs.splunk.com/saas/billing-and-usage" target="_blank" rel="noopener">billing page</a> lists two measures. One is generative AI spans, the records of individual steps in a trace, including model, agent, tool, retriever and workflow steps. The other is the tokens recorded by small-model evaluators. Your subscription agreement decides the exact calculation.</p>
+
+            <p>Suppose one agent run produces one workflow span, one agent span, three model calls, two tool calls and one retrieval. That is eight billable spans, so 100,000 runs a day make 800,000, or about 556 a minute on average. The same page limits SaaS to 10 spans a minute for each "SKU unit" you buy and says spans over the limit are dropped, so that load needs at least 56 units. Count the spans in a real trace before you accept a quote.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cisco</h2>
+            <ul>
+                <li><a href="ccna-exam-version-switch-date.html">CCNA 1.1 ends February 2, 2027, so pick your exam version now</a></li>
+                <li><a href="topics/cisco.html">All articles in Cisco</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

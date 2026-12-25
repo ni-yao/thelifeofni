@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prometheus query limits also apply to your alerting rules | Ni Yao</title>
+    <meta name="description" content="Opt-in limits in Prometheus 3.16 cap series, samples and run time per query. A rule that hits a cap fails, and its firing alert can resolve.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/prometheus-query-limits-alerting-rules">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/prometheus-query-limits-alerting-rules">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Prometheus query limits also apply to your alerting rules">
+    <meta property="og:description" content="Opt-in limits in Prometheus 3.16 cap series, samples and run time per query. A rule that hits a cap fails, and its firing alert can resolve.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Prometheus query limits also apply to your alerting rules</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>The opt-in query limits added in Prometheus 3.16 are not only a guard against heavy dashboard queries. They <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/feature_flags.md" target="_blank" rel="noopener">also apply to recording and alerting rules</a>, so a ceiling set too low can stop an alert from being evaluated, and a firing alert can then show as resolved while the problem continues.</p>
+
+            <p><a href="https://github.com/prometheus/prometheus/blob/v3.16.0/CHANGELOG.md" target="_blank" rel="noopener">Version 3.16.0, released November 4, 2026</a>, added this as an experimental feature behind <code>--enable-feature=query-cost</code>. Three settings in the <code>global</code> section of the configuration <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/configuration/configuration.md" target="_blank" rel="noopener">cap what one query may do</a>: <code>query_max_series</code> (time series loaded), <code>query_max_samples_read</code> (data points read) and <code>query_max_duration</code> (run time). The first two default to no limit. The third falls back to the existing <code>--query.timeout</code>. <a href="https://github.com/prometheus/prometheus/blob/v3.17.0/CHANGELOG.md" target="_blank" rel="noopener">Version 3.17.0, released December 10</a>, <a href="https://github.com/prometheus/prometheus/blob/v3.17.0/docs/feature_flags.md" target="_blank" rel="noopener">documents the same limits and the same effect on rules</a>.</p>
+
+            <h2>How a rejected rule silences an alert</h2>
+
+            <p>A rule that exceeds a limit fails like any other query error. In the <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/rules/group.go" target="_blank" rel="noopener">3.16.0 rule evaluation code</a>, a failed rule returns before it records results or sends alerts to Alertmanager, the service that routes notifications.</p>
+
+            <p>Each firing alert that Prometheus sends carries an expiry time, set <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/rules/alerting.go" target="_blank" rel="noopener">four times the longer of the evaluation interval and the resend delay</a> after the evaluation. Both default to one minute (<a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/configuration/configuration.md" target="_blank" rel="noopener">interval</a>, <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/command-line/prometheus.md" target="_blank" rel="noopener">delay</a>). Alertmanager <a href="https://github.com/prometheus/alertmanager/blob/main/docs/alerts_api.md" target="_blank" rel="noopener">resolves a firing alert once that time passes</a>. With the defaults, an alert whose rule keeps hitting a limit therefore expires no more than four minutes after the last successful send. Prometheus itself still lists it as firing, because <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/rules/alerting.go" target="_blank" rel="noopener">the failed evaluation ends before the alert state is updated</a>.</p>
+
+            <p>Recording rules, which save a query result as a new series, fail more indirectly. No new points are written, and after the <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/basics.md" target="_blank" rel="noopener">default five-minute lookback</a> a query for the latest value of that series returns nothing. A threshold alert built on it then has nothing to fire on.</p>
+
+            <h2>Size the limits from your rules</h2>
+
+            <p>The new sample limit counts something different from the older <code>--query.max-samples</code> flag, which <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/command-line/prometheus.md" target="_blank" rel="noopener">limits samples loaded into memory</a> and defaults to 50 million. The new one counts <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/api.md" target="_blank" rel="noopener">samples read rather than the peak number in memory</a>. A float counts as one sample, and a native histogram is weighted by its size in memory.</p>
+
+            <p>Suppose an alert computes a one-hour rate over 5,000 counter series scraped every 15 seconds. Each series has about 240 points in the window, so one evaluation reads about 1.2 million samples. A <code>query_max_samples_read</code> of 3 million leaves room. If new labels or more instances take the rule to 20,000 series, it reads about 4.8 million and fails on each evaluation, although nobody edited the rule.</p>
+
+            <p>I would roll this out in the following order.</p>
+
+            <ol>
+            <li>Before setting any limit, alert on <code>prometheus_rule_evaluation_failures_total</code>, which the rule engine <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/rules/group.go" target="_blank" rel="noopener">increments on each failed evaluation</a>. Keep that alert's own query small.</li>
+            <li>Enable the flag with no series or sample limits. Prometheus then <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/api.md" target="_blank" rel="noopener">exposes per-query distributions</a> of series touched and samples read, with rules and other queries counted together.</li>
+            <li>Run your heaviest rule expressions through <code>/api/v1/query_cost</code>. It <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/api.md" target="_blank" rel="noopener">estimates cost without running the query</a>, and the estimate can be too high or too low. To compare it with the actual cost, add <code>cost=true</code> to a normal query.</li>
+            <li>Set each limit well above your most expensive rule, leaving room for series growth, and watch <code>prometheus_engine_query_rejected_total</code>, which is <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/api.md" target="_blank" rel="noopener">labeled with the limit that was hit</a>.</li>
+            </ol>
+
+            <h2>Where the limits stop</h2>
+
+            <p>The estimate never rejects anything. Enforcement happens <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/feature_flags.md" target="_blank" rel="noopener">while the query runs</a>, against what it has loaded and read so far, so a rejected query has already used some resources.</p>
+
+            <p>The configured values are global, so rules and ad hoc queries share the same ceilings. A client can <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/querying/api.md" target="_blank" rel="noopener">ask for a lower limit on its own request</a> with <code>max_series</code>, <code>max_samples_read</code> or <code>max_query_duration</code>. If your dashboard tool can send those parameters, you can hold dashboards to a tighter budget than rules. That helps against accidental heavy queries, but it is not protection from a client that simply leaves the parameters out.</p>
+
+            <p>Setting <code>query_max_duration</code> also changes rule timeouts, because it <a href="https://github.com/prometheus/prometheus/blob/v3.16.0/docs/feature_flags.md" target="_blank" rel="noopener">replaces <code>--query.timeout</code> for rule queries</a>. A short value chosen to protect the query page applies to your alerts too.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="collector-batch-processor-queue-capacity.html">Recheck your queue size before dropping the Collector batch processor</a></li>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

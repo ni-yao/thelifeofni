@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qwen4-35B-A3B needs room for 57 billion parameters, not 35 | Ni Yao</title>
+    <meta name="description" content="How much GPU memory, host RAM and cache Qwen4-35B-A3B needs in vLLM and SGLang, and what to check before choosing hardware.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/qwen4-35b-a3b-memory-budget">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/qwen4-35b-a3b-memory-budget">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Qwen4-35B-A3B needs room for 57 billion parameters, not 35">
+    <meta property="og:description" content="How much GPU memory, host RAM and cache Qwen4-35B-A3B needs in vLLM and SGLang, and what to check before choosing hardware.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Qwen4-35B-A3B needs room for 57 billion parameters, not 35</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The "35B" in Qwen4-35B-A3B leaves out about 22 billion parameters that ship in the same checkpoint. The <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">model card</a> lists 35 billion with 3 billion activated per token, plus 20 billion of N-gram embedding and a 2 billion module for multi-token prediction, an optional speedup. That is 57 billion in all. The license is Apache 2.0, and <a href="https://build.nvidia.com/qwen/qwen4-35b-a3b/modelcard" target="_blank" rel="noopener">Nvidia's card for the model</a> dates its Hugging Face release to December 3, 2026.</p>
+
+            <p>Qwen4-35B-A3B is a mixture-of-experts model: each token runs through only some of the weights. That saves compute, but the idle experts must still be somewhere the server can reach. The N-gram table is a large lookup table of learned vectors for short token sequences, and it can sit outside the GPU.</p>
+
+            <h2>Weights and the lookup table go to different places</h2>
+
+            <p>A BF16 checkpoint stores each number in two bytes, so 35 billion parameters come to about 70 GB and 20 billion to about 40 GB. The published sizes are close to that. FP8, which uses one byte for most numbers, roughly halves them. The <a href="https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b" target="_blank" rel="noopener">vLLM launch post</a> gives these figures for the two formats.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Checkpoint</th><th scope="col">Model, in GPU memory</th><th scope="col">N-gram table, in host RAM</th><th scope="col">Both together</th></tr></thead>
+            <tbody>
+            <tr><td>BF16</td><td data-label="Model, in GPU memory">72.7 GB</td><td data-label="N-gram table, in host RAM">41 GB</td><td data-label="Both together">113.7 GB</td></tr>
+            <tr><td>FP8</td><td data-label="Model, in GPU memory">39.7 GB</td><td data-label="N-gram table, in host RAM">20.5 GB</td><td data-label="Both together">60.2 GB</td></tr>
+            </tbody>
+            </table>
+
+            <p>vLLM, an open-source inference server, keeps the table in pinned host memory (ordinary system RAM locked for fast transfer to the GPU). Host RAM therefore has to cover the whole table, and the <a href="https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">vLLM recipe</a> asks for "runtime headroom" on top of that in both formats.</p>
+
+            <p>SGLang, another inference server, counts the table in its totals. Its <a href="https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">cookbook</a> lists 106 GiB for BF16, 56 GiB for FP8 and 44 GiB for NVFP4, a 4-bit Nvidia format. A GiB is about 7% larger than a GB, so the first two agree with the table above.</p>
+
+            <h2>The long context costs less than you might budget</h2>
+
+            <p>A server also keeps a key-value cache, the working memory of the tokens each request has already processed. The model accepts 1,048,576 tokens, and vLLM puts the cache for that at <a href="https://vllm.ai/blog/2026-12-04-qwen4-35b-a3b" target="_blank" rel="noopener">8 GiB in NVFP4</a>, against 80 GiB for a hypothetical design with full BF16 attention in every layer. Only 10 of the 40 layers keep this kind of cache. The other 30 hold a state of fixed size.</p>
+
+            <p>If the cache grows in proportion to length, a request of 131,072 tokens needs about 1 GiB, and 64 such requests held at once need about 64 GiB. That is my estimate from the 8 GiB figure, without the fixed state or runtime overhead. A 1M-token window that works for one user does not tell you how many users fit.</p>
+
+            <h2>Settle these before you pick a GPU</h2>
+
+            <ol>
+            <li>Check the cache format your GPU supports. vLLM lists NVFP4 cache serving for Nvidia's Ada, Hopper, datacenter Blackwell and RTX Pro Blackwell chips (SM89, SM90, SM10x and SM12x). A larger format changes the arithmetic above.</li>
+            <li>Check the software build. The <a href="https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">recipe</a> asks for vLLM 0.36.0 or later, and as of December 25, 2026 it still described that version as unreleased, pointing to a nightly build or the <code>qwen4</code> Docker image. Plan your change control around that.</li>
+            <li>Treat DGX Spark, where CPU and GPU share memory, as its own case. The recipe says NVFP4 cache there needs a nightly build, while the <code>qwen4</code> image needs an FP8 cache.</li>
+            <li>If you only have a small card, read the limits. SGLang's <a href="https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">recipe for a 16 GB GPU</a> is marked experimental, and its validation on a physical 16 GB card was still pending as of December 25, 2026. It assumes 64 GB of host RAM and gives one request up to 16,384 tokens of cache.</li>
+            </ol>
+
+            <p>Memory fit says nothing about answer quality. The benchmark chart on the <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">model card</a> mixes scores cited from outside leaderboards with at least one test, Work360, that Qwen calls its own. <a href="https://build.nvidia.com/qwen/qwen4-35b-a3b/modelcard" target="_blank" rel="noopener">Nvidia notes</a> that the developer's results "have not been independently reproduced for this card." Run your own prompts, at your own context lengths, before you move a workload.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

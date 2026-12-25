@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIST proposes that delegated agent access only narrows. Test yours | Ni Yao</title>
+    <meta name="description" content="NIST proposes that agent permissions only shrink when delegated. Token exchange and MCP do not ensure it, so test your authorization server.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/nist-agent-identity-tenets-mcp-gap">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/nist-agent-identity-tenets-mcp-gap">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="NIST proposes that delegated agent access only narrows. Test yours">
+    <meta property="og:description" content="NIST proposes that agent permissions only shrink when delegated. Token exchange and MCP do not ensure it, so test your authorization server.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>NIST proposes that delegated agent access only narrows. Test yours</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>NIST has proposed that an AI agent acting for someone else must never end up with more access than whoever delegated the task. The common building blocks do not guarantee that. If your agents hand work to other agents, check the rule in your own authorization server, the system that issues access tokens (the credentials an agent presents to a service).</p>
+
+            <p>The proposal is one of ten <a href="https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems" target="_blank" rel="noopener">design tenets for agent identity</a> that authors from the National Institute of Standards and Technology (NIST) and MITRE published on October 27, 2026. It is a blog post that proposes a starting point, not a standard. The second tenet says permissions shrink as they pass down, so that downstream parties "can never claim more authority than the parent." The authors also say that current standards and technology will not immediately fulfill all ten.</p>
+
+            <h2>Token exchange can record delegation but does not force narrowing</h2>
+
+            <p>The OAuth standard for trading one token for another is Token Exchange, <a href="https://datatracker.ietf.org/doc/html/rfc8693" target="_blank" rel="noopener">RFC 8693</a>. It lets the client ask for a particular scope, which is the list of permissions on a token. It says the new token <a href="https://datatracker.ietf.org/doc/html/rfc8693#section-1" target="_blank" rel="noopener">might be more narrowly scoped</a>, but it does not require that. The authorization server decides what to issue. Keycloak, an open source identity server, documents that by default an exchange <a href="https://www.keycloak.org/securing-apps/token-exchange" target="_blank" rel="noopener">can request scopes that the original token lacked</a>, and offers a policy that allows only narrowing.</p>
+
+            <p>The same standard defines an <code>act</code> claim, a field in the token that says who is currently acting for the user, and lets these nest to show a chain. It also says that the earlier actors in the chain are <a href="https://datatracker.ietf.org/doc/html/rfc8693#section-4.1" target="_blank" rel="noopener">informational only</a> and are not to be used in access decisions. The chain therefore does not prove that each step narrowed the one before. That has to be enforced when the token is issued.</p>
+
+            <h2>MCP authorization covers a different part of the problem</h2>
+
+            <p>The Model Context Protocol (MCP) is a common way to connect agents to tools. Its <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">2026-07-28 authorization specification</a>, the latest version as of December 25, 2026, does not describe one agent delegating to another. The project's authorization group lists <a href="https://modelcontextprotocol.io/community/interest-groups/auth" target="_blank" rel="noopener">chains of agents</a> among its topics, so that may change. What the specification does require meets the tenets only in part.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">NIST proposes</th><th scope="col">What the MCP specification says</th><th scope="col">What is left to you</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Access limited to one audience (the service a token is for)</td><td data-label="What the MCP specification says">Servers must <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#token-handling" target="_blank" rel="noopener">accept only tokens issued for them</a></td><td data-label="What is left to you">Confirm that your authorization server <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">can tie a token to one service</a></td></tr>
+            <tr><td>Short-lived access</td><td data-label="What the MCP specification says">Authorization servers <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">should issue short-lived tokens</a></td><td data-label="What is left to you">Pick a lifetime and a way to revoke</td></tr>
+            <tr><td>An identity for each agent</td><td data-label="What the MCP specification says">Clients get a <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration" target="_blank" rel="noopener">client ID</a>, an identifier for the client software</td><td data-label="What is left to you">Tell one running agent from another</td></tr>
+            <tr><td>Permissions that narrow downstream</td><td data-label="What the MCP specification says">Nothing in the core specification on one agent delegating to another</td><td data-label="What is left to you">Enforce it where tokens are issued</td></tr>
+            </tbody>
+            </table>
+
+            <p>Authorization is also <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#protocol-requirements" target="_blank" rel="noopener">optional in MCP</a>. Local servers that talk over standard input and output are told to take credentials from the environment instead. If that credential is a static API key, it is the kind of long-lived secret that NIST's fourth tenet says to avoid.</p>
+
+            <p>When an MCP server refuses a call for lack of permission, the specification's step-up flow has the client <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow" target="_blank" rel="noopener">request its earlier scopes plus the new one</a>. That avoids losing access the client already had, but a long task can collect permissions as it goes. A sub-agent should not inherit that collection by default.</p>
+
+            <h2>Run four requests against your authorization server</h2>
+
+            <p>Suppose an orchestrating agent holds <code>files:read</code> and <code>files:write</code> and passes a summarizing job to a sub-agent that only needs to read. If your server supports token exchange, try these in a test environment, in order.</p>
+
+            <ol>
+            <li>Exchange the orchestrator's token and ask for <code>files:read</code>. The new token should lose <code>files:write</code> and gain nothing.</li>
+            <li>With the sub-agent's credentials, exchange that narrow token and ask for <code>files:write</code>. The server should refuse or leave that scope out, even though the orchestrator had it.</li>
+            <li>Repeat the first exchange without naming a scope. See what the server grants by default.</li>
+            <li>Revoke the orchestrator's access, then use the sub-agent's token. Record how long it keeps working, because an exchange <a href="https://datatracker.ietf.org/doc/html/rfc8693#section-2.1" target="_blank" rel="noopener">creates no tight link</a> between the two tokens.</li>
+            </ol>
+
+            <p>If the second request returns <code>files:write</code>, a sub-agent that reads a malicious document can get more access than its job needs. Telling the model not to ask is no fix. NIST's seventh tenet wants permissions enforced outside the agent's reasoning and says that <a href="https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems" target="_blank" rel="noopener">guardrails alone are insufficient</a>. If your authorization server cannot express the rule, put the check in a gateway that sees both the parent token and the request, or do not let sub-agents request tokens at all.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="mcp-token-audience.html">An MCP server should reject tokens that were not issued for it</a></li>
+                <li><a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a></li>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

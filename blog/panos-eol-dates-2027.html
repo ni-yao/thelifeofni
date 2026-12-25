@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your firewall model decides whether the 2027 PAN-OS deadlines apply | Ni Yao</title>
+    <meta name="description" content="PAN-OS 10.2, 11.1 and 11.2 support dates fall in 2027. Hardware limits and older Panorama appliances change what each team has to do.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/panos-eol-dates-2027">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/panos-eol-dates-2027">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Your firewall model decides whether the 2027 PAN-OS deadlines apply">
+    <meta property="og:description" content="PAN-OS 10.2, 11.1 and 11.2 support dates fall in 2027. Hardware limits and older Panorama appliances change what each team has to do.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Your firewall model decides whether the 2027 PAN-OS deadlines apply</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palo-alto-networks.html">Palo Alto Networks</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run Palo Alto Networks firewalls on PAN-OS (their operating system) 10.2, 11.1 or 11.2, at least one support date for your release falls in 2027. Whether it ends your support depends on the hardware model, so sort your inventory by model before you sort it by version.</p>
+
+            <h2>Three releases with support dates in 2027</h2>
+            <p>Palo Alto's <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary" target="_blank" rel="noopener">end-of-life summary</a> gives each of these releases a Standard Support end date and an Extended Support end date.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">PAN-OS</th><th scope="col">Standard Support ends</th><th scope="col">Extended Support ends</th></tr></thead>
+            <tbody>
+            <tr><td>10.2</td><td data-label="Standard Support ends">August 27, 2025</td><td data-label="Extended Support ends">March 31, 2027</td></tr>
+            <tr><td>11.2</td><td data-label="Standard Support ends">May 2, 2027</td><td data-label="Extended Support ends">August 31, 2027</td></tr>
+            <tr><td>11.1</td><td data-label="Standard Support ends">May 3, 2027</td><td data-label="Extended Support ends">August 31, 2027</td></tr>
+            <tr><td>12.1</td><td data-label="Standard Support ends">August 28, 2028</td><td data-label="Extended Support ends">August 28, 2029</td></tr>
+            <tr><td>12.2</td><td data-label="Standard Support ends">July 30, 2029</td><td data-label="Extended Support ends">July 30, 2030</td></tr>
+            </tbody>
+            </table>
+            <p>Extended Support <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary" target="_blank" rel="noopener">starts automatically</a> when Standard Support ends, but it fixes much less. Under the <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-policy" target="_blank" rel="noopener">support policy</a>, software fixes are limited to top-priority stability problems with no workaround, plus vulnerabilities rated Critical or High (a CVSS severity score of 7.0 or more). Lower-rated flaws fall outside it. So 11.1 and 11.2 users have about four months between the May change and the August end.</p>
+
+            <h2>Old hardware follows its own clock</h2>
+            <p>There is an exception. When a release is the last one a hardware model supports, it <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary" target="_blank" rel="noopener">stays in Extended Support until that hardware reaches end of life</a>, even after the general date has passed. The <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/hardware-end-of-life-dates" target="_blank" rel="noopener">hardware end-of-life list</a> shows which models that covers.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Last supported PAN-OS</th><th scope="col">Hardware end of life</th></tr></thead>
+            <tbody>
+            <tr><td>PA-220</td><td data-label="Last supported PAN-OS">10.2</td><td data-label="Hardware end of life">January 31, 2028</td></tr>
+            <tr><td>PA-220R</td><td data-label="Last supported PAN-OS">10.2</td><td data-label="Hardware end of life">January 31, 2030</td></tr>
+            <tr><td>PA-800 series</td><td data-label="Last supported PAN-OS">11.1</td><td data-label="Hardware end of life">August 31, 2029</td></tr>
+            <tr><td>PA-3200 series</td><td data-label="Last supported PAN-OS">11.1</td><td data-label="Hardware end of life">August 31, 2028</td></tr>
+            <tr><td>PA-5200 series</td><td data-label="Last supported PAN-OS">11.2</td><td data-label="Hardware end of life">August 31, 2028</td></tr>
+            <tr><td>PA-7000 series</td><td data-label="Last supported PAN-OS">11.2</td><td data-label="Hardware end of life">December 31, 2030</td></tr>
+            <tr><td>M-200 and M-600</td><td data-label="Last supported PAN-OS">11.2</td><td data-label="Hardware end of life">February 15, 2029</td></tr>
+            </tbody>
+            </table>
+            <p>For a box running its last supported release, the general date does not end support. It remains on the narrower set of fixes, so plan the hardware replacement against the last column. The exception covers only that release, apart from the PA-5200, where <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/hardware-end-of-life-dates" target="_blank" rel="noopener">11.1 also gets Extended Support</a> until August 31, 2028. The PA-800 and PA-3200 run nothing newer than 11.1, so move any still on 10.2 to 11.1 before March 31, 2027. On the PA-7000, also check your cards, because <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-next-gen-firewalls" target="_blank" rel="noopener">supported releases vary with what is installed</a>.</p>
+
+            <h2>Check Panorama before the firewalls</h2>
+            <p>The M-200 and M-600 in that table are appliances for Panorama, the central management server, and they <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-appliances" target="_blank" rel="noopener">stop at 11.2</a>. By default, Palo Alto supports management only when Panorama runs <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/panorama/panorama-management-compatibility" target="_blank" rel="noopener">"the same or a later PAN-OS version than the firewalls"</a> it manages, so a firewall managed from either one has no supported move to 12.1. The M-300, M-700 and the virtual Panorama appliance <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-appliances" target="_blank" rel="noopener">do support 12.1</a>, so that migration comes first. On VMware ESXi, a virtual Panorama <a href="https://docs.paloaltonetworks.com/pan-os/11-1/pan-os-upgrade/upgrade-pan-os/upgradedowngrade-considerations.html" target="_blank" rel="noopener">needs a disk of at least 224GB</a> before it moves to 12.1.</p>
+
+            <p>Firewalls that can run 12.1 include the <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-next-gen-firewalls" target="_blank" rel="noopener">PA-440, PA-450, PA-460, PA-1400, PA-3400 and PA-5450</a>. If yours can, and it is on 10.2, 11.1 or 11.2, treat March 31 or August 31, 2027 as a real deadline. From here I would work in this order.</p>
+            <ol>
+            <li>List every firewall and Panorama with its model and release.</li>
+            <li>Look up each model in the <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-next-gen-firewalls" target="_blank" rel="noopener">compatibility matrix</a> to find the newest release it can run.</li>
+            <li>Choose the target. 12.2 gets about eleven more months of Standard Support than 12.1, but <a href="https://docs.paloaltonetworks.com/ngfw/release-notes/12-2/associated-content-and-software-versions/associated-content-and-software-versions-for-pan-os-12-2" target="_blank" rel="noopener">Panorama must then run 12.2 too</a>, and some models, such as the PA-410, <a href="https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-os-releases-by-model/palo-alto-networks-next-gen-firewalls" target="_blank" rel="noopener">support 12.1 and not 12.2</a>.</li>
+            <li>Upgrade or replace Panorama where it would hold the firewalls back.</li>
+            <li>Plan the hops. The <a href="https://docs.paloaltonetworks.com/content/techdocs/en_US/pan-os/11-1/pan-os-upgrade/upgrade-pan-os/upgrade-the-firewall-pan-os/determine-the-upgrade-path.html" target="_blank" rel="noopener">upgrade path guide</a> says 11.0, 11.1 and 11.2 can go straight to 12.1, while 10.2 can go no further than 11.2 in one step.</li>
+            </ol>
+            <p>For 10.2, except on the PA-220 and PA-220R, the time is short, with 96 days between December 25, 2026 and March 31, 2027. That Extended Support date was also <a href="https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary" target="_blank" rel="noopener">revised on May 12, 2026</a>, so open the summary page again when you fix your plan instead of relying on an old spreadsheet.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palo Alto Networks</h2>
+            <ul>
+                <li><a href="topics/palo-alto-networks.html">All articles in Palo Alto Networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

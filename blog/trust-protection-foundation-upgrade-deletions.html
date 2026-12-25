@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust Protection Foundation 26.2 deletes older composite certificates | Ni Yao</title>
+    <meta name="description" content="What upgrading the former Venafi platform to 26.2 removes or breaks, from composite certificates to ACME v1 and syslog, and what to check before you start.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/trust-protection-foundation-upgrade-deletions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/trust-protection-foundation-upgrade-deletions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Trust Protection Foundation 26.2 deletes older composite certificates">
+    <meta property="og:description" content="What upgrading the former Venafi platform to 26.2 removes or breaks, from composite certificates to ACME v1 and syslog, and what to check before you start.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Trust Protection Foundation 26.2 deletes older composite certificates</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Version 26.2 of Trust Protection Foundation, the certificate and key management product <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/Readme.php" target="_blank" rel="noopener">formerly named Venafi Trust Protection Platform</a>, <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">permanently deletes composite certificate material</a> created before that version. If you have piloted these certificates, export or back up what you need before anyone starts the installer. A composite certificate <a href="https://datatracker.ietf.org/doc/rfc10073/" target="_blank" rel="noopener">pairs a classical signature algorithm with a post-quantum one</a>, designed to resist future quantum computers.</p>
+
+            <p>The product now belongs to Palo Alto Networks, which <a href="https://paloaltonetworks.com/company/press/2026/palo-alto-networks-completes-acquisition-of-cyberark-to-secure-the-ai-era" target="_blank" rel="noopener">completed its acquisition of CyberArk</a>, <a href="https://www.sec.gov/Archives/edgar/data/1598110/000117891324003190/zk2432092.htm" target="_blank" rel="noopener">Venafi's owner since 2024</a>, on February 11, 2026. The 26.2 upgrade notes, dated December 9, 2026, list other changes that can stop clients, scripts or log delivery. The <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/whats_new.php" target="_blank" rel="noopener">What's New page</a> gives no release date.</p>
+
+            <h2>Composite certificates do not carry over</h2>
+
+            <p>The reason is a format change. Palo Alto Networks says the version 12 composite format from earlier releases <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/deprecated_features.php" target="_blank" rel="noopener">is no longer supported</a>, and there is no automatic conversion. Version 26.2 implements draft 19 of the IETF composite signature specification, which became <a href="https://datatracker.ietf.org/doc/rfc10073/" target="_blank" rel="noopener">RFC 10073</a> in November 2026. The upgrade deletes the private keys, certificates and signing requests of older composite certificates, and the private keys of composite key pairs from versions 25.1 through 26.1. The certificate and key pair objects remain, so that you can request replacements.</p>
+
+            <p>Plan this as a reissue. List every system that presents or trusts one of these certificates, decide what it will use in the meantime, and confirm that it accepts the newer format. Ask Palo Alto Networks whether draft 19 matches the final RFC.</p>
+
+            <h2>Run the readiness tool, then check what it may miss</h2>
+
+            <p>The release includes <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">UpgradeReadiness.exe</a>, which replaces the older PreFlight tool and checks a server for problems such as missing prerequisites, database issues and unfinished earlier upgrades. By default it changes nothing, but its fix options do. I would run it read-only first, then <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Install/c-preparing-to-upgrade.php" target="_blank" rel="noopener">test the upgrade outside production</a>, because a clean report does not prove that your clients and integrations will keep working.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">If you have</th><th scope="col">What happens in 26.2</th><th scope="col">What to change</th></tr></thead>
+            <tbody>
+            <tr><td>Clients of the built-in server for ACME (automated certificate issuance) that use <code>/vacme/v1/</code></td><td data-label="What happens in 26.2">They can no longer request or renew</td><td data-label="What to change">Move them to the ACME v2 directory address</td></tr>
+            <tr><td>Syslog over TLS</td><td data-label="What happens in 26.2">The connection is refused if the server certificate does not name the configured Host value</td><td data-label="What to change">Reissue with a matching DNS name or IP address entry</td></tr>
+            <tr><td>Scripts that request or renew certificates through the API</td><td data-label="What happens in 26.2">Malformed values that used to pass are rejected</td><td data-label="What to change">Check that the values they send match the expected formats</td></tr>
+            <tr><td>Code Sign Manager automation that sets OrganizationalUnit</td><td data-label="What happens in 26.2">A value in the old object format is ignored without an error</td><td data-label="What to change">Send an array of strings from 26.2 on</td></tr>
+            <tr><td>Scripts that call the SSH rules API</td><td data-label="What happens in 26.2">The route and the required permission scope change</td><td data-label="What to change">From 26.2 on, use <code>/vedsdk/sshrules/</code> with the <code>sshrules</code> scope</td></tr>
+            <tr><td>VikingCloud or QuoVadis certificate authority templates</td><td data-label="What happens in 26.2">They become Out of Band templates, no longer used to issue or renew</td><td data-label="What to change">Move those policies to a supported authority</td></tr>
+            </tbody>
+            </table>
+
+            <p>The table is a selection from the <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">upgrade notes</a> and the <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/deprecated_features.php" target="_blank" rel="noopener">list of removed features</a>. The notes also list breaking changes for SAML and OIDC sign-in connectors, F5 LTM Advanced applications and Palo Alto Networks firewall applications.</p>
+
+            <p>The syslog case deserves attention because the symptom is missing logs, which can go unnoticed. Channels with Verification Mode set to None are unaffected, because the names in the certificate are not checked. After upgrading, confirm at the receiving end that events still arrive.</p>
+
+            <h2>Checks for Windows Server, older releases and Key Vault</h2>
+
+            <p>The default encryption for certificate files delivered to CAPI, the Windows certificate store interface, becomes stronger, and renewal and installation then <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">fail on Windows Server 2016 and earlier</a>. You are exposed if Trust Protection Foundation generates the key centrally, the target is one of those servers and the application still uses the default. The notes say to set each affected application to <code>PBE-SHA1-3DES</code> before upgrading, and back to the stronger default once the server runs a newer Windows version. A policy folder cannot pass this setting down.</p>
+
+            <p>If you are coming from version 24.3 or earlier, inspect folder policies that lock the key algorithm, key size or elliptic curve. If a locked value is missing from the system-wide list, with RSA 1024 as the documented example, the installer reports no error but <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">the upgrade never finishes</a>. Change the policy before you upgrade, or add the algorithm to the list during the upgrade.</p>
+
+            <p>Palo Alto Networks also lists its rebuilt Azure Key Vault driver as <a href="https://docs.paloaltonetworks.com/trust-protection-foundation/Docs/26.2/TopNav/Content/Release-Documents/important_considerations.php" target="_blank" rel="noopener">a breaking change</a>. It follows Azure role-based access control (RBAC), which the company says keeps those applications working as Microsoft changes its defaults. Microsoft says <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">existing vaults keep their current access model</a> unless someone changes it, but control plane API versions older than <code>2026-02-01</code>, the ones <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide" target="_blank" rel="noopener">used to manage vaults</a>, retire on February 27, 2027. Ask Palo Alto Networks whether that date affects your installed release, and how the new driver treats vaults that still use access policies.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5 | Ni Yao</title>
+    <meta name="description" content="Sonnet 5.6 keeps the 5.5 list price, but rejects some requests that 5.5 accepts and lowers default effort. What to check before changing the model ID.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/sonnet-5-6-same-price-breaking-changes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/sonnet-5-6-same-price-breaking-changes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5">
+    <meta property="og:description" content="Sonnet 5.6 keeps the 5.5 list price, but rejects some requests that 5.5 accepts and lowers default effort. What to check before changing the model ID.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Claude Sonnet 5.6, which Anthropic <a href="https://platform.claude.com/docs/en/release-notes/overview" target="_blank" rel="noopener">released on December 21, 2026</a>, has the same list price as Sonnet 5.5, but changing the model ID can break a working integration. Before you move <code>claude-sonnet-5-5</code> traffic to <code>claude-sonnet-5-6</code>, check how your code handles thinking (the model's reasoning before it answers), conversation history, JSON schemas and effort levels.</p>
+
+            <p>On the Claude API, both models cost <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">$2 per million input tokens and $10 per million output tokens</a>, or $1 and $5 through the batch interface. There is also no forced move. Anthropic lists Sonnet 5.5 as <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">active, with retirement not sooner than September 28, 2027</a>. Amazon Bedrock and the Google-managed service on Google Cloud set their own prices and dates.</p>
+
+            <h2>Requests that can now fail</h2>
+
+            <p>The first is any request that turns thinking off. On Sonnet 5.5 the setting for that is <code>thinking: {"type": "between_tools"}</code>, and Sonnet 5.6 <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6" target="_blank" rel="noopener">answers it with a 400 error</a>. Use adaptive thinking, where the model decides how much to reason, and set effort (the dial for how many tokens it spends) to <code>low</code> for the least thinking. A response can then begin with a thinking block, so code that assumes the first block is the answer text needs fixing.</p>
+
+            <p>The second is history editing. On both models, each thinking block records a fingerprint of the system prompt, tool definitions and messages before it. If you send a block back after any of those changed, even by one word in a tool description, Sonnet 5.5 might still accept the request, but Sonnet 5.6 <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks" target="_blank" rel="noopener">returns a 400 error by default</a>. Appending messages is fine.</p>
+
+            <p>The third is any schema for structured outputs or strict tools. Most keywords that are not part of JSON Schema, such as <code>nullable</code>, <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6" target="_blank" rel="noopener">return a 400 error even if 5.5 accepts them</a>. In rare cases, a response that does not match the schema stops with the new reason <code>schema_enforcement_failed</code>, so check for it before you parse JSON or run a tool call.</p>
+
+            <p>Anthropic's <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6" target="_blank" rel="noopener">full list</a> also covers the advisor tool, some MCP server names, extended batch output and, on Amazon Bedrock, the <code>computer_20251124</code> tool, which <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" target="_blank" rel="noopener">the <code>computer_toolset_20260801</code> toolset replaces</a>. If a fix changes your tools, apply it only in new conversations, because changing them midway is itself a history edit.</p>
+
+            <h2>The default effort drops from high to medium</h2>
+
+            <p>A request that names no effort level <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" target="_blank" rel="noopener">ran at <code>high</code> on Sonnet 5.5 and runs at <code>medium</code> on Sonnet 5.6</a>. Nothing fails, so this is easy to miss. Set the level explicitly, and do not assume that <code>high</code> means the same amount of thinking on both models, because Anthropic says it does not.</p>
+
+            <p>The same list price does not mean the same bill. On the coding benchmark FrontierCode 2.0, Anthropic's launch chart puts 5.5 at high effort at $0.78 a run, and 5.6 at $0.59 on medium or $0.96 on high, with better scores at both. In Claude Code, its coding tool, Anthropic says 5.6 <a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" target="_blank" rel="noopener">costs around 10% more at default levels</a>.</p>
+
+            <p>Code that ran with thinking off can take on a new cost, since <a href="https://platform.claude.com/docs/en/build-with-claude/thinking/pricing" target="_blank" rel="noopener">thinking tokens are charged as output tokens</a> even when you never see them. At list price, every 100 thinking tokens per request add $1,000 per million requests. At low effort Claude <a href="https://platform.claude.com/docs/en/build-with-claude/effort" target="_blank" rel="noopener">can skip thinking on simple problems</a>, so read your real figure from <code>usage.output_tokens_details.thinking_tokens</code>.</p>
+
+            <p>Thinking also counts against <code>max_tokens</code>, the cap on response length. For code that ran without thinking, Anthropic's migration guide suggests <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" target="_blank" rel="noopener">adding about 1,024 tokens at low effort for classifiers and chat, and about 16,000 for coding and agents</a>.</p>
+
+            <h2>Test in this order</h2>
+
+            <p>Start on Sonnet 5.5, with adaptive thinking, by looking for history edits. Send the beta header <code>thinking-binding-controls-2026-08-01</code>, leave <code>prefix_mismatch_behavior</code> unset and log <code>input_transformations</code> in each response. On 5.5, a changed history then <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks" target="_blank" rel="noopener">either returns the 400 error or is listed there</a>. An empty list on a conversation with no earlier thinking blocks proves nothing. Fix what you find, then <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" target="_blank" rel="noopener">test on 5.6 outside a batch</a>, because a failing batch item returns no error by default.</p>
+
+            <p>Next, replay a sample of your own tasks on 5.6 at two or three effort levels, and compare quality, output tokens and latency with what 5.5 does now. Anthropic's benchmark table cannot stand in for this, because unless noted it shows <a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" target="_blank" rel="noopener">each model at its highest effort setting</a>.</p>
+
+            <p>Count refusals too. Sonnet 5.6 <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6" target="_blank" rel="noopener">can decline more biology requests than 5.5</a>, including beneficial life sciences work, and adds a cryptanalysis category for research on breaking widely used cryptography. These arrive as normal responses with <code>stop_reason: "refusal"</code>, so error-rate dashboards may not show them.</p>
+
+            <p>Finally, plan capacity and rollback. On the Claude API the two models <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide" target="_blank" rel="noopener">share rate limits</a>, so a parallel test draws on your production allowance. Sonnet 5.6 also has its own limit on how fast usage can grow, so move heavy traffic gradually. If you roll back, the API <a href="https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6" target="_blank" rel="noopener">drops 5.6 thinking blocks from requests to 5.5</a>, so those conversations continue without that earlier reasoning.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Anthropic and Google</h2>
+            <ul>
+                <li><a href="topics/anthropic-and-google-models.html">All articles in Anthropic and Google</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

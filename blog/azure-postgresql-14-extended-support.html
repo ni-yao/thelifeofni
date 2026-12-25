@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure starts charging extra for PostgreSQL 14 on February 1, 2027 | Ni Yao</title>
+    <meta name="description" content="What extended support for PostgreSQL 14 costs on Azure, and the extensions, replicas and rollback limits to check before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-postgresql-14-extended-support">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-postgresql-14-extended-support">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Azure starts charging extra for PostgreSQL 14 on February 1, 2027">
+    <meta property="og:description" content="What extended support for PostgreSQL 14 costs on Azure, and the extensions, replicas and rollback limits to check before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Azure starts charging extra for PostgreSQL 14 on February 1, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Azure Database for PostgreSQL ends standard support for version 14 on January 31, 2027, and <a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support" target="_blank" rel="noopener">paid extended support starts on February 1</a>. A flexible server (Azure's managed PostgreSQL service) still running version 14 on that date is charged extra for every vCore, or virtual CPU, until you upgrade it.</p>
+
+            <p>The PostgreSQL project published <a href="https://www.postgresql.org/about/news/postgresql-187-1712-1616-1520-and-1425-released-3442/" target="_blank" rel="noopener">its final release of version 14 on November 12, 2026</a>, so community fixes have ended. Extended support is Microsoft's paid continuation. It covers <a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support" target="_blank" rel="noopener">security patches, critical bug fixes and technical support</a>, not general bug fixes, and for version 14 it runs until November 11, 2029.</p>
+
+            <h2>You cannot decline the charge without upgrading</h2>
+
+            <p>Enrollment is automatic, and Microsoft's documentation answers the opt-out question with a plain no: <a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support" target="_blank" rel="noopener">upgrading to a supported version is how the charge stops</a>. As of December 25, 2026, the same page gives versions 11, 12 and 13 a one-month billing grace period and names none for version 14. It says a server might be left out of billing temporarily if a regional capacity shortage prevents the upgrade. A server upgraded partway through a billing period pays only for the time before the upgrade. A stopped server is not charged, but <a href="https://learn.microsoft.com/en-us/azure/postgresql/overview" target="_blank" rel="noopener">a stop lasts seven days at most</a>.</p>
+
+            <p><a href="https://prices.azure.com/api/retail/prices?$filter=productName%20eq%20%27Azure%20Database%20for%20Postgres%20Extended%20Support%27" target="_blank" rel="noopener">Microsoft's public price API</a> lists $0.07 per vCore-hour in East US, with higher figures in some other regions, such as $0.161 in Brazil Southeast. Microsoft's pricing page says the <a href="https://azure.microsoft.com/en-us/pricing/details/postgresql/flexible-server/" target="_blank" rel="noopener">third year costs twice the rate of the first two</a>. Check your own region there before budgeting.</p>
+
+            <p>One 8-vCore server in East US, running around the clock, would add this to your current bill.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Period</th><th scope="col">Calculation</th><th scope="col">Extra cost</th></tr></thead>
+            <tbody>
+            <tr><td>One month, first two years</td><td data-label="Calculation">8 × $0.07 × 730 hours</td><td data-label="Extra cost">$408.80</td></tr>
+            <tr><td>One year, first two years</td><td data-label="Calculation">8 × $0.07 × 8,760 hours</td><td data-label="Extra cost">$4,905.60</td></tr>
+            <tr><td>Third year, until support ends on November 11, 2029</td><td data-label="Calculation">8 × $0.14 × 6,816 hours</td><td data-label="Extra cost">$7,633.92</td></tr>
+            </tbody>
+            </table>
+
+            <p>With high availability, Azure keeps a standby copy of the server. The PostgreSQL pages cited here do not say whether a standby's or a read replica's vCores are surcharged. For its MySQL service, <a href="https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy" target="_blank" rel="noopener">Microsoft says that both are</a>. Budget for the same here, which doubles the figures for a server with one standby, and ask Microsoft to confirm.</p>
+
+            <h2>Clear these blockers before you pick an upgrade date</h2>
+
+            <p>An in-place major version upgrade keeps the same server and can skip versions, but it involves downtime. Run the <a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-major-version-upgrade" target="_blank" rel="noopener">upgrade validation checks</a> first. Microsoft says they do not restart the server or change its version. The blockers below come from the same page, updated on December 15, 2026, which calls its lists a general reference and the checks authoritative.</p>
+
+            <p>Extensions, the add-on modules inside PostgreSQL, are the first thing to list. <code>age</code>, <code>anon</code> and <code>session_variable</code> block every in-place upgrade path while they are installed. <code>pg_repack</code>, <code>hypopg</code> and <code>pg_partman</code> have to be dropped and created again afterward. Save your partition settings first: <code>pg_partman</code> <a href="https://github.com/pgpartman/pg_partman/blob/master/doc/pg_partman.md" target="_blank" rel="noopener">keeps them in its own tables</a>, and <a href="https://www.postgresql.org/docs/current/sql-dropextension.html" target="_blank" rel="noopener">dropping an extension drops its objects too</a>.</p>
+
+            <p>Other extension blocks depend on the target. Starting from version 14, <code>pgrouting</code> blocks every newer version, and a server with TimescaleDB can go only to 15 or 16. <code>semver</code> blocks 16 and 17, <code>azure_local_ai</code> and <code>pg_failover_slots</code> block 17 and 18, and <code>azure_ai</code>, <code>azure_storage</code> and <code>pg_diskann</code> block 18. If your application depends on one of these, the answer may be a different target version or a data migration to a new server.</p>
+
+            <p>Read replicas come next. You have to delete them, including cascading ones, before upgrading the primary, then create them again, so plan where their read traffic goes in the meantime. On a high availability server, the service turns high availability off, upgrades the primary and then builds a new standby. That needs enough capacity for the standby, and restrictive network security group rules can stop high availability from coming back on its own.</p>
+
+            <p>Finally, decide how you would back out. After a successful upgrade there is no automated way to return to version 14. You can restore to a point before the upgrade, which creates a new server, but only within the <a href="https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore" target="_blank" rel="noopener">backup retention period, seven days by default</a>. Plan how to repoint applications and handle anything written since. Rehearse on a restored copy of production, time it, and book the production window early enough to leave room for a second attempt before February 1.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="cloud-services-extended-support-retirement.html">Azure Cloud Services retirement: pick a target for each role</a></li>
+                <li><a href="entra-sms-voice-mfa-retirement.html">Entra ID's built-in SMS codes end for most users on February 1, 2027</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

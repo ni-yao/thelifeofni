@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palantir's Agent SDK is GA, but actions need scoped mode first | Ni Yao</title>
+    <meta name="description" content="What to check before building on Palantir's Agent SDK: admin enablement, resource imports, scoped mode, human review, session access and cost.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/palantir-agent-sdk-scope-before-actions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/palantir-agent-sdk-scope-before-actions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Palantir's Agent SDK is GA, but actions need scoped mode first">
+    <meta property="og:description" content="What to check before building on Palantir's Agent SDK: admin enablement, resource imports, scoped mode, human review, session access and cost.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Palantir's Agent SDK is GA, but actions need scoped mode first</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palantir.html">Palantir</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>On December 15, 2026, Palantir announced that its Agent SDK and Agent Manager are <a href="https://palantir.com/docs/foundry/announcements/2026-12/" target="_blank" rel="noopener">generally available</a>. If your company runs Foundry, Palantir's data platform, developers can write an agent (a model that picks and calls tools) in TypeScript and have it change business records, but only after two settings are in place.</p>
+
+            <p>Agents built this way are <a href="https://palantir.com/docs/foundry/announcements/2026-12/" target="_blank" rel="noopener">published as versioned Foundry resources</a>. Agent Manager is the <a href="https://www.palantir.com/docs/foundry/agent-manager/overview" target="_blank" rel="noopener">console for finding, running and monitoring them</a>, and an administrator has to <a href="https://palantir.com/docs/foundry/announcements/2026-12/" target="_blank" rel="noopener">enable it in Control Panel</a> first.</p>
+
+            <h2>Where it sits among three ways to build</h2>
+
+            <p>The SDK is one part of what Palantir calls the Agent Stack. Palantir says Agent Manager <a href="https://www.palantir.com/docs/foundry/agent-manager/overview" target="_blank" rel="noopener">supports agents built with Agent Builder, the Agent SDK and third-party SDK integrations</a>. The guide for the templates in the table's last row does not mention Agent Manager and <a href="https://www.palantir.com/docs/foundry/agents/create-agent" target="_blank" rel="noopener">sends you to Workflow Lineage</a>, a separate tool, for runtime logs, so check where those agents will appear.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Route</th><th scope="col">What you write</th><th scope="col">What gets published</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://www.palantir.com/docs/foundry/aip/agent-stack/" target="_blank" rel="noopener">Agent Builder</a></td><td data-label="What you write">Instructions and tools in a visual interface</td><td data-label="What gets published">An agent</td></tr>
+            <tr><td><a href="https://www.palantir.com/docs/foundry/agent-sdk/getting-started/" target="_blank" rel="noopener">Agent SDK</a></td><td data-label="What you write">TypeScript in a code repository</td><td data-label="What gets published">An agent with a semantic version tag</td></tr>
+            <tr><td>Third-party SDK templates, such as <a href="https://www.palantir.com/docs/foundry/agents/overview" target="_blank" rel="noopener">Claude Agent SDK, OpenAI Agents SDK or Google ADK</a></td><td data-label="What you write">Code in a template repository</td><td data-label="What gets published">A <a href="https://www.palantir.com/docs/foundry/agents/create-agent" target="_blank" rel="noopener">Foundry function</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>Consider the Agent SDK when you need to control the agent's state and event handling in code. Palantir says its harness, the loop that runs the model and its tools, is <a href="https://www.palantir.com/docs/foundry/agent-sdk/overview/" target="_blank" rel="noopener">model agnostic</a>. If you already have an agent written with one of the third-party kits, the template route may mean less rewriting.</p>
+
+            <h2>Actions stay blocked until two settings are in place</h2>
+
+            <p>The Ontology is Foundry's model of business objects, such as orders or machines, and an action is a defined way to edit them. An Agent SDK agent can <a href="https://www.palantir.com/docs/foundry/agent-sdk/customize-agent/" target="_blank" rel="noopener">read objects, apply actions and execute functions</a>.</p>
+
+            <p>First, import every Ontology resource the agent uses through the <strong>Resource imports</strong> sidebar. The documentation says skipping this <a href="https://www.palantir.com/docs/foundry/agent-sdk/customize-agent/" target="_blank" rel="noopener">causes permission errors</a>. Second, to call actions, open <strong>Scope settings</strong> in that sidebar and <a href="https://www.palantir.com/docs/foundry/agent-sdk/customize-agent/" target="_blank" rel="noopener">turn on scoped mode</a>.</p>
+
+            <p>Palantir's Functions documentation describes a setting with the same name in the same place. It says a scoped function can access <a href="https://palantir.com/docs/foundry/functions/scoped-mode/" target="_blank" rel="noopener">only data that both its scope and the caller's permissions allow</a>. It also labels the feature beta and says it may change, so ask Palantir whether that applies to agents before you depend on it in production. Review the import list as you would an access request. It is a concrete place to ask why an agent that answers questions about orders also imports payroll data.</p>
+
+            <p>Plan for failures too. When a tool throws an error, the <a href="https://www.palantir.com/docs/foundry/agent-sdk/customize-agent/" target="_blank" rel="noopener">model sees the failure on its next turn</a> and may try again. I would make sure an action that runs twice does no harm, or that the tool checks the current record before writing.</p>
+
+            <h2>Long sessions and human review need their own checks</h2>
+
+            <p>A session is the agent's work on one task, with its state and event history. Palantir says sessions <a href="https://www.palantir.com/docs/foundry/aip/agent-stack/" target="_blank" rel="noopener">can last indefinitely</a> while the agent waits for new information, and that several participants can contribute, even from different applications.</p>
+
+            <p>The SDK guide shows how an agent <a href="https://www.palantir.com/docs/foundry/agent-sdk/advanced-customization/" target="_blank" rel="noopener">asks a person a question and receives the answer later</a>. Its scheduling example <a href="https://www.palantir.com/docs/foundry/agent-sdk/advanced-customization/" target="_blank" rel="noopener">sends a calendar invitation after the user confirms the meeting</a>, a pattern you could adapt for an action that needs approval. The guide does not show what happens when the user says no, so build a test that proves a rejected request changes nothing.</p>
+
+            <p>Someone who can open an agent <a href="https://www.palantir.com/docs/foundry/agent-manager/overview" target="_blank" rel="noopener">does not automatically see every session</a>, because each session has its own access requirements. Check that the on-call engineer can open the sessions they will have to debug. The timeline there shows <a href="https://www.palantir.com/docs/foundry/agent-manager/session-debugging/" target="_blank" rel="noopener">every event in the session</a>.</p>
+
+            <p>The pages linked here leave questions to put to Palantir or your administrator. Whose permissions apply when a second participant sends input? How long is session history kept? Does anything shorten a very long history automatically, or must your code <a href="https://www.palantir.com/docs/foundry/agent-sdk/advanced-customization/" target="_blank" rel="noopener">leave items out of model requests</a>?</p>
+
+            <p>Model cost follows tokens. AIP, Palantir's Artificial Intelligence Platform, <a href="https://www.palantir.com/docs/foundry/aip/aip-compute-usage/" target="_blank" rel="noopener">converts model tokens into compute-seconds</a>, its unit for compute usage, and the published rates do not apply to every customer. Since November 1, 2026, customers that restrict inference to a specific region are charged 1.1 times the global-routing rate for Anthropic, OpenAI and Google Gemini models, and 1.5 times for open-weight models served by Fireworks. Measure the tokens used by a few complete test sessions before opening an agent to a whole team.</p>
+
+            <p>Two integrations are not ready. Using these agents through the OSDK, the typed kit for building applications on the Ontology, and from AIP Logic, Palantir's tool for building model-backed functions, is <a href="https://www.palantir.com/docs/foundry/aip/agent-stack/" target="_blank" rel="noopener">marked as coming soon</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palantir</h2>
+            <ul>
+                <li><a href="topics/palantir.html">All articles in Palantir</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

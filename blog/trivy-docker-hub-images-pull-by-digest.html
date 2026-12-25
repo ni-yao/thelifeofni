@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pin scanner images by digest, as the Trivy attack shows | Ni Yao</title>
+    <meta name="description" content="Malicious Trivy images were published under ordinary tags in March 2026. How tags and digests differed, and what to check on runners and mirrors.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/trivy-docker-hub-images-pull-by-digest">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/trivy-docker-hub-images-pull-by-digest">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pin scanner images by digest, as the Trivy attack shows">
+    <meta property="og:description" content="Malicious Trivy images were published under ordinary tags in March 2026. How tags and digests differed, and what to check on runners and mirrors.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pin scanner images by digest, as the Trivy attack shows</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A version tag on a container image is a name that whoever controls the repository can point somewhere else. In March 2026 attackers with stolen credentials published malicious images of Trivy, a widely used vulnerability scanner from Aqua Security, and the advisory for the incident says <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" target="_blank" rel="noopener">images referenced by digest were not affected</a>. A digest is the hash of an image's contents, written as <code>@sha256:…</code>, so it cannot be moved to different contents.</p>
+
+            <p>Scanners deserve this care more than most images, because a build pipeline runs them with access to its code and often its credentials.</p>
+
+            <h2>Which tags were bad and when</h2>
+
+            <p>Docker says that Docker Hub users who pulled tags <a href="https://www.docker.com/blog/trivy-supply-chain-compromise-what-docker-hub-users-should-know/" target="_blank" rel="noopener">0.69.4, 0.69.5, 0.69.6 or latest</a> between 18:24 UTC on March 19 and 01:36 UTC on March 23 may have had secrets stolen. The advisory adds that 0.69.4 images also went to <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" target="_blank" rel="noopener">GitHub's and Amazon's public registries</a>, so switching registries would not have avoided that one.</p>
+
+            <p>The bad images came in two waves: 0.69.4 on March 19, then 0.69.5 and 0.69.6 on March 22, when, Aqua says, <a href="https://www.aquasec.com/blog/trivy-supply-chain-attack/" target="_blank" rel="noopener">the attacker had regained access</a>. Anyone who cleaned up after the first wave and then pulled a newer tag could be caught by the second. The advisory calls this the continuation of an attack that began in late February. Credentials were changed after it was disclosed on March 1, but <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" target="_blank" rel="noopener">not all at once</a>, so the attacker may have kept access.</p>
+
+            <h2>What each way of referring to an image would have done</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Reference</th><th scope="col">During the window</th><th scope="col">Use it when</th></tr></thead>
+            <tbody>
+            <tr><td><code>aquasec/trivy:latest</code></td><td data-label="During the window">Could deliver a malicious image</td><td data-label="Use it when">Not for anything that holds secrets</td></tr>
+            <tr><td>A version tag</td><td data-label="During the window">Safe for 0.69.3, unsafe for 0.69.4 to 0.69.6</td><td data-label="Use it when">Trying a tool by hand</td></tr>
+            <tr><td>A digest recorded before the attack</td><td data-label="During the window">Delivered the same bytes as before</td><td data-label="Use it when">Build and release pipelines</td></tr>
+            <tr><td>A digest looked up during the window</td><td data-label="During the window">Could lock in the malicious image</td><td data-label="Use it when">Never without checking it</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last row is the catch. A digest proves that you get the same image each time and says nothing about whether that image was good. An automated update that resolves tags to digests can faithfully record a bad one. Let new digests wait for a few days and a review before they reach pipelines that hold credentials. Keep moving them, though: a pinned image <a href="https://docs.docker.com/reference/cli/docker/image/pull/" target="_blank" rel="noopener">gets no updates, security fixes included</a>, until you change the digest.</p>
+
+            <pre class="code-block"><code># show the digest a tag points to in the registry now, not your local copy
+# (the first Digest line covers every platform)
+docker buildx imagetools inspect aquasec/trivy:0.77.0
+
+# list local images with digests, from any registry and untagged ones too
+docker images --all --digests</code></pre>
+
+            <h2>What to check if you run Trivy</h2>
+
+            <ul>
+            <li>Compare the digests on hosts, runners and registry mirrors with <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" target="_blank" rel="noopener">the malicious ones in the advisory</a>, which lists them by tag and by platform. A mirror or cache can keep serving an image after it has left Docker Hub.</li>
+            <li>If you find one, assume the credentials on that system are exposed and rotate them. Docker says a host where the image ran with the Docker socket mounted should be <a href="https://www.docker.com/blog/trivy-supply-chain-compromise-what-docker-hub-users-should-know/" target="_blank" rel="noopener">treated as compromised in full</a>, because the socket gives control of the host.</li>
+            <li>Do not settle on 0.69.3, the last clean release in March. It has <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-mcj4-mphf-j9ff" target="_blank" rel="noopener">a high-severity flaw that was fixed in 0.71.1</a>, although Aqua says the default setup is not affected. The newest release on December 25, 2026 was <a href="https://github.com/aquasecurity/trivy/releases/tag/v0.77.0" target="_blank" rel="noopener">0.77.0</a>. Check its signature with <code>cosign</code>, a signing tool for images and files, <a href="https://trivy.dev/docs/latest/getting-started/signature-verification/" target="_blank" rel="noopener">as Trivy's documentation shows</a>, then pin the digest.</li>
+            <li>Check your GitHub Actions runs too, <a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" target="_blank" rel="noopener">from about 17:43 UTC on March 19 to 05:40 UTC on March 20</a>. The same attacker moved tags of Aqua's actions, and Aqua advises <a href="https://www.aquasec.com/blog/trivy-supply-chain-attack/" target="_blank" rel="noopener">pinning actions to full commit hashes</a>.</li>
+            </ul>
+
+            <p>Docker says its own hardened version of the Trivy image and its infrastructure <a href="https://www.docker.com/blog/trivy-supply-chain-compromise-what-docker-hub-users-should-know/" target="_blank" rel="noopener">were not compromised</a>, and Aqua wrote on April 1 that it had <a href="https://www.aquasec.com/blog/trivy-supply-chain-attack/" target="_blank" rel="noopener">no indication that its commercial products</a> were affected. The advisory and Docker's post give slightly different times for the images, so search logs across both, from 18:22 UTC on March 19 to about 01:40 UTC on March 23.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="pymilvus-release-pipeline-credential-stealer.html">pymilvus 3.0.6 shipped through the project's own automation</a></li>
+                <li><a href="stolen-github-accounts-actions-secret-theft.html">Missing run numbers can reveal November's GitHub Actions secret theft</a></li>
+                <li><a href="subql-npm-trusted-publishing-branch.html">Trusted publishing on npm needs a branch rule from you</a></li>
+                <li><a href="teamcity-build-server-cve-exploited.html">A patched TeamCity server still needs a compromise check</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

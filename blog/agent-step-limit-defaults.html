@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set your agent's step limit, because defaults run from 10 to none | Ni Yao</title>
+    <meta name="description" content="Default loop limits in OpenAI, Claude, Google ADK, LangGraph and .NET agent tooling, what each one counts, and what happens when a run hits it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agent-step-limit-defaults">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agent-step-limit-defaults">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Set your agent's step limit, because defaults run from 10 to none">
+    <meta property="og:description" content="Default loop limits in OpenAI, Claude, Google ADK, LangGraph and .NET agent tooling, what each one counts, and what happens when a run hits it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Set your agent's step limit, because defaults run from 10 to none</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>Do not rely on your agent framework to stop a runaway loop at a sensible point. Among five loop controls, the default ranges from 10 to no limit at all, they count different things, and they behave differently when the limit is reached. Set the number yourself, and write the code that runs when the agent hits it.</p>
+
+            <p>An agent loop is the cycle in which a model asks for a tool (a function your code runs), reads the result and decides what to do next. A step limit is the cap on how many times that can happen in one run.</p>
+
+            <h2>The defaults are far apart</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Loop control</th><th scope="col">Default</th><th scope="col">What it counts</th><th scope="col">At the limit</th></tr></thead>
+            <tbody>
+            <tr><td>OpenAI Agents SDK (Python)</td><td data-label="Default">10</td><td data-label="What it counts">Turns (model calls)</td><td data-label="At the limit">Raises an error unless handled</td></tr>
+            <tr><td>Claude Agent SDK</td><td data-label="Default">None</td><td data-label="What it counts">Turns (passes through the loop)</td><td data-label="At the limit">Returns an error result, and a single-shot <code>query()</code> then raises</td></tr>
+            <tr><td>Google ADK (Python)</td><td data-label="Default">500</td><td data-label="What it counts">Model calls</td><td data-label="At the limit">Raises an error</td></tr>
+            <tr><td>LangGraph (Python)</td><td data-label="Default">10,007</td><td data-label="What it counts">Graph super-steps</td><td data-label="At the limit">Raises an error</td></tr>
+            <tr><td>Microsoft.Extensions.AI (.NET)</td><td data-label="Default">40</td><td data-label="What it counts">Function-call round trips</td><td data-label="At the limit">Removes function tools for a last call</td></tr>
+            </tbody>
+            </table>
+
+            <p>The OpenAI Agents SDK sets <a href="https://raw.githubusercontent.com/openai/openai-agents-python/v0.30.0/src/agents/run_config.py" target="_blank" rel="noopener"><code>DEFAULT_MAX_TURNS = 10</code></a>. The <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop" target="_blank" rel="noopener">Claude Agent SDK documentation</a> lists no default limit on turns or on spend. Google's Agent Development Kit (ADK) <a href="https://adk.dev/runtime/runconfig/" target="_blank" rel="noopener">caps model calls at 500 per run</a>, and a value of zero or less removes the cap. LangGraph's documentation says that <a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">since version 1.1.4 the default is 10,007 super-steps</a>. The .NET class <code>FunctionInvokingChatClient</code> <a href="https://raw.githubusercontent.com/dotnet/extensions/v11.1.0/src/Libraries/Microsoft.Extensions.AI/ChatCompletion/FunctionInvokingChatClient.cs" target="_blank" rel="noopener">defaults to 40 iterations</a>.</p>
+
+            <h2>The numbers measure different things</h2>
+
+            <p>Suppose a task needs 12 rounds of tool calls and then one call to write the answer. That is 13 model calls. It exceeds the OpenAI default of 10, so the run stops before finishing, while the same task fits under ADK's 500.</p>
+
+            <p>A LangGraph super-step is one tick of the graph, not one model call. Nodes that run one after another <a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">use separate super-steps</a>, and parallel nodes share one. In a simple graph where a model node and a tool node alternate, each tool round therefore takes two steps, and a limit of 10,007 leaves room for about 5,000 model calls. At an assumed average of $0.05 per call, a stuck run could cost about $250 before the limit stops it. Treat a default that high as a backstop against infinite recursion, not as a budget.</p>
+
+            <p>Loop wrappers can have their own setting. ADK's <code>LoopAgent</code>, which repeats a set of sub-agents and is deprecated in favor of <code>Workflow</code>, <a href="https://raw.githubusercontent.com/google/adk-python/v2.17.1/src/google/adk/agents/loop_agent.py" target="_blank" rel="noopener">has no loop limit if <code>max_iterations</code> is unset</a> and keeps going until a sub-agent signals that it should stop. Model calls made inside the loop still count toward the run's cap of 500.</p>
+
+            <h2>Decide what a stopped run returns</h2>
+
+            <p>In the OpenAI SDK, exceeding the limit raises <code>MaxTurnsExceeded</code>, but you can <a href="https://raw.githubusercontent.com/openai/openai-agents-python/v0.30.0/docs/running_agents.md" target="_blank" rel="noopener">register a <code>max_turns</code> error handler</a> that returns a controlled final output. The Claude SDK returns a result with subtype <code>error_max_turns</code> and no final text, and a single-shot <code>query()</code> call <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop" target="_blank" rel="noopener">then raises</a>. ADK raises <a href="https://raw.githubusercontent.com/google/adk-python/v2.17.1/src/google/adk/agents/invocation_context.py" target="_blank" rel="noopener"><code>LlmCallsLimitExceededError</code></a>. LangGraph raises <code>GraphRecursionError</code>.</p>
+
+            <p>The .NET client is the one to watch. <a href="https://raw.githubusercontent.com/dotnet/extensions/v10.3.0/src/Libraries/Microsoft.Extensions.AI/ChatCompletion/FunctionInvokingChatClient.cs" target="_blank" rel="noopener">Since version 10.3.0</a>, it makes one last call with the function tools removed from the request, which pushes the model to answer with what it has. Your caller may get a normal-looking reply for a task that was cut short. The client raises no error and notes the limit in <a href="https://raw.githubusercontent.com/dotnet/extensions/v11.1.0/src/Libraries/Microsoft.Extensions.AI/Common/FunctionInvocationLogger.cs" target="_blank" rel="noopener">a debug-level log entry</a>, so enable that log and check that the required actions happened.</p>
+
+            <p>Pick the number from your own traces. Take the turn count of successful runs, convert it to what your control counts (double it for the two-node LangGraph graph above), add headroom, and set it explicitly (<code>max_turns</code>, <code>max_llm_calls</code>, <code>recursion_limit</code> or <code>MaximumIterationsPerRequest</code>). A step limit also does not cap money, because calls usually get more expensive as history accumulates. The Claude SDK has a separate <code>max_budget_usd</code> option, and Anthropic notes that spend <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop" target="_blank" rel="noopener">can pass that cap</a> because it is checked after each response arrives.</p>
+
+            <p>As of December 25, 2026, these defaults match Anthropic's documentation and the released source of OpenAI Agents SDK 0.30.0, ADK 2.17.1, LangGraph 1.3.6 and Microsoft.Extensions.AI 11.1.0. Check the version you have installed: LangGraph's default was <a href="https://raw.githubusercontent.com/langchain-ai/langgraph/1.0.5/libs/langgraph/langgraph/_internal/_config.py" target="_blank" rel="noopener">25 in version 1.0.5</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="agent-builder-shutdown-lessons.html">OpenAI shut down Agent Builder, so plan your exit from any framework</a></li>
+                <li><a href="agent-loop-token-growth.html">Agent loop costs grow faster than the number of turns</a></li>
+                <li><a href="approval-pause-reruns-code.html">Resuming a paused LangGraph agent reruns code before the pause</a></li>
+                <li><a href="multi-agent-split-by-task-shape.html">More agents help parallel work and can hurt sequential work</a></li>
+                <li><a href="temporal-history-limits-agent-loops.html">Long agent loops can outgrow Temporal's event history</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

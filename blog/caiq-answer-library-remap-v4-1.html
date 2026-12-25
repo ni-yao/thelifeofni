@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remap your CAIQ answers before reusing them in version 4.1 | Ni Yao</title>
+    <meta name="description" content="CSA's CAIQ v4.1 renumbers and widens some controls, so stored security questionnaire answers need checking. What to remap, and the STAR Registry dates.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/caiq-answer-library-remap-v4-1">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/caiq-answer-library-remap-v4-1">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Remap your CAIQ answers before reusing them in version 4.1">
+    <meta property="og:description" content="CSA's CAIQ v4.1 renumbers and widens some controls, so stored security questionnaire answers need checking. What to remap, and the STAR Registry dates.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Remap your CAIQ answers before reusing them in version 4.1</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>If your team keeps a library of past security questionnaire answers keyed by control ID, remap it before you reuse it on version 4.1 of the Consensus Assessments Initiative Questionnaire (CAIQ). Some IDs now belong to a different control, and some controls kept their ID but ask for more.</p>
+            <p>The CAIQ is the Cloud Security Alliance (CSA) <a href="https://cloudsecurityalliance.org/articles/what-is-caiq" target="_blank" rel="noopener">spreadsheet of yes or no questions</a> that customers use to check a cloud provider's security controls. Its questions map to the Cloud Controls Matrix (CCM), CSA's list of those controls. CSA <a href="https://cloudsecurityalliance.org/artifacts/cloud-controls-matrix-v4-1" target="_blank" rel="noopener">released CCM v4.1</a> in January 2026, with 207 controls in 17 domains. The matching CAIQ has <a href="https://cloudsecurityalliance.org/blog/2026/02/19/ccm-v4-1-transition-timeline" target="_blank" rel="noopener">283 questions</a>.</p>
+
+            <h2>An old ID can lead to the wrong answer</h2>
+            <p>CSA <a href="https://cloudsecurityalliance.org/blog/2026/02/19/ccm-v4-1-transition-timeline" target="_blank" rel="noopener">says</a> v4.1 adds 11 control specifications and removes one from Identity and Access Management (IAM). Some existing controls were renumbered. In v4.0, <a href="https://opensecurityarchitecture.org/frameworks/csa-ccm-v4" target="_blank" rel="noopener">IAM-14 was strong authentication</a>. In v4.1 that is IAM-13, and IAM-14 asks how you manage credentials, so a lookup by ID returns a good answer to a different question. The examples below draw on a <a href="https://www.schellman.com/blog/cloud-compliance/csa-star-v4.1-key-updates-for-cloud-security-and-assurance" target="_blank" rel="noopener">comparison by the audit firm Schellman</a> and on a <a href="https://content.esri.com/resources/trustcenter/agol_csa_caiq.pdf" target="_blank" rel="noopener">v4.1 questionnaire that Esri published</a>.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">v4.1 control</th><th scope="col">Where it was in v4.0</th><th scope="col">What to do with the old answer</th></tr></thead>
+            <tbody>
+            <tr><td>IAM-02, credentials policy</td><td data-label="Where it was in v4.0">IAM-02, password policy</td><td data-label="What to do with the old answer">Same ID, but widen it beyond passwords</td></tr>
+            <tr><td>IAM-12, unique identities</td><td data-label="Where it was in v4.0">IAM-13, uniquely identifiable users</td><td data-label="What to do with the old answer">Move it, and check that it covers all identities and not only users</td></tr>
+            <tr><td>IAM-14, credentials management</td><td data-label="Where it was in v4.0">IAM-15, passwords management</td><td data-label="What to do with the old answer">Move it, and widen it beyond passwords</td></tr>
+            <tr><td>CEK-03, data protection</td><td data-label="Where it was in v4.0">CEK-03, data encryption</td><td data-label="What to do with the old answer">Same ID, but add data in use where that applies</td></tr>
+            <tr><td>DCS-12, adverse event response training</td><td data-label="Where it was in v4.0">DCS-11, unauthorized access response training</td><td data-label="What to do with the old answer">Move it, and cover adverse events beyond unauthorized access</td></tr>
+            <tr><td>TVM-02, malware and malicious instructions</td><td data-label="Where it was in v4.0">TVM-02, malware protection</td><td data-label="What to do with the old answer">Same ID, but add how you handle malicious instructions</td></tr>
+            </tbody>
+            </table>
+            <p>The rows with an unchanged ID are the easiest to miss, because a lookup returns the old paragraph and nothing looks broken. Schellman describes IAM-14 as a consolidation of the old IAM-15 and IAM-02, but the v4.1 questionnaire still asks about credential policy under IAM-02, so keep an answer for each. CSA also <a href="https://cloudsecurityalliance.org/blog/2025/12/02/the-csa-cloud-controls-matrix-v4-1-strengthening-the-future-of-cloud-security" target="_blank" rel="noopener">describes</a> both minor and major revisions to existing control objectives, so treat the table as a sample.</p>
+            <p>The <a href="https://cloudsecurityalliance.org/artifacts/cloud-controls-matrix-v4-1" target="_blank" rel="noopener">CCM v4.1 download</a> includes a change analysis from CAIQ v4.0.3 to v4.1. I would start there, mark each stored answer as unchanged, moved, reworded or retired, and send anything reworded to the people who own the controls. New controls need new answers.</p>
+
+            <h2>Pick the right file and fill the ownership column</h2>
+            <p>The same download holds two CAIQ files that are easy to confuse. CSA says the reference CAIQ bundled with the matrix <a href="https://cloudsecurityalliance.org/artifacts/cloud-controls-matrix-v4-1" target="_blank" rel="noopener">cannot be submitted to the STAR Registry</a>, its public list of provider assessments. Use the separate <a href="https://cloudsecurityalliance.org/artifacts/star-level-1-security-questionnaire-caiq-v4-1" target="_blank" rel="noopener">STAR Level 1 security questionnaire</a> for a registry entry.</p>
+            <p>Store the ownership choice with each answer too. CAIQ v4 introduced a <a href="https://cloudsecurityalliance.org/blog/2021/06/07/caiq-v4-released-changes-from-v3-1-to-v4" target="_blank" rel="noopener">mandatory multiple-choice column</a> saying who is responsible for a control: the provider, the customer, an outsourced third party, provider and customer together, or provider and third party together. The v4.1 questionnaire keeps that column. Confirm the choice for the product in this deal, because a customer can otherwise read a "yes" as covering work that is theirs to do.</p>
+
+            <h2>Start a new registry entry on v4.1</h2>
+            <p>CSA's <a href="https://cloudsecurityalliance.org/blog/2026/02/19/ccm-v4-1-transition-timeline" target="_blank" rel="noopener">transition timeline</a> says the STAR Registry accepts both versions from March 2026 and only v4.1 submissions from December 2027. Services listed before the v4.1 release get two years to switch, and CSA withdraws v4.0.x in January 2028. A Schellman post that <a href="https://cloudsecurityalliance.org/blog/2026/04/10/csa-star-v4-1-explained-key-updates-for-cloud-security-and-assurance" target="_blank" rel="noopener">CSA republished</a> gives an earlier cutoff for new applicants, July 2027.</p>
+            <p>If you have no registry entry yet, starting on v4.1 meets either date, and CSA encourages adopting it as soon as possible. These dates govern the registry. A customer's own procurement team may ask for v4.1 earlier or still send v4.0, so check the version on every file before you paste anything into it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="free-cloud-trials-proof-of-concept.html">Check free trial limits before you promise a pilot date</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
