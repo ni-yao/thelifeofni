@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini 3.8 Flash list price doubles on January 1, 2027 | Ni Yao</title>
+    <meta name="description" content="Google's introductory rate ends December 31, 2026. A worked monthly bill, what Batch, Flex and Flash-Lite would cost, and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gemini-flash-introductory-price-ends">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gemini-flash-introductory-price-ends">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Gemini 3.8 Flash list price doubles on January 1, 2027">
+    <meta property="og:description" content="Google's introductory rate ends December 31, 2026. A worked monthly bill, what Batch, Flex and Flash-Lite would cost, and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Gemini 3.8 Flash list price doubles on January 1, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The introductory price on Gemini 3.8 Flash ends on December 31, 2026. From January 1, 2027, the standard rate <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/3-8-flash-and-3-8-flash-cyber/" target="_blank" rel="noopener">goes from $0.75 to $1.50 per million input tokens and from $3.75 to $7.50 per million output tokens</a>, so token charges for the same calls double at list price. Google announced the end date with the model on September 2, 2026.</p>
+
+            <p>Moving back one version does not help. Google Cloud's price list shows <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">the same January 1 step for Gemini 3.7 Flash and 3.6 Flash</a>. In the Gemini API, 3.7 Flash is deprecated and <a href="https://aistudio.google.com/docs/models/gemini-3.7-flash" target="_blank" rel="noopener">requests for it are routed to 3.8 Flash</a>.</p>
+
+            <h2>Cached input and the other tiers double too</h2>
+
+            <p>The <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">Gemini API price page</a> also doubles the rate for cached input (prompt text the service has already processed and reuses), from $0.075 to $0.15, and the hourly fee for storing a cache that you create yourself, from $0.50 to $1.00 per million tokens. Rates for Batch, Flex and Priority (a faster tier that costs more) double as well.</p>
+
+            <p>Batch takes jobs that can wait, and Flex is a slower, lower-priority way to make ordinary calls. Both cost half the standard rate, which means their 2027 price for 3.8 Flash equals the standard price you pay in 2026.</p>
+
+            <h2>A worked month</h2>
+
+            <p>Suppose a service uses 100 million uncached input tokens, 300 million cached input tokens and 20 million output tokens in a month. Output includes thinking tokens, the model's internal reasoning, which you pay for. The figures below apply the <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">listed Gemini API rates</a> and leave out cache storage and search grounding (Google Search queries by the model, billed separately).</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Choice</th><th scope="col">Input</th><th scope="col">Cached input</th><th scope="col">Output</th><th scope="col">Month</th></tr></thead>
+            <tbody>
+            <tr><td>3.8 Flash standard, 2026</td><td data-label="Input">$75</td><td data-label="Cached input">$22.50</td><td data-label="Output">$75</td><td data-label="Month">$172.50</td></tr>
+            <tr><td>3.8 Flash standard, 2027</td><td data-label="Input">$150</td><td data-label="Cached input">$45</td><td data-label="Output">$150</td><td data-label="Month">$345</td></tr>
+            <tr><td>3.8 Flash Batch or Flex, 2027</td><td data-label="Input">$75</td><td data-label="Cached input">$22.50</td><td data-label="Output">$75</td><td data-label="Month">$172.50</td></tr>
+            <tr><td>3.5 Flash-Lite standard</td><td data-label="Input">$30</td><td data-label="Cached input">$9</td><td data-label="Output">$50</td><td data-label="Month">$89</td></tr>
+            </tbody>
+            </table>
+
+            <p>The Flash-Lite row assumes the cheaper model needs the same number of tokens and does the job well enough. Neither is given, so test it. Its <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">rates of $0.30 input and $2.50 output</a> carry no January change.</p>
+
+            <p>Two newer models belong in the same test. Gemini 4 Hydrogen and Gemini Helium <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">already list at $1.50 input and $7.50 output</a>, the 3.8 Flash rates from January 1. Their cached input costs half as much, but from January 12, 2027, <a href="https://aistudio.google.com/docs/caching" target="_blank" rel="noopener">tokens written to the cache cost 1.25 times the input rate</a>.</p>
+
+            <h2>What to check before January 1</h2>
+
+            <p>First, pull a month of real usage and split it into uncached input, cached input and output. Reprice it at the new rates and give that number to whoever owns the budget.</p>
+
+            <p>Second, find the work that nobody is waiting on, such as nightly summaries or bulk classification. Batch has a <a href="https://aistudio.google.com/docs/batch-api" target="_blank" rel="noopener">target turnaround of 24 hours</a>, and a job still unfinished after 48 hours expires without results. Flex keeps the ordinary request and response style, with a target of 1 to 15 minutes, but it <a href="https://aistudio.google.com/docs/flex-inference" target="_blank" rel="noopener">is in preview and can be preempted</a> when standard traffic spikes. Your code needs to retry or fall back to the standard tier itself.</p>
+
+            <p>Third, test a lower thinking level, the setting for how much the model reasons before answering. Google says 3.8 Flash <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/3-8-flash-and-3-8-flash-cyber/" target="_blank" rel="noopener">might use more tokens, especially at higher effort levels</a>. Run a fixed set of your own tasks at two levels and compare pass rate and cost per completed task. To keep a standard-tier bill flat with the same input and output mix, you would need to use half as many tokens, so do not expect this step alone to close the gap.</p>
+
+            <p>Fourth, if you buy through Google Cloud, read how the discount reaches your bill. Its <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">price page</a> lists the lower rates, but a footnote says promotional pricing is provided through 50% credits back on net spend, so a cost report that ignores credits may already show the higher figure. Non-global (regional or multi-region) endpoints cost 10% more for 3.8 Flash.</p>
+
+            <p>If your usage is small enough to stay on the free tier, the paid rates do not affect you. But Google says <a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">free-tier content is used to improve its products</a>, which rules it out for many work datasets.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Anthropic and Google</h2>
+            <ul>
+                <li><a href="opus-refusals-need-a-fallback-plan.html">Claude Opus 5.6 refusals return HTTP 200, so check the stop reason</a></li>
+                <li><a href="sonnet-5-6-same-price-breaking-changes.html">Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5</a></li>
+                <li><a href="topics/anthropic-and-google-models.html">All articles in Anthropic and Google</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

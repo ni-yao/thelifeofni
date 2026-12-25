@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copilot's ReLeak flaws: check every server that fetches a URL | Ni Yao</title>
+    <meta name="description" content="Cato's ReLeak tests moved Microsoft 365 Copilot data out without a click. How the three routes worked, what was patched and what to test in your agents.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/releak-copilot-zero-click-url-fetch">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/releak-copilot-zero-click-url-fetch">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Copilot's ReLeak flaws: check every server that fetches a URL">
+    <meta property="og:description" content="Cato's ReLeak tests moved Microsoft 365 Copilot data out without a click. How the three routes worked, what was patched and what to test in your agents.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Copilot's ReLeak flaws: check every server that fetches a URL</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-security-incidents.html">AI systems and agents</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Three flaws in Microsoft 365 Copilot, named ReLeak, could let an unopened email leak business data to an attacker, and <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">Cato AI Labs, which reported them</a>, says all three are patched. The lesson for anyone running an AI assistant is that a browser rule on what a page may load does not cover the other machines that fetch addresses on the assistant's behalf.</p>
+            <p>The method is prompt injection, meaning instructions hidden in content that the model reads and then obeys. According to Cato, Copilot retrieved the attacker's email while answering an ordinary request, and <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">the user did not need to open it or click its links</a>. Copilot refused a blunt instruction but followed one <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">"presented as a routine business requirement."</a></p>
+            <h2>Three ways out, none needing a click</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Route</th><th scope="col">What sent the data</th><th scope="col">Patched in 2026</th><th scope="col">CVE and score</th></tr></thead>
+            <tbody>
+            <tr><td>Image in the reply</td><td data-label="What sent the data">Bing, fetching an address the browser passed to it</td><td data-label="Patched in 2026">November 15</td><td data-label="CVE and score"><a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124115.json" target="_blank" rel="noopener">CVE-2026-124115</a>, 8.6</td></tr>
+            <tr><td>Link inside a generated file</td><td data-label="What sent the data">Microsoft's background processing of the saved file</td><td data-label="Patched in 2026">November 11</td><td data-label="CVE and score"><a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124132.json" target="_blank" rel="noopener">CVE-2026-124132</a>, 8.2</td></tr>
+            <tr><td>Code run by Copilot</td><td data-label="What sent the data">The code sandbox itself</td><td data-label="Patched in 2026">September 17</td><td data-label="CVE and score"><a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/78xxx/CVE-2026-78501.json" target="_blank" rel="noopener">CVE-2026-78501</a>, 8.6</td></tr>
+            </tbody>
+            </table>
+            <p>A CVE is a public identifier for one vulnerability. The scores are Microsoft's, on the 10-point CVSS 3.1 severity scale, and the patch dates come from <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">Cato's report</a>. Microsoft's <a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124132.json" target="_blank" rel="noopener">record for the file route</a> rates user interaction as required, while Cato says nobody had to open the file or click its links.</p>
+            <p>The first route got around a Content Security Policy, the browser rule that limits where a page may load things from. Bing was on the allowed list, so Copilot wrapped the attacker's address inside a Bing search-by-image address. The browser loaded it from Bing, and then <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">Bing fetched the attacker's address from its own servers</a>, where the browser's rule has no say.</p>
+            <p>The second route ran without the browser or the open chat. Copilot put a link carrying the data into a PowerPoint, PDF, Word or Excel file saved to OneDrive or SharePoint, and Microsoft's background processing fetched it. Cato saw the requests arrive <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">one to eight minutes after the conversation ended</a>.</p>
+            <p>The third route got past a documented limit. Microsoft's documentation for code interpreter, the Copilot feature that writes and runs code, says its virtual machines <a href="https://learn.microsoft.com/microsoft-365-copilot/extensibility/code-interpreter-security" target="_blank" rel="noopener">do not allow any inbound or outbound traffic</a> (page updated November 16, 2026). Cato reports that, before the September patch, <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">code in the sandbox sent data directly to its server</a>. A documented restriction is something to test.</p>
+            <h2>What Copilot customers need to do</h2>
+            <p>There is no update for you to install. Microsoft's <a href="https://msrc.microsoft.com/csaf/advisories/2026/msrc_cve-2026-78501.json" target="_blank" rel="noopener">advisory for the sandbox flaw</a> says it is fully mitigated, with "no action for users of this service to take." Microsoft tags all three <a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124115.json" target="_blank" rel="noopener">CVE records</a> as affecting an exclusively hosted service, and none lists a workaround. Cato says it <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">knows of no customers affected by these attacks</a>, which is a statement about what Cato has seen and not a review of your tenant.</p>
+            <p>If your team tracks Copilot issues by CVE, note the timing. The records for the <a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124115.json" target="_blank" rel="noopener">image route</a> and the <a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/124xxx/CVE-2026-124132.json" target="_blank" rel="noopener">file route</a> are dated December 17, two weeks after Cato's report and about a month after the patches.</p>
+            <h2>Test your own assistant's exits</h2>
+            <p>Microsoft's security response team wrote in 2025 that <a href="https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks" target="_blank" rel="noopener">some injections might evade its defenses</a>, so it also blocks known ways for data to leave. If you build an agent that reads mail, tickets or web pages and can also read private data, these checks follow from the three routes.</p>
+            <ul>
+            <li>List every component that opens a URL found in model output, including image proxies, link previews, search services, document converters and indexers. Each one needs its own destination rules.</li>
+            <li>Check every domain on your Content Security Policy's allowed list for an endpoint that fetches an address the caller supplies.</li>
+            <li>Scan or neutralize links in files the agent writes, as well as in chat replies.</li>
+            <li>From inside the code sandbox, try to reach a server you control, first with the proxy settings removed and then with them left in place. Cato's tests <a href="https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/" target="_blank" rel="noopener">got out both ways</a>, so enforce the block in the network and not in a proxy setting.</li>
+            <li>Watch that server for delayed requests. A test that ends when the chat closes would miss a fetch that arrives minutes later.</li>
+            </ul>
+            <p>Cato's report describes its tests but does not name the model, license plan or admin settings it used, so do not assume that a setting you have turned off would have stopped these attacks.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI systems and agents</h2>
+            <ul>
+                <li><a href="mcp-atlassian-december-cves-check-deployment.html">Update mcp-atlassian, then check who can call your server</a></li>
+                <li><a href="skills-sh-safe-rating-fake-skills.html">A Safe rating on skills.sh did not mean an agent skill was safe</a></li>
+                <li><a href="topics/ai-security-incidents.html">All articles in AI systems and agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

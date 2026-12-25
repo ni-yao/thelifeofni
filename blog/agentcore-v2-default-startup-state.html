@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentCore's new default runtime repeats startup values across sessions | Ni Yao</title>
+    <meta name="description" content="New Amazon Bedrock AgentCore runtimes default to V2, which starts sessions from a snapshot. Check IDs, random seeds, credentials and rates.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agentcore-v2-default-startup-state">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agentcore-v2-default-startup-state">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AgentCore's new default runtime repeats startup values across sessions">
+    <meta property="og:description" content="New Amazon Bedrock AgentCore runtimes default to V2, which starts sessions from a snapshot. Check IDs, random seeds, credentials and rates.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AgentCore's new default runtime repeats startup values across sessions</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you create a runtime in Amazon Bedrock AgentCore (the AWS service that hosts AI agents) without naming a platform version, you now get V2 in most Regions. V2 starts every session from one saved copy of your agent, so an ID or random seed created at startup is the same in all of them. Check your startup code before you accept the default, or set <code>platformVersion</code> to <code>V1</code>.</p>
+
+            <p>AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/new-agentcore-runtime-default/" target="_blank" rel="noopener">announced the new default on November 12, 2026</a> for 19 Regions. As of December 23, V2 is <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html" target="_blank" rel="noopener">not available</a> in N. California, Hyderabad or AWS GovCloud (US-West). An existing runtime <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html" target="_blank" rel="noopener">keeps its version</a> when you update it without the setting. A deployment pipeline that creates a fresh test runtime could therefore put it on V2 while production stays on V1.</p>
+
+            <h2>Every session wakes from the same memory</h2>
+
+            <p>When you create or update a V2 runtime, AgentCore starts your container, waits for its health check to pass, and <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">takes a snapshot of memory, files and running processes</a>. Each session is restored from that snapshot. AWS says this <a href="https://aws.amazon.com/blogs/machine-learning/the-new-agentcore-runtime-elastic-optimized-and-consistently-fast-starts/" target="_blank" rel="noopener">shortens cold starts</a> (the wait for a new instance). It also changes what "run once at startup" means. AWS's optimization guide, as of December 14, gives these points to check.</p>
+
+            <ul>
+            <li>Create identifiers, keys and tokens inside the request handler, because a value made before the snapshot is <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">shared by every session</a>.</li>
+            <li>Draw random values from the operating system, for example with Python's <code>secrets</code> module. The generators behind Python's <code>random</code> and JavaScript's <code>Math.random()</code> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">repeat the same sequence in every session</a>. Cryptographic libraries and Node.js need <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">extra care that the guide spells out</a>.</li>
+            <li>Read the clock in the handler. A timestamp taken at startup <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">stays fixed at snapshot time</a>.</li>
+            <li>Refresh credentials when they expire. Those loaded before the snapshot <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">can expire before a session starts</a>, and they lack the session's context keys. If your access policies test those keys, create AWS clients in the handler from a new boto3 <code>Session</code>.</li>
+            <li>Look for prompts, settings or reference data fetched at startup. Every session uses that copy <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">until you update the runtime</a>.</li>
+            </ul>
+
+            <p>As a test, I would log the IDs your agent generates (never keys or tokens), open two sessions and compare. Matching values show a problem, but different values do not prove safety.</p>
+
+            <h2>V2 has higher rates and may bill less memory</h2>
+
+            <p>The default also changes the price per unit. These are the Arm processor rates in all 19 Regions, without a committed baseline (a minimum you agree to pay for at a discount). They come from the <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/20261223202858/us-east-1/index.json" target="_blank" rel="noopener">AWS Price List of December 23, 2026</a>, because the <a href="https://aws.amazon.com/bedrock/agentcore/pricing/" target="_blank" rel="noopener">pricing page</a> that day showed only V2.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Per hour</th><th scope="col">V1</th><th scope="col">V2</th><th scope="col">V2 compared with V1</th></tr></thead>
+            <tbody>
+            <tr><td>One vCPU (virtual processor)</td><td data-label="V1">$0.0895</td><td data-label="V2">$0.1276</td><td data-label="V2 compared with V1">43% higher</td></tr>
+            <tr><td>One GB of memory</td><td data-label="V1">$0.00945</td><td data-label="V2">$0.0169</td><td data-label="V2 compared with V1">79% higher</td></tr>
+            </tbody>
+            </table>
+
+            <p>Memory is where V2 can make up the difference. AWS says V1 <a href="https://aws.amazon.com/blogs/machine-learning/the-new-agentcore-runtime-elastic-optimized-and-consistently-fast-starts/" target="_blank" rel="noopener">holds memory until the session ends</a>, so you pay for the peak, while V2 reclaims idle memory. At these rates, V2's memory charge is lower only if it bills fewer than 56% as many GB-hours as V1 (0.00945 divided by 0.0169), and the higher vCPU rate eats into any saving. In <a href="https://builder.aws.com/content/3MX8Gq6quxsZnBDx9ez1iylhgEc/i-measured-agentcore-runtime-v1-against-v2-on-the-bill-28x-the-cost-for-one-agent-break-even-for-another" target="_blank" rel="noopener">one developer's small test</a>, an agent with one memory spike and a long wait roughly broke even, while one with flat memory cost 2.8 times as much per session on V2. AWS's figure of <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/new-agentcore-runtime-default/" target="_blank" rel="noopener">up to 68% less billed memory per session</a> is a best case for multi-turn agents. Compare a real session on both versions before assuming a saving.</p>
+
+            <h2>Keeping V1, or moving on purpose</h2>
+
+            <p>To see what a runtime uses, <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html" target="_blank" rel="noopener">call <code>get-agent-runtime</code></a> and read <code>platformVersion</code>:</p>
+
+            <pre class="code-block"><code>aws bedrock-agentcore-control get-agent-runtime \
+  --agent-runtime-id my-agent-ABCDE12345 \
+  --query platformVersion</code></pre>
+
+            <p>Set the value explicitly in the scripts and templates that create runtimes, so that every environment gets the same one. An update can <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html" target="_blank" rel="noopener">move an existing runtime</a> to the other version. On V2, expect create and update operations to <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html" target="_blank" rel="noopener">take several minutes instead of seconds</a>, and lengthen any pipeline timeout that assumes otherwise. A <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-v2-optimize.html" target="_blank" rel="noopener">build warmup hook</a>, an endpoint AgentCore calls while it prepares the snapshot, lets you preload libraries, data and clients. Whatever it keeps in memory is copied to every session too, so the same checks apply.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="aws-context-free-graph-metered-calls.html">AWS Context graphs can be free, but agent calls on them are metered</a></li>
+                <li><a href="bedrock-budget-blocking-whole-accounts.html">AWS's new AI budgets can block Bedrock, but only whole accounts</a></li>
+                <li><a href="agentcore-evaluations-price-cut-trace-size.html">AgentCore's 10x cheaper evaluations depend on your session size</a></li>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

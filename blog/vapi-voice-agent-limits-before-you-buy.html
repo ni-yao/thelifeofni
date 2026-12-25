@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Size Vapi's call lines before a voice agent answers your phones | Ni Yao</title>
+    <meta name="description" content="Vapi's pay-per-use option includes four simultaneous calls and 14 days of data. How to size call lines, what extra ones cost, and what to check on compliance.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/vapi-voice-agent-limits-before-you-buy">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/vapi-voice-agent-limits-before-you-buy">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Size Vapi's call lines before a voice agent answers your phones">
+    <meta property="og:description" content="Vapi's pay-per-use option includes four simultaneous calls and 14 days of data. How to size call lines, what extra ones cost, and what to check on compliance.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Size Vapi's call lines before a voice agent answers your phones</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Vapi's entry billing option, Usage only, includes <a href="https://docs.vapi.ai/billing/pricing-and-success-packages" target="_blank" rel="noopener">four simultaneous calls</a>. Before you compare voices or models for a busy phone line, work out how many calls will be in progress at once and how long you need call data.</p>
+            <p>Vapi sells a hosted platform for voice agents, software that holds a spoken conversation on a phone or web call. By default it coordinates a <a href="https://docs.vapi.ai/security-and-privacy/data-flow" target="_blank" rel="noopener">chain of parts</a>: a transcriber turns the caller's speech into text, a language model writes the reply, and a voice service speaks it. For each part you can use Vapi's default provider, your own API key or your own server.</p>
+
+            <h2>Count calls in progress, not calls per day</h2>
+            <p>Vapi calls this limit concurrency, and each active call, inbound or outbound, takes one line. When every line is busy, <a href="https://docs.vapi.ai/calls/call-concurrency" target="_blank" rel="noopener">you cannot start or accept another call</a> until one frees up. All organizations (workspaces) in a subscription share the lines, except on legacy accounts, where each organization has its own limit of 10.</p>
+            <p>A first estimate is calls per hour times average minutes per call, divided by 60. Suppose a clinic receives 90 calls in its busy hour and each lasts four minutes. That is 90 × 4 / 60, or six calls in progress on average, already more than four lines. Calls arrive unevenly, so the peak will be higher, and I would size from the busiest periods in your phone system's logs.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Option</th><th scope="col">Price on top of usage</th><th scope="col">Call lines</th><th scope="col">Data retention</th><th scope="col">Service commitment</th></tr></thead>
+            <tbody>
+            <tr><td>Usage only</td><td data-label="Price on top of usage">None</td><td data-label="Call lines">4</td><td data-label="Data retention">14 days</td><td data-label="Service commitment">None for response or uptime</td></tr>
+            <tr><td>Core</td><td data-label="Price on top of usage">$29 a month</td><td data-label="Call lines">10</td><td data-label="Data retention">30 days</td><td data-label="Service commitment">Response within two business days</td></tr>
+            <tr><td>Pro</td><td data-label="Price on top of usage">10% of hosting fees, at least $999 a month</td><td data-label="Call lines">30</td><td data-label="Data retention">180 days</td><td data-label="Service commitment">Response within one business day, 99% uptime</td></tr>
+            <tr><td>Premier</td><td data-label="Price on top of usage">Custom</td><td data-label="Call lines">Custom</td><td data-label="Data retention">Custom</td><td data-label="Service commitment">One-hour response for top-priority (P0) cases, 99.9% uptime</td></tr>
+            </tbody>
+            </table>
+            <p>These figures come from Vapi's <a href="https://docs.vapi.ai/billing/pricing-and-success-packages" target="_blank" rel="noopener">package documentation</a> and <a href="https://vapi.ai/pricing" target="_blank" rel="noopener">pricing page</a> as of December 24, 2026. Every option also charges for usage: a hosting fee, listed at $0.05 a minute without a package, plus the model, voice, transcriber and telephony costs.</p>
+            <p>You can <a href="https://docs.vapi.ai/billing/manage-packages-and-add-ons" target="_blank" rel="noopener">buy more lines or 60-day retention</a> as add-ons without changing package. An extra line costs $10 a month, so from the third one on, Core is cheaper than staying on Usage only. Thirty lines on Core cost $229 a month, so Pro's $999 minimum pays mostly for support, an uptime commitment and longer retention. For bursts, Vapi documents <a href="https://docs.vapi.ai/calls/call-queue-management" target="_blank" rel="noopener">a queue built with Twilio</a>, a telephony service, which holds callers who could otherwise be rejected but is code you run and maintain.</p>
+
+            <h2>Compliance settings change the bill and the design</h2>
+            <p>For health data, HIPAA mode (named for the United States health privacy law) is an add-on <a href="https://vapi.ai/pricing" target="_blank" rel="noopener">listed at $2,000 a month</a> that requires a signed business associate agreement. It <a href="https://docs.vapi.ai/security-and-privacy/hipaa" target="_blank" rel="noopener">applies to every assistant in the organization</a> and limits you to the model, voice and transcriber providers on Vapi's list. Vapi says never to use real patient data, even in tests, before the mode is on.</p>
+            <p>Zero data retention stops Vapi from keeping recordings and transcripts after a call, though <a href="https://docs.vapi.ai/security-and-privacy/zero-data-retention" target="_blank" rel="noopener">call history and cost data remain</a>. It is included in Core and Pro, cannot be added to Usage only, and cannot be combined with HIPAA mode. If you need those files, connect your own storage first, because Vapi cannot reconstruct call content that never reached your systems.</p>
+            <p>Single sign-on, audit logs and the European Union region are <a href="https://docs.vapi.ai/billing/pricing-and-success-packages" target="_blank" rel="noopener">not included below Premier</a>, which is sold only through Vapi's sales team.</p>
+
+            <h2>Check these before you commit</h2>
+            <p>Call in while every line is busy and hear what the caller gets. Turn on auto-reload, Vapi's automatic credit top-up, or watch the balance, because with it off, a zero balance <a href="https://docs.vapi.ai/billing/manage-billing-and-credits" target="_blank" rel="noopener">freezes the subscription</a> and new calls cannot start.</p>
+            <p>The alternative to a hosted platform is to assemble the chain yourself, for example with <a href="https://docs.pipecat.ai/getting-started/introduction" target="_blank" rel="noopener">Pipecat</a>, an open-source Python framework for voice agents maintained by the company Daily. You control the pipeline, and in exchange your team takes on deployment, capacity and on-call work, unless you pay someone to host it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="coval-voice-agent-testing-questions.html">Before buying Coval, price the repeat calls your pass rate needs</a></li>
+                <li><a href="devin-what-pauses-when-budget-runs-out.html">Before buying Devin, find out what pauses when the budget runs out</a></li>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

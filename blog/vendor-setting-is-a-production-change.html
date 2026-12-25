@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A supplier account setting can break production without a deploy | Ni Yao</title>
+    <meta name="description" content="GitHub's November 2026 Copilot incident shows why supplier account settings belong in change control. Six checks for your own suppliers.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/vendor-setting-is-a-production-change">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/vendor-setting-is-a-production-change">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A supplier account setting can break production without a deploy">
+    <meta property="og:description" content="GitHub's November 2026 Copilot incident shows why supplier account settings belong in change control. Six checks for your own suppliers.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A supplier account setting can break production without a deploy</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>A change to your account with a supplier can take down a feature while your deploy history shows nothing that explains it, so track such settings as production changes. GitHub's <a href="https://blog.github.com/news-insights/company-news/github-availability-report-november-2026/" target="_blank" rel="noopener">availability report for November 2026</a> describes a clear case. A failure of Copilot code completions was "caused by an account-wide setting change with a model provider that unintentionally enabled a new feature on the custom models" behind them.</p>
+
+            <p>The report says GitHub asked the provider for the change, and both expected it to apply only to models that supported the feature. The custom models were not ready for it, and the affected servers crashed on startup in every region at once. Copilot users saw some inline completions and Next Edit Suggestions (proposed follow-on edits) fail to appear. According to <a href="https://www.githubstatus.com/incidents/m0wx9qml7yjh" target="_blank" rel="noopener">GitHub's status page</a>, the impact ran from 23:10 UTC on November 24 to 01:15 UTC on November 25, with 34.2% of those requests failing on average and 51.6% at the peak.</p>
+
+            <h2>GitHub rolled back its own update first</h2>
+
+            <p>The report says alerts detected the rising failures. As a precaution, GitHub rolled back a recent update to its own service, but "failures continued, which ruled the update out as the cause". Direct tests against the custom models also failed, which pointed to the provider. GitHub escalated, and the provider turned the setting off.</p>
+
+            <p>That order is reasonable. Google's SRE book says <a href="https://sre.google/sre-book/introduction/" target="_blank" rel="noopener">roughly 70% of outages</a> come from changes to a live system, and your latest release is the change that is easiest to find and undo. The weakness is that a list of recent changes usually comes from your own pipeline. A change to your account at a supplier may never appear in it, whoever makes it.</p>
+
+            <p>The status page also shows how the clock ran. The first public post went up at 00:08, 58 minutes after the impact began, and the revert of the setting started at 00:36. The <a href="https://blog.github.com/news-insights/company-news/github-availability-report-november-2026/" target="_blank" rel="noopener">report's heading</a> gives the incident 1 hour 7 minutes, which matches the time from that first post to 01:15, but both sources put the impact at about 2 hours. If you charge incidents against an error budget (the amount of failure your reliability target allows), count from when users were affected, not from when the incident was opened.</p>
+
+            <h2>What to check for your own suppliers</h2>
+
+            <p>These checks apply to any service whose account settings can change how your requests behave, such as a model provider, a payment processor or an identity service.</p>
+
+            <ol>
+            <li><strong>List the settings that can change behavior without a release.</strong> Include default versions, feature opt-ins and model upgrade choices, and name an owner for each. Nobody can review a setting that nobody knows exists.</li>
+            <li><strong>Set in code what the supplier lets you set in code.</strong> Stripe, for example, has an account default API version that applies when a request does not name one. Its documentation <a href="https://docs.stripe.com/upgrades" target="_blank" rel="noopener">recommends naming the version in each request</a>, with a header or a pinned software library, so that your code decides instead of a dashboard setting.</li>
+            <li><strong>Record the rest as changes.</strong> Give each edit, or request to the supplier, a ticket, a second reviewer and a timestamp that shows up in the same timeline as your deploys. Responders can then see it when they ask what changed.</li>
+            <li><strong>Stage what you can.</strong> GitHub says it has added per-deployment controls and will apply changes to its provider account in stages, verifying each stage before the next. If a setting applies to the whole account, ask whether it can be limited to one project or deployment, or try it first in a test account that mirrors production.</li>
+            <li><strong>Keep a direct test of the dependency.</strong> A small scripted request that uses the production account, changes nothing and skips most of your own stack helps separate "our release broke it" from "the thing we call is failing". Put the command in the runbook, with the credentials path and the expected response.</li>
+            <li><strong>Know who can reverse it.</strong> Write down the escalation contact and whether your on-call engineer has permission to change the setting. An engineer who can roll back code at night may have no access to the supplier's console.</li>
+            </ol>
+
+            <h2>Where this advice stops</h2>
+
+            <p>GitHub's report does not name the provider, the setting or the feature. It also gives no time for the setting change or the first alert, so the 58 minutes before the public post should not be read as detection time.</p>
+
+            <p>Change records also cannot catch what the supplier changes on its own side. For that you depend on alerts for user-visible failures and the direct test. I would start with item five if you can only do one, because it helps whether the cause is a setting, a supplier release or a supplier outage.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="status-page-uptime-is-not-your-sli.html">A status page can show 100% uptime while your requests fail</a></li>
+                <li><a href="overload-outlives-its-trigger.html">An overload can outlast its trigger, so plan how to cut load</a></li>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

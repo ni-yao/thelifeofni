@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.6 Tb/s Ethernet is approved, and its copper target is 1 meter | Ni Yao</title>
+    <meta name="description" content="The IEEE 802.3dj copper objective is at least 1 m at 200 Gb/s per lane. How that compares with earlier rates and what to check before ordering cables.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/copper-reach-at-200g-per-lane">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/copper-reach-at-200g-per-lane">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="1.6 Tb/s Ethernet is approved, and its copper target is 1 meter">
+    <meta property="og:description" content="The IEEE 802.3dj copper objective is at least 1 m at 200 Gb/s per lane. How that compares with earlier rates and what to check before ordering cables.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>1.6 Tb/s Ethernet is approved, and its copper target is 1 meter</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>The IEEE Standards Association's Standards Board <a href="https://www.ieee802.org/3/B400G/email/msg02026.html" target="_blank" rel="noopener">approved IEEE Std 802.3dj-2026 on December 9, 2026</a>, adding 1.6 Tb/s Ethernet and new physical layers for 200, 400 and 800 Gb/s. If you design racks, check the copper figure first: the project's <a href="https://www.ieee802.org/3/dj/projdoc/objectives_P802d3dj_240314.pdf" target="_blank" rel="noopener">objectives</a> ask for a reach of at least 1 meter over twinax, the shielded two-conductor cable used for short links.</p>
+
+            <h2>Each faster lane has had a shorter copper target</h2>
+            <p>A lane is one signal path in each direction, and a fast port bundles several of them. The new copper and short-reach links run at 200 Gb/s per lane, so a 1.6 Tb/s port uses eight lanes. A <a href="https://www.ieee802.org/3/400GPL/public/2605/kochuparambil_400GPL_01c_2605.pdf" target="_blank" rel="noopener">May 2026 presentation to an IEEE 802.3 study group</a> lists the earlier copper objectives, which makes the trend easy to see.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">IEEE project</th><th scope="col">Speed per lane</th><th scope="col">Copper reach objective, at least</th></tr></thead>
+            <tbody>
+            <tr><td>802.3bj</td><td data-label="Speed per lane">25 Gb/s (100 Gb/s over 4 lanes)</td><td data-label="Copper reach objective, at least">5 m</td></tr>
+            <tr><td>802.3cd</td><td data-label="Speed per lane">50 Gb/s</td><td data-label="Copper reach objective, at least">3 m</td></tr>
+            <tr><td>802.3ck</td><td data-label="Speed per lane">100 Gb/s</td><td data-label="Copper reach objective, at least">2 m</td></tr>
+            <tr><td>802.3dj</td><td data-label="Speed per lane">200 Gb/s</td><td data-label="Copper reach objective, at least">1 m</td></tr>
+            </tbody>
+            </table>
+            <p>These are minimum design goals, and a particular vendor's cable may be qualified for more. They also do not promise 1 meter for every pair of ports. The same presentation says 802.3dj added length options based on signal loss inside the switch or server board, and that "not all variations have to meet the reach goal." The IEEE task force now working on 400 Gb/s lanes has set the same <a href="https://www.ieee802.org/3/dv/public/project_docs/3dv_Objectives_261112.pdf" target="_blank" rel="noopener">objective of at least 1 meter</a>.</p>
+
+            <h2>Longer runs need electronics in the cable, or fiber</h2>
+            <p>Product lists show where the lines fall. Arista's <a href="https://www.arista.com/assets/data/pdf/Datasheets/Arista-1600G_Optics_FAQ.pdf" target="_blank" rel="noopener">1.6T optics and cabling FAQ</a> lists passive direct attach copper cables (DACs, with no signal processing in them) at 0.5 and 1 meter. It lists active electrical cables (AECs), which add signal processing chips at the ends, at 1 to 5 meters.</p>
+            <p>A third type sits between them. Marvell, which sells chips for these cables, says active copper cables boost the received signal and are <a href="https://www.marvell.com/blogs/active-copper-cables-ai-rack-interconnects.html" target="_blank" rel="noopener">designed for connections up to 2 to 2.5 meters long</a> in 200 Gb/s-per-lane networks.</p>
+            <p>For longer distances over fiber, the 802.3dj objectives include single-mode reaches of 500 meters and 2 kilometers at all four speeds. The longer targets, 10 kilometers and beyond, appear only for 800 Gb/s.</p>
+            <p>Active cables and optics both draw power. Marvell cites 2.5 W for a 1.6T active copper cable, and its <a href="https://www.marvell.com/content/dam/marvell/en/public-collateral/dsp/marvell-1-6t-aec-product-brief.pdf" target="_blank" rel="noopener">1.6T AEC brief</a> gives a typical 20 W at each end. Arista puts a fully retimed 1.6T transceiver, one that regenerates the signal inside the module, at up to 28 W per port. A link has two ends, so moving 500 links from passive copper to such optics means 1,000 transceivers and, at Arista's ceiling, up to 28 kW.</p>
+
+            <h2>What to check before ordering 200 Gb/s-per-lane gear</h2>
+            <p>Start with the cable path of every link you planned as passive copper. Measure the routed length, including slack and the detour through cable management, because the distance between two ports on an elevation drawing is shorter. Any path over 1 meter needs a passive cable that your switch and server vendors have both qualified at that length, an active cable, or optics.</p>
+            <p>Then check compatibility with what you already run. Arista says <a href="https://www.arista.com/assets/data/pdf/Datasheets/Arista-1600G_Optics_FAQ.pdf" target="_blank" rel="noopener">optics using 200 Gb/s signaling cannot interoperate</a> with existing transceivers that use 100 Gb/s or slower channels. For linking existing 400 and 800 Gb/s platforms to 1.6T optics, its FAQ points to gearbox optics, which convert between lane speeds. It also lists AECs that split a 1.6T port into two 800 Gb/s ports, in two versions. One ends in 800GBASE-CR4, which is four lanes at 200 Gb/s each, and the other in 800GBASE-CR8, which is eight lanes at 100 Gb/s each. Order the one that matches the port at the far end.</p>
+            <p>Finally, ask for the cable qualification list in writing, with part numbers, lengths, firmware versions and power draw per end. An approved standard does not show that a given switch, cable and network adapter have been tested together. If your links stay at 100 Gb/s per lane, this approval changes nothing you have to do now, and the 2 meter objective of 802.3ck still describes your copper.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="mrc-moves-failure-handling-into-the-nic.html">MRC moves AI fabric failure handling from switches to the NIC</a></li>
+                <li><a href="pfc-headroom-grows-with-cable-length.html">Check the cable length behind your RoCE headroom settings</a></li>
+                <li><a href="ultra-ethernet-1-1-questions-before-buying.html">Ultra Ethernet 1.1 support needs a feature-by-feature check</a></li>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

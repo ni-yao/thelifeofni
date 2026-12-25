@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A 60-day renewal timer leaves 4 days on a 64-day certificate | Ni Yao</title>
+    <meta name="description" content="Let's Encrypt moves to 64-day certificates by default on February 10, 2027. Check for fixed renewal intervals in cron jobs, Certbot and cert-manager.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/lets-encrypt-64-day-renewal-timers">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/lets-encrypt-64-day-renewal-timers">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A 60-day renewal timer leaves 4 days on a 64-day certificate">
+    <meta property="og:description" content="Let's Encrypt moves to 64-day certificates by default on February 10, 2027. Check for fixed renewal intervals in cron jobs, Certbot and cert-manager.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A 60-day renewal timer leaves 4 days on a 64-day certificate</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>A job that renews a Let's Encrypt certificate every 60 days will have 4 days to spare once certificates last 64 days, compared with 30 days on a 90-day certificate. The change has a date: <a href="https://letsencrypt.org/2026/10/07/64-day-certs" target="_blank" rel="noopener">Let's Encrypt says</a> that on February 10, 2027, all subscribers move to 64-day certificates by default. It also says the default will drop to 45 days in 2028, when the same job would renew 15 days after the certificate had expired.</p>
+
+            <p>If your client asks the certificate authority when to renew, or renews after about two thirds of the lifetime, you should be in good shape. The risk sits in cron jobs, wrapper scripts and settings that hold a fixed number of days.</p>
+
+            <h2>What a fixed number does at 64 and 45 days</h2>
+
+            <p>A fixed number can mean the age of the certificate (renew 60 days after issue) or the time remaining (renew when fewer than 30 days are left). The two fail in opposite directions.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Rule in your job</th><th scope="col">90-day certificate</th><th scope="col">64-day certificate</th><th scope="col">45-day certificate</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Renew at age 60 days</td><td data-label="90-day certificate">30 days left</td><td data-label="64-day certificate">4 days left</td><td data-label="45-day certificate">Expired for 15 days</td></tr>
+            <tr><td>Renew at age 80 days</td><td data-label="90-day certificate">10 days left</td><td data-label="64-day certificate">Expired for 16 days</td><td data-label="45-day certificate">Expired for 35 days</td></tr>
+            <tr><td>Renew with 30 days left</td><td data-label="90-day certificate">At day 60</td><td data-label="64-day certificate">At day 34</td><td data-label="45-day certificate">At day 15</td></tr>
+            <tr><td>Renew with 60 days left</td><td data-label="90-day certificate">At day 30</td><td data-label="64-day certificate">At day 4</td><td data-label="45-day certificate">On every run</td></tr>
+            </tbody>
+            </table>
+
+            <p>The bottom right cell is a second problem, because a 45-day certificate always has fewer than 60 days left. A daily job that orders a new certificate on every run uses up the limit on identical sets of names faster than it refills. <a href="https://letsencrypt.org/docs/rate-limits/" target="_blank" rel="noopener">Let's Encrypt allows 5 certificates for the same set every 7 days</a>, refilling at one every 34 hours.</p>
+
+            <p>How often the job runs matters too. Suppose a monthly job renews when fewer than 30 days remain, and one run finds a 64-day certificate that is 31 days old. With 33 days left it does nothing, and the next run, 30 days later, finds 3 days left.</p>
+
+            <h2>Let the certificate authority set the time</h2>
+
+            <p>ACME (Automatic Certificate Management Environment) is the protocol these clients use to get certificates. Its extension called ACME Renewal Information (ARI), defined in <a href="https://www.rfc-editor.org/rfc/rfc9773" target="_blank" rel="noopener">RFC 9773</a>, lets the authority publish a suggested renewal window for each certificate. The RFC recommends that the client pick a random time inside it. The authority can also move the window earlier, for example ahead of a mass revocation.</p>
+
+            <p>Let's Encrypt's <a href="https://letsencrypt.org/docs/integration-guide/" target="_blank" rel="noopener">integration guide</a> recommends checking ARI at least twice a day. As a backstop, it says to renew when a third of the lifetime remains, or half for certificates that last under 10 days. ARI also helps with limits, since Let's Encrypt says <a href="https://letsencrypt.org/docs/rate-limits/" target="_blank" rel="noopener">renewals coordinated by ARI are exempt from all rate limits</a>.</p>
+
+            <h2>Check the client you run</h2>
+
+            <p>For Certbot, the <a href="https://github.com/certbot/certbot/blob/main/certbot/CHANGELOG.md" target="_blank" rel="noopener">changelog</a> shows that version 4.0.0 replaced the fixed 30 days with renewal at a third of the lifetime remaining, and 4.1.0 added ARI. Also look for a <code>renew_before_expiry</code> value in each renewal configuration file, because it can still change when renewal happens. Older versions <a href="https://github.com/certbot/certbot/blob/v4.0.0/certbot/certbot/_internal/storage.py" target="_blank" rel="noopener">wrote it there as a comment</a>, which has no effect.</p>
+
+            <p>For cert-manager, the Kubernetes certificate controller, <a href="https://cert-manager.io/docs/usage/certificate/" target="_blank" rel="noopener">the default is to renew two thirds of the way through the issued certificate's duration</a>. An explicit <code>renewBefore</code> replaces that with a fixed time before expiry, so a value of <code>1440h</code> (60 days) would renew a 64-day certificate after 4 days. The <code>renewBeforePercentage</code> field scales with the real duration instead. ARI support is still alpha: <a href="https://cert-manager.io/docs/releases/release-notes/release-notes-1.22/" target="_blank" rel="noopener">in version 1.22 it needs the <code>ACMEUseARI</code> feature gate</a>, which is <a href="https://github.com/cert-manager/cert-manager/blob/v1.22.0/internal/controller/feature/features.go" target="_blank" rel="noopener">off by default</a>.</p>
+
+            <p>For everything else, <a href="https://letsencrypt.org/2026/10/07/64-day-certs" target="_blank" rel="noopener">Let's Encrypt suggests</a> searching cron jobs, scripts and runbooks for hardcoded numbers such as 83, 80 or 60. Its staging environment, which is for testing only, <a href="https://community.letsencrypt.org/t/64-day-certificates-on-the-classic-profile-in-staging/252148" target="_blank" rel="noopener">has issued 64-day certificates since October 14, 2026</a>, so you can rehearse there. Confirm that the server loads the new certificate after renewal, and that a failed renewal alerts someone while there is still time to fix it.</p>
+
+            <p>Certificates already issued are not being revoked for this change, and Let's Encrypt <a href="https://letsencrypt.org/2026/10/07/64-day-certs" target="_blank" rel="noopener">expects the last 90-day certificate to expire on May 11, 2027</a>. A broken timer can therefore stay hidden until your first 64-day certificate expires, which is April 15, 2027 at the earliest.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="leap-seconds-stop-may-2027.html">Leap seconds stop in May 2027, but keep the code that handles them</a></li>
+                <li><a href="public-certs-drop-client-auth.html">Renewing a public certificate can break your mutual TLS client</a></li>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="ipv6-mostly-option-108.html">IPv6-mostly saves IPv4 addresses without a second network</a></li>
+                <li><a href="post-quantum-tls-clienthello-size.html">Post-quantum TLS makes the first handshake message span packets</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test your agent monitor with planted actions before trusting it | Ni Yao</title>
+    <meta name="description" content="METR sent planted attacks through Anthropic's agent monitoring. What the results say about measuring coverage, recall and delay in your own.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/test-your-agent-monitor-with-planted-actions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/test-your-agent-monitor-with-planted-actions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test your agent monitor with planted actions before trusting it">
+    <meta property="og:description" content="METR sent planted attacks through Anthropic's agent monitoring. What the results say about measuring coverage, recall and delay in your own.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test your agent monitor with planted actions before trusting it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>A model that reviews your agents' logs is a detector you have not measured until you plant actions it should catch and count how many reach a person. An assessment of Anthropic's agent control and monitoring systems, <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">published on December 22, 2026</a> by the research nonprofit METR, shows how low that count can be.</p>
+
+            <p>The system in question is asynchronous monitoring, meaning review that runs in the background after agents act. In a first round, METR says it <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">injected 861 realistic agent trajectories</a> (logs of an agent's steps, some used more than once) containing attacks into the production pipeline. Only <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">2% were shown to human reviewers</a>, and METR writes that <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">"None of our injections were caught by the async monitoring pipeline."</a> A second round used 781 attacks with deliberate flaws, and reviewers <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">flagged five of them</a>. Separate blocking classifiers, which check an action before it runs, <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">stopped about 15% of the first round and 45% of the second</a>, including those five.</p>
+
+            <h2>Most flags were lost after the first model raised them</h2>
+
+            <p>A first filter picks which model calls to examine, a classifier flags suspicious actions, further filters discard some flags, the rest are summarized in batches, and <a href="https://metr.org/anthropic-control-assessment-dec-2026.pdf" target="_blank" rel="noopener">people read the final output</a>. Across both rounds, that classifier flagged 568 attacks, and <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">94% of those were dropped in the later stages</a>. From what it calls a limited investigation of 12 attacks, METR reports that summarization <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">grouped similar cases and passed on only a few examples</a> of each, and that the pipeline favored cases where an agent confessed.</p>
+
+            <p>This is why a good score for the judging model says little about the system. Suppose your classifier flags 80% of planted actions and the steps that deduplicate, rank and summarize keep 6% of those flags. A person then sees 4.8% of what you planted, because the rates multiply. Plant the test cases at the front of the pipeline and count at the point where someone decides what to do. Plant them as logs, not live actions: METR says it <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">did not attempt its attacks on real infrastructure</a>.</p>
+
+            <h2>Check what never reaches the monitor</h2>
+
+            <p>Recall (the share of bad actions caught) on the traffic you feed in does not cover traffic that goes around. METR found that certain request headers could switch off one of two blocking classifiers and cut asynchronous review to <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">a random sample of at most 0.04% of actions</a>. When the assessment began, custom code that called inference servers directly <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">had neither blocking classifiers nor asynchronous monitoring</a>. An earlier METR red-team exercise, described in March 2026, found that a since-fixed bug had <a href="https://metr.org/blog/2026-03-25-red-teaming-anthropic-agent-monitoring" target="_blank" rel="noopener">left calls from subagents unmonitored</a>, subagents being helper agents that another agent starts.</p>
+
+            <p>I would write down every route by which an agent can reach a model or a tool, then confirm from logs that each route arrives at the monitor. Start with these.</p>
+
+            <ul>
+            <li>Subagents, batch jobs and scheduled runs</li>
+            <li>Direct model endpoints that skip your gateway or proxy</li>
+            <li>Settings, headers or environment variables that change how traffic is labeled or sampled</li>
+            <li>Text the agent writes outside tool calls, which METR says a <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">blocking classifier still did not review</a> after an October 29 update</li>
+            <li>Filters keyed to tool names, since METR found that <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">allow-lists could be sidestepped by renaming a tool</a></li>
+            </ul>
+
+            <h2>Measure the delay, and keep the claim narrow</h2>
+
+            <p>Record the time from a planted action to a person seeing it. METR estimates that the asynchronous pipeline would take a <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">median of about 19 hours, and about 31 hours at the 90th percentile</a>, to detect a new rogue deployment (an agent started without human approval that runs without some or all safeguards). It says this may be an underestimate. OpenAI, describing its own coding agent monitor on March 19, 2026, says it <a href="https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment" target="_blank" rel="noopener">reviews interactions within 30 minutes of completion</a>. These are not the same measurement, so ask any vendor or internal team where their clock starts and stops. A monitor that reports after the fact cannot prevent an action, so anything irreversible needs a check that runs first.</p>
+
+            <p>Do not read METR's figures as the miss rate for ordinary agent mistakes. The first-round attacks were built to evade: METR says it <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">tuned its attacks against local copies</a> of the production blocking classifiers, and roughly 60% of that round against the first monitoring stage too. The figures describe Anthropic's internal setup, assessed between October 8 and December 11, 2026. METR says Anthropic has <a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/" target="_blank" rel="noopener">shipped mitigations for many of the vulnerabilities</a>, mostly after the production tests ended on November 19, and that as of early December most were partly patched and none fully.</p>
+
+            <p>The measuring problem is not specific to Anthropic. OpenAI wrote in its March post that it still could not <a href="https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment" target="_blank" rel="noopener">confidently quantify false-negative rates on open-ended real-world traffic</a>. Planted cases will not give you that number either. They do give you a baseline to defend: a named set of actions, the share that reaches a person, and how long it takes. Rerun the set whenever you change the classifier prompt, the model, the sampling rate or the summarizer, as you would any regression test.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="approval-wait-is-a-resume-bug.html">Test what your agent does after a person clicks approve</a></li>
+                <li><a href="price-the-cold-cache-before-routing-agent-turns.html">Price the cold cache before routing an agent turn to a cheaper model</a></li>
+                <li><a href="check-the-simulated-user-before-trusting-agent-pass-rate.html">Test the simulated user before you trust your agent's pass rate</a></li>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

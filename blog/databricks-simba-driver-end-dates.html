@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Databricks' new JDBC driver can look like a routine version bump | Ni Yao</title>
+    <meta name="description" content="Simba JDBC and ODBC drivers for Databricks wind down in early 2027. What keeps its name, what changes, and how to find the clients still to move.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/databricks-simba-driver-end-dates">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/databricks-simba-driver-end-dates">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Databricks' new JDBC driver can look like a routine version bump">
+    <meta property="og:description" content="Simba JDBC and ODBC drivers for Databricks wind down in early 2027. What keeps its name, what changes, and how to find the clients still to move.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Databricks' new JDBC driver can look like a routine version bump</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Databricks is winding down its two Simba drivers, the older libraries that applications and business intelligence (BI) tools use to send SQL, in early 2027. Replacing the Java one (JDBC) can look like a routine version bump and replacing the ODBC one like a rename, but both deserve a real test.</p>
+            <p>According to the <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">Databricks on AWS upcoming changes page</a>, Simba JDBC versions below 3.0 get only security and critical bug fixes in public releases until February 28, 2027, and no new public versions after that. Support for the Simba Spark ODBC driver ends in March 2027, and its archive downloads will then be removed. Both notices also apply to AWS GovCloud, and the <a href="https://docs.databricks.com/gcp/release-notes/whats-coming" target="_blank" rel="noopener">Google Cloud edition</a> gives the same dates. As of December 9, 2026, the <a href="https://www.databricks.com/spark/odbc-drivers-download" target="_blank" rel="noopener">ODBC download page</a> still said old versions would be supported "for at least two years," so recheck any plan built on that.</p>
+            <h2>The JDBC names can stay the same while the driver changes</h2>
+            <p>The old JDBC driver was <a href="https://docs.databricks.com/aws/en/integrations/jdbc/" target="_blank" rel="noopener">developed by insightsoftware</a>. Its replacement, version 3 and above, is an <a href="https://github.com/databricks/databricks-jdbc" target="_blank" rel="noopener">open source driver from Databricks</a>.</p>
+            <p>From version 2.6.25, the old driver uses the class <a href="https://docs.databricks.com/aws/en/integrations/jdbc/legacy" target="_blank" rel="noopener"><code>com.databricks.client.jdbc.Driver</code> and a <code>jdbc:databricks://</code> address</a>, and so <a href="https://docs.databricks.com/aws/en/integrations/jdbc-oss/example" target="_blank" rel="noopener">does the new one</a>. Versions 2.6.22 and below use <code>com.simba.spark.jdbc.Driver</code> and <code>jdbc:spark://</code>, so those clients need edits. The public Maven Central repository lists <a href="https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/" target="_blank" rel="noopener">both 2.x and 3.x releases</a> as <code>com.databricks:databricks-jdbc</code>. An open version range or an automated dependency update could therefore swap drivers with no code change.</p>
+            <p>Check the Java runtime first, because the new driver needs <a href="https://docs.databricks.com/aws/en/integrations/jdbc-oss/" target="_blank" rel="noopener">Java 11 or higher</a> unless you build its Java 8 branch yourself. Then test the types and return values your code depends on. The <a href="https://github.com/databricks/databricks-jdbc/blob/main/CHANGELOG.md" target="_blank" rel="noopener">driver changelog</a> shows two examples. Since 3.4.2, <code>getColumnTypeName()</code> reports a timestamp without a time zone as <code>TIMESTAMP_NTZ</code> by default, where the old driver said <code>TIMESTAMP</code>; <code>EnableTimestampNtzTypeName=0</code> restores the old name.</p>
+            <p>The 3.x line also changes in small releases. Since 3.4.6, the driver treats a <code>WITH</code> statement that ends in an insert, update, delete or merge as an update. Running one through <code>executeQuery()</code> now throws an error after the statement has run, so check any retry logic that could repeat the write. Pin an exact version and read the changelog before raising it.</p>
+            <h2>The ODBC driver has a new name and new defaults</h2>
+            <p>The <a href="https://docs.databricks.com/aws/en/integrations/odbc/migration" target="_blank" rel="noopener">ODBC migration guide</a> lists what to rename.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Old</th><th scope="col">New</th></tr></thead>
+            <tbody>
+            <tr><td>Driver name</td><td data-label="Old">Simba Spark ODBC Driver</td><td data-label="New">Databricks ODBC Driver</td></tr>
+            <tr><td>Linux install path</td><td data-label="Old">/opt/simba/spark</td><td data-label="New">/opt/databricks/databricksodbc</td></tr>
+            <tr><td>Linux library file (can vary by version)</td><td data-label="Old">libsparkodbc_sb64.so</td><td data-label="New">libdatabricksodbc64.so</td></tr>
+            <tr><td>Settings file variable</td><td data-label="Old">SIMBASPARKINI</td><td data-label="New">DATABRICKSODBCINI</td></tr>
+            </tbody>
+            </table>
+            <p>Update connection strings, saved data source names (DSNs), Windows registry references and any code that spells out the old name. The guide says both drivers can be installed side by side, so you can move one connection at a time. Also look for build scripts or machine images that download the old installer from the archive.</p>
+            <p>The guide also says that functionality stays the same, but releases since the rename have changed defaults. According to the <a href="https://databricks-bi-artifacts.s3.amazonaws.com/simba-databricks-odbc-drivers/2.14.0/docs/release-notes.txt" target="_blank" rel="noopener">driver's release notes</a>, version 2.11.0 dropped support for Windows 10 and turned on telemetry and <code>UseNativeQuery</code> by default. <code>UseNativeQuery</code> <a href="https://docs.databricks.com/aws/en/integrations/odbc/capability" target="_blank" rel="noopener">passes SQL through without translating it</a> from the ANSI SQL-92 dialect, so test important reports with the new driver before you remove the old one.</p>
+            <h2>Find the clients from query history</h2>
+            <p>The <a href="https://docs.databricks.com/aws/en/admin/system-tables/query-history" target="_blank" rel="noopener">query history system table</a> records the driver and application behind each statement it covers. By default only account admins can read it.</p>
+            <pre class="code-block"><code>SELECT client_driver, client_application, executed_by,
+       count(*) AS statements, max(start_time) AS last_seen
+FROM system.query.history
+WHERE start_time &gt;= current_timestamp() - INTERVAL 90 DAYS
+GROUP BY ALL
+ORDER BY statements DESC;</code></pre>
+            <p>Treat the result as a starting list. The table covers SQL warehouses, serverless notebooks and jobs, and Lakeflow pipelines (Databricks' managed data pipelines), so traffic to classic all-purpose clusters needs another check. It spans only workspaces in the same region as the one you query from. The documented driver names, such as <code>Databricks JDBC Driver</code>, carry no version, so connect once with the old and once with the new driver and compare the values. If they match, check the driver file on each client instead. The table keeps <a href="https://docs.databricks.com/aws/en/admin/system-tables/" target="_blank" rel="noopener">395 days by default</a>, so widen the window to catch quarterly and yearly jobs.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="snowflake-parquet-direct-registration-fee.html">Snowflake's new Parquet Direct fee can apply again to rewritten files</a></li>
+                <li><a href="databricks-token-lifetime-cap-deadlines.html">Databricks caps new token lifetimes at one year on March 15, 2027</a></li>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

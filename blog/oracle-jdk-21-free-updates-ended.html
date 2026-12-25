@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle's free-for-production JDK 21 builds have fallen behind on fixes | Ni Yao</title>
+    <meta name="description" content="Oracle JDK 21.0.13 and later use the OTN license. See which fixes the free 21.0.12.1 build is missing and your options before January 19, 2027.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/oracle-jdk-21-free-updates-ended">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/oracle-jdk-21-free-updates-ended">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Oracle's free-for-production JDK 21 builds have fallen behind on fixes">
+    <meta property="og:description" content="Oracle JDK 21.0.13 and later use the OTN license. See which fixes the free 21.0.12.1 build is missing and your options before January 19, 2027.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Oracle's free-for-production JDK 21 builds have fallen behind on fixes</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/oracle.html">Oracle</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your production servers run Oracle JDK 21 and you take only the builds that are free for commercial use, the newest security fixes you can have are from August 18, 2026. Oracle has since published four security advisories with fixes for JDK 21, and the patched builds come under a <a href="https://www.oracle.com/java/technologies/javase/jdk-faqs.html" target="_blank" rel="noopener">different license</a> that does not cover general production use.</p>
+
+            <p>Oracle JDK is Oracle's own build of the Java Development Kit (JDK). Version 21 is a long-term support release that shipped under the No-Fee Terms and Conditions (NFTC) license, which allows free production use. Oracle's FAQ applies the NFTC to 21.0.12 and earlier, and the Oracle Technology Network (OTN) license to 21.0.13 and later. The last free build is <a href="https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html" target="_blank" rel="noopener">21.0.12.1</a>, whose <a href="https://www.oracle.com/java/technologies/javase/21-0-12-1-relnotes.html" target="_blank" rel="noopener">release notes</a> announced the switch.</p>
+
+            <h2>Four advisories have passed the free build by</h2>
+
+            <p>The <a href="https://www.oracle.com/security-alerts/cpuoct2026.html" target="_blank" rel="noopener">October 20, 2026 Critical Patch Update</a> lists 21.0.12.1 as affected. In its Java SE risk matrix, 38 entries for Common Vulnerabilities and Exposures (CVE) name that version, 33 of them marked as exploitable over a network without a login. The highest base score among the 38 is 7.0 out of 10.</p>
+
+            <p>Two unscheduled alerts followed, on <a href="https://www.oracle.com/security-alerts/alert-cve-2026-91403.html" target="_blank" rel="noopener">October 21</a> and <a href="https://www.oracle.com/security-alerts/alert-cve-2026-114820.html" target="_blank" rel="noopener">October 24</a>. Each covers one vulnerability that scores 9.1 and is also exploitable without a login. The first fix makes Java distrust intermediate certificates from the certificate authority eMudhra that Oracle says <a href="https://www.oracle.com/java/technologies/javase/21-0-13-0-2-relnotes.html" target="_blank" rel="noopener">"have been compromised."</a> The second <a href="https://www.oracle.com/java/technologies/javase/21-0-13-0-3-relnotes.html" target="_blank" rel="noopener">removes four root certificates</a>, all of which are still in the <code>cacerts</code> file of 21.0.12.1.</p>
+
+            <p>Oracle's <a href="https://www.oracle.com/security-alerts/cspunov2026.html" target="_blank" rel="noopener">November 17, 2026 security update</a> added nine entries against JDK 21. All nine are marked as exploitable over a network without a login, and the highest scores 8.1. The alerts and the November update name the newest build at the time instead of 21.0.12.1, but Oracle adds that earlier versions are likely affected too.</p>
+
+            <p>These 49 entries are not a measure of your exposure, so read the notes under each risk matrix against how you use Java. By those notes, six apply only where Java runs untrusted code in its sandbox, typically on clients. The other 43 can be exploited through data supplied to Java's APIs, for example by a web service.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Oracle JDK 21 build</th><th scope="col">Release date</th><th scope="col">License</th><th scope="col">Where it stands</th></tr></thead>
+            <tbody>
+            <tr><td>21.0.12.1</td><td data-label="Release date">August 18, 2026</td><td data-label="License">NFTC</td><td data-label="Where it stands">Oracle advised against use after October 20, 2026</td></tr>
+            <tr><td>21.0.13.1</td><td data-label="Release date">November 17, 2026</td><td data-label="License">OTN</td><td data-label="Where it stands">Oracle advises against use after January 19, 2027</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last column comes from each build's release notes, including those for <a href="https://www.oracle.com/java/technologies/javase/21-0-13-1-relnotes.html" target="_blank" rel="noopener">21.0.13.1</a>.</p>
+
+            <h2>A free download does not mean free production use</h2>
+
+            <p>Oracle still offers 21.0.13.1 on its <a href="https://www.oracle.com/java/technologies/downloads/" target="_blank" rel="noopener">public download page</a>, so a well-meaning engineer who signs in and accepts the license can put it on a server. At no cost, the <a href="https://www.oracle.com/downloads/licenses/javase-license1.html" target="_blank" rel="noopener">OTN license</a> covers only personal use, development, certain Oracle-approved products, and identified Oracle Cloud Infrastructure (OCI) products while you subscribe to them.</p>
+
+            <p>That leaves real exceptions. Before buying anything, check whether your workload runs on a qualifying OCI service or only to support another Oracle product that already <a href="https://www.oracle.com/java/technologies/java-se-support-roadmap.html" target="_blank" rel="noopener">entitles you to Java updates</a>. Otherwise, Oracle sells the Java SE Universal Subscription, which it <a href="https://www.oracle.com/java/technologies/java-se-subscription-faq.html" target="_blank" rel="noopener">prices by employee count</a> rather than by the number of servers. Check the price on that basis before assuming that a few servers mean a small bill.</p>
+
+            <h2>What to settle before January 19, 2027</h2>
+
+            <p>That date is Oracle's next <a href="https://www.oracle.com/security-alerts/cpuoct2026.html" target="_blank" rel="noopener">quarterly Java patch release</a>. Start with an inventory of the vendor and full version of every Java runtime, including the ones inside container images and bundled with applications. Check build scripts too, because Oracle's <a href="https://www.oracle.com/java/technologies/jdk-script-friendly-urls/" target="_blank" rel="noopener">download addresses for archived builds</a> still work, and an image build that pins one keeps installing an unpatched JDK. Then pick a path for each Oracle JDK 21 installation.</p>
+
+            <ul>
+            <li>Move to Oracle JDK 25, whose updates Oracle <a href="https://www.oracle.com/java/technologies/javase/jdk-faqs.html" target="_blank" rel="noopener">plans to keep under the NFTC until September 2028</a>. Test the application first, because this is a new major version.</li>
+            <li>Stay on 21 and confirm that a subscription or another entitlement covers the newer builds.</li>
+            <li>Stay on 21 with another distributor's OpenJDK build, after reading that distributor's license and support dates.</li>
+            </ul>
+
+            <p>Do not count on Oracle's own open source build for the third path. The FAQ lists its GPL-licensed OpenJDK 21 releases only through January 2024.</p>
+
+            <p>Where an installation has to wait, Oracle's <a href="https://ops.java/emudhra" target="_blank" rel="noopener">page on the certificate problem</a> describes a stopgap for the two alerts: back up the <code>cacerts</code> file, delete the four root certificates, and restart the runtime. Test outbound connections afterward, since Java will stop trusting sites that depend on those roots. The other advisories still need a patched build.</p>
+
+            <p>One sentence on Oracle's <a href="https://www.oracle.com/java/technologies/java-se-support-roadmap.html" target="_blank" rel="noopener">support roadmap</a> says free-license updates for Java 21 ran through September 2025. The next sentence there, the FAQ and the release notes all point to 2026, which I would treat as correct. Oracle plans the same move for JDK 25, so put September 2028 in the upgrade plan now.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Oracle</h2>
+            <ul>
+                <li><a href="oracle-backlog-is-mostly-more-than-a-year-out.html">Oracle expects 15% of its $638 billion backlog within a year</a></li>
+                <li><a href="topics/oracle.html">All articles in Oracle</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

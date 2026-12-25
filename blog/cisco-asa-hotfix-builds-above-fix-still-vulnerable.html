@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Some higher-numbered Cisco ASA builds still lack the VPN fix | Ni Yao</title>
+    <meta name="description" content="CVE-2026-131524 is being exploited. Check exact Cisco ASA and FTD builds, because some ASA hotfixes numbered above the first fix remain affected.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cisco-asa-hotfix-builds-above-fix-still-vulnerable">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cisco-asa-hotfix-builds-above-fix-still-vulnerable">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Some higher-numbered Cisco ASA builds still lack the VPN fix">
+    <meta property="og:description" content="CVE-2026-131524 is being exploited. Check exact Cisco ASA and FTD builds, because some ASA hotfixes numbered above the first fix remain affected.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Some higher-numbered Cisco ASA builds still lack the VPN fix</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run a Cisco Secure Firewall with remote access VPN, do not clear it because its version number is higher than the first fixed one. Seven Adaptive Security Appliance (ASA) hotfix builds with higher numbers remain open to an actively exploited flaw. Cisco's September 2026 advisory for the releases that fix it <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-asaftdfmc-uvpPROhN" target="_blank" rel="noopener">lists all seven as affected</a>, and <a href="https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/131xxx/CVE-2026-131524.json" target="_blank" rel="noopener">Cisco's CVE record</a> for the flaw names four of them.</p>
+
+            <p>The flaw, CVE-2026-131524, lets an attacker with no login <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV" target="_blank" rel="noopener">run code as root or crash the device</a> through the VPN web server, and Cisco rates it 10.0 out of 10. It affects ASA and Firewall Threat Defense (FTD), Cisco's other firewall software, when SSL VPN or IKEv2 remote access VPN with client services is on. In the running configuration, look for <code>enable</code> with an interface name under <code>webvpn</code>, or a <code>crypto ikev2 enable</code> line with <code>client-services</code>. Cisco published the advisory on December 16, says it learned of exploitation in November, and offers no workaround.</p>
+
+            <h2>Match the exact build, then pick a target</h2>
+
+            <p>Cisco shipped the fixed releases in September but <a href="https://www.csoonline.com/article/4262857/cisco-patched-a-major-vpn-security-hole-in-september-but-didn-t-tell-customers-until-mid-december.html" target="_blank" rel="noopener">did not tie them to this flaw until December</a>, so you may already have the fix, or be on a hotfix that only looks newer. A compliance rule such as "9.20.4.49 or later" would pass 9.20.4.235, which the CVE record lists as affected.</p>
+
+            <p>Separately, Cisco disclosed <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x" target="_blank" rel="noopener">four other SSL VPN flaws</a> on December 16 that need later builds or another branch, and said that it knew of no malicious use of them. The first two columns of numbers below come from Cisco's <a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-asaftdfmc-uvpPROhN" target="_blank" rel="noopener">September advisory</a> (version 1.1, last updated September 18), the third from the December SSL VPN advisory. The CVE record names 9.18.4.135, 9.20.4.235, 9.23.1.195 and 9.24.1.155; the security firms <a href="https://censys.com/advisory/cve-2026-131524/" target="_blank" rel="noopener">Censys</a> and <a href="https://www.triskelelabs.com/resources/cisco-asa-and-ftd-vpn-web-server-remote-code-execution-cve-2026-131524-under-active-exploitation" target="_blank" rel="noopener">Triskele Labs</a> list all seven hotfix builds as vulnerable.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Branch</th><th scope="col">Hotfix builds still affected</th><th scope="col">First fixed release, September</th><th scope="col">Also fixes the other four</th></tr></thead>
+            <tbody>
+            <tr><td>ASA 9.16</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">9.16.4.103</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>ASA 9.18</td><td data-label="Hotfix builds still affected">9.18.4.135</td><td data-label="First fixed release, September">9.18.4.94</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>ASA 9.20</td><td data-label="Hotfix builds still affected">9.20.4.235</td><td data-label="First fixed release, September">9.20.4.49</td><td data-label="Also fixes the other four">9.20.4.54</td></tr>
+            <tr><td>ASA 9.22</td><td data-label="Hotfix builds still affected">9.22.3.191</td><td data-label="First fixed release, September">9.22.3.26</td><td data-label="Also fixes the other four">9.22.3.50, but <a href="https://www.cisco.com/web/software/280775065/174877/ASA-9223-Interim-Release-Notes.html" target="_blank" rel="noopener">not 9.22.3.200</a></td></tr>
+            <tr><td>ASA 9.23</td><td data-label="Hotfix builds still affected">9.23.1.195, 9.23.1.211</td><td data-label="First fixed release, September">9.23.1.47</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>ASA 9.24</td><td data-label="Hotfix builds still affected">9.24.1.155, 9.24.1.221</td><td data-label="First fixed release, September">9.24.1.26</td><td data-label="Also fixes the other four">9.24.10.3</td></tr>
+            <tr><td>FTD 7.0</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">7.0.10</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>FTD 7.2</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">7.2.12</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>FTD 7.4</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">7.4.8</td><td data-label="Also fixes the other four">Hotfix 7.4.12-HZ-3</td></tr>
+            <tr><td>FTD 7.6</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">7.6.6</td><td data-label="Also fixes the other four">Hotfix 7.6.10-ES-1</td></tr>
+            <tr><td>FTD 7.7</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">7.7.13</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>FTD 10.0</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">10.0.2</td><td data-label="Also fixes the other four">Move to another branch</td></tr>
+            <tr><td>FTD 10.1</td><td data-label="Hotfix builds still affected">None listed</td><td data-label="First fixed release, September">10.1.0</td><td data-label="Also fixes the other four">Hotfix 10.1.1-F-2 (200 Series) or 10.1.1-E-1</td></tr>
+            </tbody>
+            </table>
+
+            <p>Confirm your target in the Cisco Software Checker, which reports the first fixed release. ASA 9.19 and FTD 7.3 are also affected, and Triskele Labs says that neither has a fixed release listed, so both must move to another branch.</p>
+
+            <h2>Save the evidence before you reload</h2>
+
+            <p>The Cybersecurity and Infrastructure Security Agency (CISA) added the flaw to its <a href="https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json" target="_blank" rel="noopener">Known Exploited Vulnerabilities catalog</a> on December 16 with a December 19 deadline for federal civilian agencies, and flagged it for forensic triage. An upgrade closes the hole but, as <a href="https://censys.com/advisory/cve-2026-131524/" target="_blank" rel="noopener">Censys notes</a>, does not remove an attacker who is already on the device.</p>
+
+            <p>Cisco's <a href="https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/asa_forensic_investigation.html" target="_blank" rel="noopener">ASA forensic guide</a> warns that a reboot during the first assessment loses all volatile information, such as memory contents. So before you upgrade, save the logs, the configuration and device snapshots, as Triskele Labs advises. Leave the guide's core dump step until last, because it reloads the ASA immediately.</p>
+
+            <p>Then look for unexplained reloads, gaps in syslog, configuration changes with no change record, VPN sessions for unexpected users or places, and outbound connections to unfamiliar hosts. Triskele Labs suggests focusing on the period since the device was last on an unpatched release with the VPN enabled. None of these signs proves a compromise, and Cisco's advisory publishes no indicators to match against. Clean logs do not clear the device either, the firm warns, because earlier campaigns against Cisco ASA disabled logging.</p>
+
+            <p>Censys says to investigate any device that ran a vulnerable release with either VPN feature enabled as potentially compromised, whatever its patch state. If you find signs of intrusion, Triskele Labs says to engage incident response and rotate the credentials that the firewall holds or can reach, including local, LDAP and RADIUS accounts, pre-shared keys, certificates and private keys. If you cannot upgrade yet, taking SSL VPN and IKEv2 client services off the interfaces removes the vulnerable condition, but it disrupts remote access VPN and does not evict an intruder.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="trellix-hx-exploited-but-not-in-kev.html">Trellix HX was exploited, but CISA's KEV list had no entry by December 23</a></li>
+                <li><a href="vcenter-vmdir-bypass-hunt-after-patching.html">Patching vCenter will not remove an attacker's new admin account</a></li>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

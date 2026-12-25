@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check PoE before replacing Meraki Wi-Fi 6 access points | Ni Yao</title>
+    <meta name="description" content="Meraki MR36, MR44 and MR46 go off sale December 31, 2026. What their Wi-Fi 7 replacements lose on older PoE switch ports, and what to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/meraki-wifi6-end-of-sale-poe-check">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/meraki-wifi6-end-of-sale-poe-check">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check PoE before replacing Meraki Wi-Fi 6 access points">
+    <meta property="og:description" content="Meraki MR36, MR44 and MR46 go off sale December 31, 2026. What their Wi-Fi 7 replacements lose on older PoE switch ports, and what to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check PoE before replacing Meraki Wi-Fi 6 access points</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cisco.html">Cisco</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you plan to add more Meraki MR36, MR44 or MR46 Wi-Fi 6 access points, the last day to order them is December 31, 2026, according to <a href="https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9100ax-access-points/meraki-wi-fi-6-indoor-access-points-eol.html" target="_blank" rel="noopener">Cisco's end-of-sale notice</a> and <a href="https://documentation.meraki.com/Platform_Management/Product_Information/End-of-Life_Notices/Meraki_End-of-Life_%28EOL%29_Products_and_Dates" target="_blank" rel="noopener">Meraki's end-of-life list</a>. Before you order the Wi-Fi 7 model that Cisco names instead, check your switch ports, because a port that runs the old access point well may run only a fraction of the new one.</p>
+
+            <h2>Installed access points have years left</h2>
+            <p>End of sale stops new orders and does not switch anything off. <a href="https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9100ax-access-points/meraki-wi-fi-6-indoor-access-points-eol.html" target="_blank" rel="noopener">Cisco's notice</a> allows bug fixes and new features until December 31, 2027, and security fixes until December 31, 2031, which is also the last date of support. The last ship date is March 31, 2027.</p>
+            <p>Order dates can move up. The notice, updated August 19, 2026, also covers several Catalyst 9100 models, and three C9120 models in it were brought forward to July 2026 because materials ran out early. Confirm stock with your reseller. The MR28 and the outdoor MR76, MR78 and MR86 are not part of the notice.</p>
+
+            <h2>On an older port, the replacement does less</h2>
+            <p>Power over Ethernet (PoE) is the power a switch sends down the network cable. <a href="https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9100-access-points/215467-cisco-access-point-power-requirements-qu.html" target="_blank" rel="noopener">Cisco's power guide</a> lists a maximum of 15.4 W for the older 802.3af standard and 30 W for 802.3at, called PoE+. The newer 802.3bt goes higher. An access point that gets too little may slow its network link or turn off its USB port and radios. The table compares each old model with the replacement in Cisco's notice. A figure such as 2x2 counts the antennas a radio uses to send and to receive.</p>
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Old model and its power need</th><th scope="col">Named replacement</th><th scope="col">Replacement on 802.3af</th><th scope="col">Replacement on PoE+</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>MR36, <a href="https://documentation.meraki.com/MR/MR_Overview_and_Specifications/MR36_Datasheet" target="_blank" rel="noopener">802.3af, up to 15 W</a></td><td data-label="Named replacement">Cisco Wireless 9172I</td><td data-label="Replacement on 802.3af"><a href="https://www.cisco.com/site/us/en/products/collateral/networking/wireless/access-points/wireless-9172-series-access-points-ds.html" target="_blank" rel="noopener">2.4 GHz only, 1x1</a>, or <a href="https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9100-access-points/215467-cisco-access-point-power-requirements-qu.html" target="_blank" rel="noopener">all radios off</a></td><td data-label="Replacement on PoE+">All three bands at 2x2</td></tr>
+            <tr><td>MR44, <a href="https://documentation.meraki.com/MR/Product_Information/Overviews_and_Datasheets/MR44_Datasheet" target="_blank" rel="noopener">PoE+, or 802.3af in low power mode</a></td><td data-label="Named replacement">Cisco Wireless 9174I</td><td data-label="Replacement on 802.3af"><a href="https://www.cisco.com/site/us/en/products/collateral/networking/wireless/access-points/wireless-9174-series-access-points-ds.html" target="_blank" rel="noopener">2.4 GHz only, 1x1</a></td><td data-label="Replacement on PoE+">All three bands, USB off</td></tr>
+            <tr><td>MR46, <a href="https://documentation.meraki.com/MR/Product_Information/Overviews_and_Datasheets/MR46_Datasheet" target="_blank" rel="noopener">PoE+ required, up to 30 W</a></td><td data-label="Named replacement">Cisco Wireless 9176I</td><td data-label="Replacement on 802.3af"><a href="https://www.cisco.com/site/us/en/products/collateral/networking/wireless/access-points/wireless-9176-series-access-points-ds.html" target="_blank" rel="noopener">All radios off</a></td><td data-label="Replacement on PoE+">All three bands, 2.4 GHz at 2x2 instead of 4x4, USB off</td></tr>
+            </tbody>
+            </table>
+            <p>The MR36 row is the one I would check first. Meraki lists no reduced mode for the MR36 on 802.3af, so a like-for-like swap looks safe. On that port, Cisco's <a href="https://www.cisco.com/site/us/en/products/collateral/networking/wireless/access-points/wireless-9172-series-access-points-ds.html" target="_blank" rel="noopener">data sheet</a> gives the 9172I one stream of 2.4 GHz and nothing on 5 GHz or 6 GHz. Its <a href="https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9100-access-points/215467-cisco-access-point-power-requirements-qu.html" target="_blank" rel="noopener">power guide</a>, updated October 22, 2026, disagrees and says all radios shut down. Either way, plan on PoE+.</p>
+            <p>The wall-plate pair, MR36H to 9172H, needs the same check. The 9172H also <a href="https://www.cisco.com/site/us/en/products/collateral/networking/wireless/access-points/wireless-9172-series-access-points-ds.html" target="_blank" rel="noopener">needs 802.3bt</a> to power another device from its own port, which the <a href="https://documentation.meraki.com/Wireless/Product_Information/Overviews_and_Datasheets/MR36H_Datasheet" target="_blank" rel="noopener">MR36H does on PoE+</a>.</p>
+
+            <h2>Check the power budget and the port speed</h2>
+            <p>A switch that supports PoE+ on each port may still lack the total wattage to feed every port at once. Suppose a floor has 24 MR36 access points. <a href="https://documentation.meraki.com/Wireless/Product_Information/Overviews_and_Datasheets/CW9172I_Datasheet" target="_blank" rel="noopener">Meraki's comparison table</a> lists the MR36 at up to 15 W and the 9172I at up to 30 W, so the maximum for that floor doubles from 360 W to 720 W. Typical draw is lower, about 12 W per 9172I in Cisco's data sheet, but plan for the maximum. By default, <a href="https://documentation.meraki.com/Switching/MS_-_Switches/Operate_and_Maintain/How-Tos/PoE_Support_on_MS_Switches" target="_blank" rel="noopener">the MS390 and cloud-managed Catalyst 9000 switches</a> deny power to new devices once the total requested goes over what is available.</p>
+            <p>The MR36 has a 1 Gbps port, so the switch behind it may be too slow for the 9172I's 2.5 Gbps port. The 9174I has a 5 Gbps port and the 9176I a 10 Gbps port, but both link at 2.5 Gbps on PoE+. For full operation of the 9176I, <a href="https://documentation.meraki.com/Wireless/Product_Information/Overviews_and_Datasheets/CW9176I_%2F%2F_CW9176D1_Datasheet" target="_blank" rel="noopener">Meraki asks for 802.3bt power at 60 W</a>, and a 10 Gbps link needs a 10 Gbps switch port.</p>
+            <p>Before ordering, list each access point's switch port with its PoE standard and speed, then add up the wattage per switch. Check licenses as well, since the new models need a <a href="https://documentation.meraki.com/Wireless/Product_Information/Overviews_and_Datasheets/CW9172I_Datasheet" target="_blank" rel="noopener">Cisco Subscription or Meraki access point license</a>. Meraki calls its MR licenses <a href="https://documentation.meraki.com/Platform_Management/Product_Information/Licensing/Meraki_MR_License_Guide" target="_blank" rel="noopener">model-agnostic</a>, so ask your reseller to confirm in writing that yours carry over. For units you keep, <a href="https://www.cisco.com/site/us/en/about/corporate-strategy-office/acquisitions/meraki/policies.html" target="_blank" rel="noopener">Meraki's policy</a> says licenses for discontinued hardware stay on sale unless the license itself is on its end-of-life list.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cisco</h2>
+            <ul>
+                <li><a href="ccna-exam-version-switch-date.html">CCNA 1.1 ends February 2, 2027, so pick your exam version now</a></li>
+                <li><a href="splunk-agent-evaluators-saas-limits.html">Splunk's new agent evaluators cover less on SaaS than on-premises</a></li>
+                <li><a href="topics/cisco.html">All articles in Cisco</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An app the other user authorized can break your X Chat bot | Ni Yao</title>
+    <meta name="description" content="X Chat key changes must include a key copy for every connected app on either side of a 1:1. Check your Chat XDK version, key cache and request body.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/x-chat-connected-app-keys-break-rotation">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/x-chat-connected-app-keys-break-rotation">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An app the other user authorized can break your X Chat bot">
+    <meta property="og:description" content="X Chat key changes must include a key copy for every connected app on either side of a 1:1. Check your Chat XDK version, key cache and request body.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An app the other user authorized can break your X Chat bot</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/x-and-xai.html">X and xAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your bot or client creates or rotates keys for one-to-one conversations in X Chat, X's encrypted messaging service, an app that only the other person authorized can make that call fail. Every such app needs its own encrypted copy of the conversation key, the secret that locks the messages, and your code has to include it even though the app is not yours.</p>
+            <p>X calls these <a href="https://docs.x.com/xchat/chat-xdk/connected-apps" target="_blank" rel="noopener">connected apps</a>: third-party apps that read and send a user's one-to-one messages without holding the user's private keys or PIN. When a user grants such an app direct message access, X lists it under <code>connected_apps</code> in that user's public key record. The API rejects a key change that leaves the app out. Since December 21, 2026, the rejection <a href="https://docs.x.com/changelog" target="_blank" rel="noopener">has its own error type</a>, a <code>400</code> ending in <code>connected-app-keys-required</code>. Before that, this cause returned a general <code>invalid-request</code> error starting with "Invalid participant keys", which other causes still return. If your code matches the old text to catch a missing app, match the new type instead.</p>
+
+            <h2>Which Chat XDK versions add the extra copy</h2>
+            <p>The Chat XDK is X's library for encrypting and signing these messages. Connected-app support <a href="https://github.com/xdevplatform/chat-xdk/blob/main/CHANGELOG.md" target="_blank" rel="noopener">first appeared in version 0.8.0</a> on December 7, so an integration still on 0.7 predates it. Versions from 0.8.0 to 0.8.3 also have a gap: the changelog says they skipped the copy when the app's owner was one of the two people in the conversation, and 0.8.4, dated December 17, fixes that.</p>
+            <p>X's <a href="https://docs.x.com/changelog" target="_blank" rel="noopener">API changelog</a> says 0.8.4 and later build these copies for you. As of December 25, 2026, the <a href="https://docs.x.com/xchat/chat-xdk/overview" target="_blank" rel="noopener">installation page</a> still asks for 0.8.2 or later and pins 0.8.2 in its Rust and Java examples, so a version copied from there still has that gap.</p>
+            <p>Read the changelog before you jump from 0.7. Version 0.8.0 began returning older unencrypted messages by default, marked as unverified. Version 0.8.3 switched the default message format and began detecting links, mentions and hashtags in outgoing text automatically.</p>
+
+            <h2>What to check in your own code</h2>
+            <ul>
+            <li>Fetch both participants' public key records again before each key change and <a href="https://docs.x.com/xchat/chat-xdk/public-keys" target="_blank" rel="noopener">add them to the SDK</a>, which otherwise uses the records it already holds. A record cached before the user authorized an app has no entry for it.</li>
+            <li>If your request names specific <code>public_key.fields</code>, include <code>connected_apps</code>. The <a href="https://docs.x.com/x-api/users/get-public-keys-for-multiple-users" target="_blank" rel="noopener">API reference</a> says all fields come back when you leave the parameter out.</li>
+            <li>Post the SDK's <code>requestBody</code> unchanged. If you copy fields into your own request by hand, carry <code>connected_app_conversation_keys</code> across.</li>
+            <li>Without the SDK, <a href="https://docs.x.com/x-api/chat/add-conversation-keys" target="_blank" rel="noopener">add one item per distinct app owner</a> listed on either participant: the owner's user ID, the conversation key encrypted to the listed app public key, and that key's version. Verify the app key's <code>identity_public_key_signature</code> before you encrypt to it, <a href="https://docs.x.com/xchat/chat-xdk/public-keys" target="_blank" rel="noopener">as the SDK does</a>.</li>
+            </ul>
+            <p>Sending can fail too. Adding or removing a connected app on either side <a href="https://docs.x.com/xchat/migrate-from-legacy-dms/faq" target="_blank" rel="noopener">makes a message send return</a> <code>recipient-key-changed</code>. The documented <a href="https://docs.x.com/xchat/chat-xdk/conversation-keys" target="_blank" rel="noopener">recovery</a> is to clear cached keys, call <code>recoverSend</code>, post the new key change it prepares, encrypt the message again and retry once. Retrying only the original message skips the step that fixes it.</p>
+
+            <h2>Who else can read the conversation</h2>
+            <p>A copy of the conversation key lets its holder decrypt the messages under that key, including what your side writes. Suppose a support bot sends order details to a customer who has authorized an outside inbox tool. That tool is now a reader of the conversation, although your company never approved it. I would check <code>connected_apps</code> on the recipient's record before sending anything sensitive, and decide what your service should do when the list is not empty. Run the same check during recovery, because <code>recoverSend</code> includes newly authorized apps automatically.</p>
+            <p>The reach has limits. X says connected apps cannot read group chats yet, and a newly connected app <a href="https://docs.x.com/xchat/migrate-from-legacy-dms/faq" target="_blank" rel="noopener">cannot decrypt messages encrypted before the user authorized it</a>. Older unencrypted messages <a href="https://docs.x.com/xchat/chat-xdk/unencrypted-chats" target="_blank" rel="noopener">need no key</a>, so an app can read those. When a user revokes access, X stops the app's API tokens and drops it from the list, but the app keeps access to messages encrypted before the next key rotation.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in X and xAI</h2>
+            <ul>
+                <li><a href="grok-sdk-default-host-moves-to-api-grok-com.html">The renamed Grok TypeScript SDK now calls api.grok.com by default</a></li>
+                <li><a href="grok-api-ramp-limit-slow-down.html">Grok API can return 429 even when you are under your rate limit</a></li>
+                <li><a href="topics/x-and-xai.html">All articles in X and xAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

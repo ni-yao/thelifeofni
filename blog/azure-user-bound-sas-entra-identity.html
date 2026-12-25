@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A user-bound SAS makes a leaked storage URL useless on its own | Ni Yao</title>
+    <meta name="description" content="Azure Storage can bind a user delegation SAS to one Entra identity. What recipients must send, what to check in your tools, and what is not enforced yet.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-user-bound-sas-entra-identity">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-user-bound-sas-entra-identity">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A user-bound SAS makes a leaked storage URL useless on its own">
+    <meta property="og:description" content="Azure Storage can bind a user delegation SAS to one Entra identity. What recipients must send, what to check in your tools, and what is not enforced yet.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A user-bound SAS makes a leaked storage URL useless on its own</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Azure Storage can now tie a signed URL to one Microsoft Entra identity, so a copy of the URL is not enough to get the data. A shared access signature (SAS) is a token in a URL that grants limited, time-boxed access to storage, and normally anyone who holds it can use it. The bound form, called a user-bound user delegation SAS, is <a href="https://azure.microsoft.com/en-us/blog/azure-storage-innovations-built-to-evolve-for-ai-cloud-native-and-mission-critical-applications/" target="_blank" rel="noopener">generally available</a>, and it is worth using where the recipient can sign in to Entra ID. Microsoft's documentation warns that the account setting meant to require it is not enforced yet.</p>
+
+            <h2>The recipient has to prove who they are</h2>
+
+            <p>A user delegation SAS is signed with a temporary key that you request with your Entra sign-in instead of the storage account key. In the bound form, the token also carries the recipient's object ID, the identifier Entra gives each user or service principal (an app's identity), in a field named <code>sduoid</code>. According to the <a href="https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas" target="_blank" rel="noopener">REST reference</a>, the caller must then also send an Entra bearer token, a signed proof of sign-in, whose object ID matches that field. The binding needs signed version (<code>sv</code>) 2025-07-05 or later.</p>
+
+            <p>This changes what a leak means. A URL copied from a log, a ticket or a chat message fails without the matching token. It also means a plain link will not work when someone clicks it in an email, because a browser following a URL does not attach that token. The client that uses the URL has to sign in and send both.</p>
+
+            <p>Microsoft's <a href="https://techcommunity.microsoft.com/t5/azure-storage-blog/public-preview-restrict-usage-of-user-delegation-sas-to-an-entra/ba-p/4497196" target="_blank" rel="noopener">feature post</a> covers Blob, Table, Queue and Azure Files on general-purpose v2 accounts in public cloud regions, at no extra cost beyond normal transactions.</p>
+
+            <h2>Check the tooling before you plan around it</h2>
+
+            <p>The feature is generally available, but the Azure CLI reference still marked its two parameters as <a href="https://learn.microsoft.com/en-us/cli/azure/storage/blob?view=azure-cli-latest" target="_blank" rel="noopener">preview</a> on December 24, 2026. They are <code>--user-delegation-oid</code> for the recipient and <code>--user-delegation-tid</code> for the recipient's tenant. This command requests a read-only bound URL for a blob, with your own values in the angle brackets.</p>
+
+            <pre class="code-block"><code>az storage blob generate-sas \
+    --account-name &lt;storage-account&gt; \
+    --container-name &lt;container&gt; \
+    --name &lt;blob&gt; \
+    --permissions r \
+    --start &lt;start-time&gt; \
+    --expiry &lt;end-time&gt; \
+    --https-only \
+    --auth-mode login \
+    --as-user \
+    --user-delegation-oid &lt;recipient-object-id&gt; \
+    --full-uri</code></pre>
+
+            <p>In .NET, the object ID goes into <code>DelegatedUserObjectId</code> on the <code>BlobSasBuilder</code>. Use version 12.29.1 or later of Azure.Storage.Blobs, because in earlier ones <code>GenerateUserDelegationSasUri</code> <a href="https://github.com/Azure/azure-sdk-for-net/blob/main/sdk/storage/Azure.Storage.Blobs/CHANGELOG.md" target="_blank" rel="noopener">ignored that property</a> and returned an unbound URL. With any tool, check that the finished URL contains <code>sduoid</code> and fails without the recipient's token.</p>
+
+            <p>A recipient in another tenant needs two more things. You name their tenant when you request the key and the token, and the storage account must have <code>allowCrossTenantDelegationSas</code> set to true, because cross-tenant use is <a href="https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas" target="_blank" rel="noopener">blocked by default</a>.</p>
+
+            <h2>For now, your code has to do the binding</h2>
+
+            <p>The <code>sduoid</code> field is optional, so whoever creates a SAS can leave it out. An account property, <code>requireUserBoundUserDelegationSas</code>, is meant to log or block unbound tokens. But on December 25, 2026, the <a href="https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas" target="_blank" rel="noopener">REST reference</a> warned of a known issue: unbound tokens are still allowed even when the action is set to block. Until that is resolved, set the field in every token you issue. Two other controls narrow what else can circulate.</p>
+
+            <p>Setting <code>AllowSharedKeyAccess</code> to false makes Azure Storage <a href="https://learn.microsoft.com/azure/storage/common/shared-key-authorization-prevent" target="_blank" rel="noopener">reject account SAS and service SAS</a>, the two kinds signed with the account key, while user delegation SAS still works. It also rejects every other request signed with that key, so find those clients first.</p>
+
+            <p>A <a href="https://learn.microsoft.com/azure/storage/common/sas-expiration-policy" target="_blank" rel="noopener">SAS expiration policy</a> applies to user delegation SAS as well. By default it lets violations through and logs them if you have a diagnostic setting. It can also block them, though not for user delegation SAS on the HDFS endpoint. A token with no start time counts as a violation, which is why the command above sets one. User delegation SAS is already <a href="https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas" target="_blank" rel="noopener">capped at seven days</a>.</p>
+
+            <p>Plan revocation before you need it. <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-user-delegation-sas-create-cli" target="_blank" rel="noopener">Revoking delegation keys</a> invalidates every user delegation SAS on the account, not one recipient's, and caching can delay the effect.</p>
+
+            <p>I would start with service-to-service handoffs, where both ends already have Entra identities and you control the client code. For anonymous downloads or partners without an Entra identity, this feature does not help, so keep those tokens short-lived and narrowly scoped.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-blueprints-assignment-freeze.html">Azure Blueprints assignments freeze on December 31, 2026</a></li>
+                <li><a href="azure-postgresql-14-extended-support.html">Azure starts charging extra for PostgreSQL 14 on February 1, 2027</a></li>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="azure-private-subnets-default-outbound.html">Your existing Azure networks still have default outbound access</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

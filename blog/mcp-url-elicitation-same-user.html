@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An MCP server must check who opens its sign-in link | Ni Yao</title>
+    <meta name="description" content="MCP URL mode keeps secrets away from the model, but a forwarded sign-in link can bind one user's account to another unless the server checks identity.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-url-elicitation-same-user">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-url-elicitation-same-user">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An MCP server must check who opens its sign-in link">
+    <meta property="og:description" content="MCP URL mode keeps secrets away from the model, but a forwarded sign-in link can bind one user's account to another unless the server checks identity.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An MCP server must check who opens its sign-in link</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>If your Model Context Protocol (MCP) server sends people a link to sign in to another service, it has to confirm that whoever opens the link is the person who asked for it. Without that check, one user of your server can end up holding access to another user's account.</p>
+
+            <p>MCP is an open protocol that connects AI applications to tools. Its <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation" target="_blank" rel="noopener">elicitation feature</a> lets a server ask the user for something in the middle of a request. In URL mode the server hands back a web address, and the user enters the secret or grants consent in a browser. The specification requires this mode for passwords, API keys, access tokens and payment credentials, so they stay out of the MCP client and the model's context.</p>
+
+            <h2>The link works for whoever clicks it</h2>
+
+            <p>Keeping the secret away from the model does not tell the server who typed it. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#phishing" target="_blank" rel="noopener">specification describes the attack</a> with two users of the same honest server: Alice, who is malicious, and Bob.</p>
+
+            <ol>
+            <li>Alice calls a tool that needs access to a third-party service, and the server creates an authorization link for her request.</li>
+            <li>Alice does not open it. She persuades Bob to.</li>
+            <li>Bob signs in and approves, believing he is authorizing his own connection to the server.</li>
+            <li>The third party redirects Bob's browser back to the server, which treats this callback as Alice's and stores Bob's tokens under her identity.</li>
+            </ol>
+
+            <p>The server and the third-party sign-in page are both genuine, so Bob has little reason to be suspicious. A check that only matches the callback to the original request also passes, because the request really was Alice's. The missing check is on the person in the browser.</p>
+
+            <h2>Check the user before and after the sign-in</h2>
+
+            <p>The specification's example fix is to put your own address in the link, such as a <code>/connect</code> page on the server's domain, instead of the third party's. The page requires a signed-in browser session and compares its user with the one who made the MCP request, for instance by matching the <code>sub</code> (subject) identifier from the two sign-ins. Only a match is redirected onward.</p>
+
+            <p>Check again at the callback, because Alice could open your page herself and then forward the third party's link to Bob. The proposal that introduced URL mode says servers must verify identity <a href="https://modelcontextprotocol.io/seps/1036-url-mode-elicitation-for-secure-out-of-band-intera" target="_blank" rel="noopener">"at the beginning and end"</a> of the flow. Servers that cannot use a browser session need another way to prove the same thing, and any method must hold up if an attacker edits the link.</p>
+
+            <p><a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#identifying-the-user" target="_blank" rel="noopener">Take the user's identity from MCP authorization</a>, the sign-in between the client and your server. An email address typed into a form or sent by the client can be forged.</p>
+
+            <p>Since the 2026-07-28 version of the specification, a server can also pack its state into a value called <code>requestState</code>, which the client sends back when it retries the request. <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr" target="_blank" rel="noopener">Treat it as attacker-controlled input</a>. If it affects authorization, access or business logic, sign it or use authenticated encryption, and reject anything that fails verification. It should also carry the user, a short expiry and an identifier for the original request, each checked on return. Those limit replay, but your server must enforce single use itself where it matters.</p>
+
+            <p>Do not read an <code>accept</code> response as success either. It means the user <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#url-mode-elicitation-requests" target="_blank" rel="noopener">agreed to the interaction</a>, and the server still has to check whether the sign-in finished.</p>
+
+            <h2>Managed services may leave part of this to you</h2>
+
+            <p>AWS documents the same problem for Amazon Bedrock AgentCore Identity, which fetches and stores access tokens for agents. After consent, an HTTPS endpoint that your application hosts must <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/oauth2-authorization-url-session-binding.html" target="_blank" rel="noopener">confirm that the logged-in user is the one who started the request</a>. Only then should it call <code>CompleteResourceTokenAuth</code>, which lets the service fetch and store the token. AWS says each authorization link is valid for 10 minutes, but a victim who clicks quickly is still inside that window. Ask any gateway or identity vendor which side performs the user check.</p>
+
+            <p>Rules for clients do not close the gap either. The specification says a client must <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#safe-url-handling" target="_blank" rel="noopener">show the full URL and get consent</a> before opening it, but Bob gets the link from Alice and never sees that prompt. For the separate risk of a bad address, a security consultant at HCLTech, writing in SC Media, <a href="https://www.scworld.com/perspective/mcp-fixed-secret-handling-url-elicitation-moved-the-phishing-risk-into-the-browser" target="_blank" rel="noopener">recommends a list of allowed destinations</a> for each approved server.</p>
+
+            <h2>Test it with two accounts</h2>
+
+            <p>Start a connection as the first user, open the link in a browser signed in as the second, and confirm that the server refuses and stores nothing. Repeat with a browser that is not signed in. Then open your own page as the first user, finish the third party's sign-in in the second user's browser, and confirm that the callback is refused. The specification notes that URL mode's design may change in later versions, so test again when you upgrade.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="mcp-tool-annotations-hints.html">A wrong readOnlyHint can skip a prompt or repeat an MCP tool call</a></li>
+                <li><a href="nist-agent-identity-tenets-mcp-gap.html">NIST proposes that delegated agent access only narrows. Test yours</a></li>
+                <li><a href="a2a-signed-agent-cards.html">A signed A2A Agent Card does not make the agent safe to call</a></li>
+                <li><a href="mcp-stateless-migration.html">Find your session state before moving an MCP server to 2026-07-28</a></li>
+                <li><a href="mcp-token-audience.html">An MCP server should reject tokens that were not issued for it</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

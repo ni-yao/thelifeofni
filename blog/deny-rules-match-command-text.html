@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code deny rules match command text, not programs | Ni Yao</title>
+    <meta name="description" content="A deny rule on curl or rm in Claude Code misses other spellings of the same command. What to check, and which sandbox settings enforce limits.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/deny-rules-match-command-text">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/deny-rules-match-command-text">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Claude Code deny rules match command text, not programs">
+    <meta property="og:description" content="A deny rule on curl or rm in Claude Code misses other spellings of the same command. What to check, and which sandbox settings enforce limits.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Claude Code deny rules match command text, not programs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>A rule that denies <code>Bash(curl *)</code> in Claude Code, Anthropic's coding agent, stops <code>curl https://example.com</code>. It does not stop <code>/usr/bin/curl https://example.com</code>. The <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">permissions documentation</a> says a Bash rule matches the command text the model writes, and that a deny or ask rule "isn't a security boundary around the program". If your team's settings file is meant to keep an agent away from a tool, check what else enforces that.</p>
+
+            <h2>The same program, written differently</h2>
+
+            <p>The <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">documented examples</a> are ordinary shell forms. None needs a clever attacker.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Deny or ask rule</th><th scope="col">Stops</th><th scope="col">Does not stop</th></tr></thead>
+            <tbody>
+            <tr><td><code>Bash(curl *)</code></td> <td data-label="Stops"><code>curl https://example.com</code></td> <td data-label="Does not stop"><code>sh -c 'curl https://example.com'</code></td></tr>
+            <tr><td><code>Bash(rm *)</code></td> <td data-label="Stops"><code>rm -rf build/</code></td> <td data-label="Does not stop"><code>/bin/rm -rf build/</code></td></tr>
+            <tr><td><code>Bash(git push *)</code></td> <td data-label="Stops"><code>git push origin main</code></td> <td data-label="Does not stop"><code>git -C . push origin main</code></td></tr>
+            </tbody>
+            </table>
+
+            <p>A command in the last column is not automatically allowed. Your other rules and the permission mode (the setting for how often the agent asks you) decide it, so the result depends on how loose those are.</p>
+
+            <p>The matching does handle some cases. It <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">splits compound commands</a> at operators such as <code>&amp;&amp;</code> and <code>|</code>, and it looks past a fixed set of wrappers such as <code>timeout</code> and <code>nohup</code>. It does not look past environment runners such as <code>npx</code>, <code>docker exec</code> or <code>devbox run</code>, so an allow rule like <code>Bash(devbox run *)</code> also approves <code>devbox run rm -rf .</code>.</p>
+
+            <h2>Allow rules changed for xargs on December 14</h2>
+
+            <p>Version 2.1.347, dated December 14, 2026, made a <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">breaking change</a>: allow rules such as <code>Bash(rm *)</code> and <code>Bash(sed *)</code> no longer cover those commands when <code>xargs</code>, which builds commands from a list of inputs, runs them. Claude Code now asks first, or refuses the command in a scripted <code>claude -p</code> run, such as a build job. Since version 2.1.348, dated December 15, Claude then runs the allowed program directly instead of giving up. If a job started failing on 2.1.347, look for the refusal in its log, then try a later version. The <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">permissions page</a> still says <code>Bash(grep *)</code> matches <code>xargs grep pattern</code>.</p>
+
+            <h2>Enforce it below the command line</h2>
+
+            <p>Anthropic's <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">sandbox</a> has the operating system limit where shell commands can write and which hosts they reach. It runs on macOS, Linux and WSL2 (Linux inside Windows), and is off until you turn it on with <code>/sandbox</code> or an administrator <a href="https://code.claude.com/docs/en/sandbox-admin-config" target="_blank" rel="noopener">requires it through managed settings</a>. Before you rely on it:</p>
+
+            <ul>
+            <li>Set <code>sandbox.allowUnsandboxedCommands</code> to <code>false</code>. By default the agent can ask to <a href="https://code.claude.com/docs/en/sandbox-setup" target="_blank" rel="noopener">retry a command outside the sandbox</a>, and an allow rule or an automated permission mode can approve that with no prompt.</li>
+            <li>Set <code>sandbox.network.strictAllowlist</code> to <code>true</code>, in user or managed settings and not in a project file, to refuse hosts you have not allowed. By default the permission mode decides, and a command such as <code>curl</code> can <a href="https://code.claude.com/docs/en/sandbox-setup" target="_blank" rel="noopener">reach the network even when you have allowed none</a>.</li>
+            <li>Set <code>sandbox.failIfUnavailable</code> to <code>true</code>. Otherwise commands <a href="https://code.claude.com/docs/en/sandbox-setup" target="_blank" rel="noopener">run unsandboxed</a> when a dependency such as bubblewrap on Linux is missing. With it set, Claude Code <a href="https://code.claude.com/docs/en/sandbox-admin-config" target="_blank" rel="noopener">exits at startup on native Windows</a>, so plan for those machines first.</li>
+            <li>Deny the credentials you care about in <code>sandbox.credentials</code>. Version 2.1.341 and later hide some locations by default, but <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">files such as <code>~/.kube/config</code> and exported tokens stay readable</a>.</li>
+            <li>Cover the other tools separately, for example with <code>Read</code> deny rules for the same credential files. The file tools, hooks (your own scripts that run on agent events) and local MCP (Model Context Protocol) servers, which plug in extra tools, <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">run outside the sandbox</a>.</li>
+            </ul>
+
+            <p>Even then, Anthropic states that the sandbox <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">is not a security boundary</a>: a malicious repository, for example, can get around it. To limit the whole agent, it points to a container or virtual machine. I would use one for any repository you do not trust, with a network allowlist and no production credentials.</p>
+
+            <h2>Codex rules answer a narrower question</h2>
+
+            <p>OpenAI's coding agent, Codex, also has command rules. As of December 21, 2026, its <a href="https://learn.chatgpt.com/docs/agent-configuration/rules" target="_blank" rel="noopener">documentation</a> calls them experimental and says they control which commands can run outside its sandbox. Codex splits simple <code>bash -lc</code> scripts into separate commands, but treats a script with redirection, variables or wildcards as a single invocation of the shell. Rules match from the start of a command, so a rule written for the inner program does not match there. You can test a single command against a rules file with <code>codex execpolicy check</code>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="agents-md-shorter-helps.html">Put in AGENTS.md only what the agent cannot find on its own</a></li>
+                <li><a href="worktrees-share-more-than-files.html">Git worktrees separate your agents' files and little else</a></li>
+                <li><a href="metr-slowdown-figure-out-of-date.html">METR's 19% AI slowdown is out of date, so time your own tasks</a></li>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

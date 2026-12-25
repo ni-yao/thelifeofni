@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set limits and masking before agents branch your Aurora database | Ni Yao</title>
+    <meta name="description" content="Aurora PostgreSQL branching is in preview. Choose capacity, lifetime, masking and access before creating branches of production data.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aurora-branching-preview-set-limits-first">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aurora-branching-preview-set-limits-first">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Set limits and masking before agents branch your Aurora database">
+    <meta property="og:description" content="Aurora PostgreSQL branching is in preview. Choose capacity, lifetime, masking and access before creating branches of production data.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Set limits and masking before agents branch your Aurora database</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Aurora PostgreSQL can now give each pull request or coding agent its own writable copy of a database, and you should decide its limits before the first one is created. AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/" target="_blank" rel="noopener">announced database branches in preview</a> on December 2, 2026. During the preview you <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-limitations.html" target="_blank" rel="noopener">cannot change a branch's settings after you create it</a>.</p>
+
+            <p>A branch is copy-on-write, meaning it <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-how-it-works.html" target="_blank" rel="noopener">shares the parent cluster's data pages and stores only what changes</a>. Each one gets its own serverless compute and read/write endpoint. The preview needs Aurora PostgreSQL 17 or higher and is <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching.html" target="_blank" rel="noopener">offered in Ohio, Frankfurt and Mumbai</a>, and AWS advises against using it for production workloads.</p>
+
+            <h2>Set the capacity ceiling and lifetime at creation</h2>
+
+            <p>Capacity is measured in Aurora capacity units (ACUs), each <a href="https://aws.amazon.com/rds/aurora/pricing/" target="_blank" rel="noopener">about 2 GiB of memory with matching CPU, billed per second</a>. A branch scales down to zero when idle, but its <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-limitations.html" target="_blank" rel="noopener">default maximum is 16 ACUs</a>, and you can choose up to 64. On the AWS Free Tier the maximum is 4. You can have up to 50 branches per cluster (10 on the Free Tier) and 2,000 per account.</p>
+
+            <p>There is <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/" target="_blank" rel="noopener">no separate fee for branching</a>; you pay for branch compute and changed data. AWS's price list (large CSV files) puts branch compute on Aurora Standard at $0.12 per ACU-hour in <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-2/index.csv" target="_blank" rel="noopener">Ohio</a>, $0.14 in <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-central-1/index.csv" target="_blank" rel="noopener">Frankfurt</a> and $0.18 in <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.csv" target="_blank" rel="noopener">Mumbai</a>. The table uses the Ohio rate, assumes a branch runs at its maximum for 24 hours, and covers compute only.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Maximum ACUs</th><th scope="col">One branch for a day</th><th scope="col">10 branches for a day</th></tr></thead>
+            <tbody>
+            <tr><td>4</td><td data-label="One branch for a day">$11.52</td><td data-label="10 branches for a day">$115.20</td></tr>
+            <tr><td>16 (default)</td><td data-label="One branch for a day">$46.08</td><td data-label="10 branches for a day">$460.80</td></tr>
+            <tr><td>64</td><td data-label="One branch for a day">$184.32</td><td data-label="10 branches for a day">$1,843.20</td></tr>
+            </tbody>
+            </table>
+
+            <p>Idle branches cost far less, because they <a href="https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_BranchScalingConfiguration.html" target="_blank" rel="noopener">pause after five minutes by default</a>. Branches run on Aurora Serverless, though, where an instance <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html" target="_blank" rel="noopener">will not pause while a user connection is open</a>. That page is about clusters, not branches specifically, so test it on a branch and make sure test harnesses and agents close their connections. It also says resuming typically takes about 15 seconds, and can take 30 or more after a day paused, so allow for that in client timeouts.</p>
+
+            <p>Every branch has a time to live (TTL) between 1 hour and 90 days, after which Aurora deletes it. Set it yourself, or <a href="https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateBranch.html" target="_blank" rel="noopener">the API's 24-hour default</a> applies. This command, shortened from AWS's <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-getting-started.html" target="_blank" rel="noopener">getting started page</a>, sets a seven-day TTL, a ceiling of 8 ACUs and the default five-minute pause:</p>
+
+            <pre class="code-block"><code>aws rds create-branch \
+    --branch-name feature-auth-refactor \
+    --source-db-cluster-identifier my-prod-cluster \
+    --ttl-seconds 604800 \
+    --scaling-configuration MaxCapacity=8,SecondsUntilAutoPause=300</code></pre>
+
+            <h2>A branch of production holds production data</h2>
+
+            <p>Branches <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/" target="_blank" rel="noopener">inherit the parent's users, roles and dynamic data masking policies</a>. Masking hides values when a query runs, according to the user's role, while <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Security.DynamicMasking.html" target="_blank" rel="noopener">the stored data stays unchanged</a>. If the parent has no masking policy on a sensitive column, do not expect the branch to hide it.</p>
+
+            <p>Check the minor version too. Branching starts at version 17, but the masking extension, <code>pg_columnmask</code>, <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Security.DynamicMasking.html" target="_blank" rel="noopener">requires 17.6 or higher on the 17 line</a>. Then test what each role used by developers and agents can actually read on a branch.</p>
+
+            <p>For access, AWS documents an <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-iam.html" target="_blank" rel="noopener">example identity policy that limits people to managing and connecting to their own branches</a>. It requires a <code>branch-owner</code> tag at creation, so the command above would also need <code>--tags</code>. Tighten it in two places before you use it. It allows branching any cluster in the account, so name the clusters. Its IAM sign-in rule, <code>br-*/*</code>, covers every database user because <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/UsingWithRDS.IAMDBAuth.IAMPolicy.html" target="_blank" rel="noopener">the user name goes after the slash</a>, so name a masked user there. A branch endpoint also <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-how-it-works.html" target="_blank" rel="noopener">takes the parent's network and security group settings</a>, so whatever runs your tests needs a network path there.</p>
+
+            <h2>When a clone or blue/green deployment fits better</h2>
+
+            <p>AWS's <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-choosing.html" target="_blank" rel="noopener">comparison of the three options</a> recommends branches for short-lived tests of application and schema changes, not for load testing. Use a blue/green deployment to stage a production change such as a major version upgrade and then switch over. Use a clone for a long-lived copy where you need to pick instance types, change parameters or add read replicas.</p>
+
+            <p>A branch can do none of those three. It also has <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-limitations.html" target="_blank" rel="noopener">no Multi-AZ failover, automated backups or service level agreement</a>, and you can create only one level of child branches. Do not keep the only copy of anything there. Keep schema changes as migration scripts in your repository and apply the tested script to production through your pipeline.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="aws-support-plans-end-check-api-calls.html">AWS Business Support ends January 1, 2027: check your API calls first</a></li>
+                <li><a href="ebs-gp3a-billed-on-stored-data.html">EBS gp3a bills for stored data, but the free IOPS are gone</a></li>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

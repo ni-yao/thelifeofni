@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI output indemnity depends on how you build the product | Ni Yao</title>
+    <meta name="description" content="Copyright indemnity for AI output has conditions on filters, edits, previews and testing. What to check in Microsoft, OpenAI, Google, Anthropic and AWS terms.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ai-output-indemnity-has-conditions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ai-output-indemnity-has-conditions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AI output indemnity depends on how you build the product">
+    <meta property="og:description" content="Copyright indemnity for AI output has conditions on filters, edits, previews and testing. What to check in Microsoft, OpenAI, Google, Anthropic and AWS terms.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AI output indemnity depends on how you build the product</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>A vendor's copyright indemnity, its promise to defend you if someone says the model's output copies their work, is conditional. Several of the conditions are things an engineering team builds or switches off, so read them while you scope the project, before the design is fixed.</p>
+
+            <h2>Five sets of terms with different conditions</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Vendor terms</th><th scope="col">What you have to do</th><th scope="col">Exclusions that can catch a normal design</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://learn.microsoft.com/legal/cognitive-services/openai/customer-copyright-commitment" target="_blank" rel="noopener">Microsoft, Azure OpenAI</a></td><td data-label="What you have to do">Add a system prompt against infringement, test for it and keep the report, run Prompt Shield in filter mode for text and code</td><td data-label="Exclusions that can catch a normal design">Content filters or other safety systems that you disabled or interfered with (<a href="https://www.microsoft.com/licensing/terms/product/ForOnlineServices" target="_blank" rel="noopener">Product Terms</a>)</td></tr>
+            <tr><td><a href="https://openai.com/policies/service-terms/" target="_blank" rel="noopener">OpenAI API</a></td><td data-label="What you have to do">Use relevant citation, filtering and safety features</td><td data-label="Exclusions that can catch a normal design">Output modified or combined with non-OpenAI products; beta services</td></tr>
+            <tr><td><a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">Google Cloud</a></td><td data-label="What you have to do">Leave source citations, filters and instructions in effect</td><td data-label="Exclusions that can catch a normal design">Modified output, <a href="https://cloud.google.com/terms/" target="_blank" rel="noopener">combination with materials Google did not provide</a>, preview (pre-GA) offerings, services provided free</td></tr>
+            <tr><td><a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener">Anthropic commercial terms</a></td><td data-label="What you have to do">Paid use within the terms</td><td data-label="Exclusions that can catch a normal design">Your modifications, combination with other technology or content</td></tr>
+            <tr><td><a href="https://aws.amazon.com/service-terms/" target="_blank" rel="noopener">AWS Service Terms, Section 50.10</a>, for Amazon's own generative AI services</td><td data-label="What you have to do">Enable the available filters and tools, follow the instructions, keep records that show you qualify</td><td data-label="Exclusions that can catch a normal design">Infringement caused by your fine-tuning or other changes; previews; other companies' models on Bedrock, which <a href="https://aws.amazon.com/legal/bedrock/third-party-models/" target="_blank" rel="noopener">may have their own terms</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>The table is a shortened reading, not legal advice, and the linked terms govern. The AWS row follows the Service Terms as of November 19, 2026. All five also restrict claims that trace to your own inputs, such as material you had no right to use.</p>
+
+            <p>Scope differs too. Google's promise for output applies to <a href="https://cloud.google.com/terms/generative-ai-indemnified-services" target="_blank" rel="noopener">a published list of services</a>, and its terms tie it to Google's own models, including certain versions you have tuned. If you reach a model through a reseller or another cloud, ask which company's terms apply. Liability caps are not where they differ: the standard terms of <a href="https://openai.com/policies/services-agreement/" target="_blank" rel="noopener">OpenAI</a>, <a href="https://cloud.google.com/terms/" target="_blank" rel="noopener">Google</a>, <a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener">Anthropic</a> and <a href="https://aws.amazon.com/bedrock/faqs/" target="_blank" rel="noopener">AWS</a>, and Microsoft's <a href="https://azure.microsoft.com/support/legal/subscription-agreement/" target="_blank" rel="noopener">Online Subscription Agreement</a>, exempt these obligations from the cap. Have your lawyer check that the agreement you sign does too.</p>
+
+            <h2>Azure OpenAI dropped one filter requirement in December 2026</h2>
+
+            <p>Microsoft's page of required mitigations for its Customer Copyright Commitment says that <a href="https://learn.microsoft.com/legal/cognitive-services/openai/customer-copyright-commitment" target="_blank" rel="noopener">as of December 21, 2026</a>, the protected material filters, which flag known text and code in the model's output, are no longer required for coverage, though you can still use them. A design review or checklist written from an earlier version of the page is out of date. Other filtering is a separate condition: the <a href="https://www.microsoft.com/licensing/terms/product/ForOnlineServices" target="_blank" rel="noopener">Product Terms</a> require that you have not disabled or interfered with the content filters or other safety systems.</p>
+
+            <p>The other work remains. The mitigations page still requires Prompt Shield (a filter for user prompt attacks) for text and code, a system prompt (Microsoft calls it a metaprompt) that directs the model not to infringe, and an evaluation such as red teaming (deliberately trying to provoke bad output) that looks for third-party content. You have to keep the report and hand it over if you make a claim. That is a deliverable with an owner and a date, and it belongs in the statement of work.</p>
+
+            <h2>Questions to settle before the design is fixed</h2>
+
+            <p>Start with what happens to the output. A coding assistant or drafting tool exists so that people can edit what comes back. Google's output indemnity is written for <a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">unmodified generated output</a>, and OpenAI excludes output that was <a href="https://openai.com/policies/service-terms/" target="_blank" rel="noopener">modified, transformed or combined</a> with other products. Ask the vendor in writing how that applies to your workflow.</p>
+
+            <p>Then check each safety setting the team plans to loosen. Google's indemnity excludes output where the customer <a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">“disregards, disables, modifies, or circumvents”</a> filters and similar tools, which can include turning one down because it blocks too much. OpenAI's wording also reaches features you <a href="https://openai.com/policies/service-terms/" target="_blank" rel="noopener">did not use</a>, and AWS's reaches filters you did not enable, so list the relevant ones and record why each is on or off.</p>
+
+            <p>Check the release status of every model and feature in the plan. A pilot built on a preview has no Google indemnity for that part, since Google's terms say pre-GA offerings <a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">are not covered</a>. OpenAI says the same about <a href="https://openai.com/policies/service-terms/" target="_blank" rel="noopener">beta services</a>.</p>
+
+            <p>Finally, write down who keeps the evidence, meaning the filter configuration, the system prompt versions, the test report and the dates each changed. AWS makes keeping sufficient records a condition, and Microsoft requires you to <a href="https://learn.microsoft.com/legal/cognitive-services/openai/customer-copyright-commitment" target="_blank" rel="noopener">demonstrate compliance</a> when you make a claim. I would store these with the release records. None of this settles whether a given output infringes, and these promises address intellectual property claims, not wrong or harmful answers.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="check-iso-42001-certificate-scope.html">An ISO 42001 certificate only covers what its scope names</a></li>
+                <li><a href="size-ai-pilot-for-peak-rate-limits.html">The same AI traffic counts differently against each provider's limits</a></li>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="ai-search-data-readiness-permissions.html">Fix document permissions before you add an AI assistant</a></li>
+                <li><a href="eu-ai-act-dates-buyers-after-omnibus.html">The EU AI Act delay did not move the chatbot notice</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

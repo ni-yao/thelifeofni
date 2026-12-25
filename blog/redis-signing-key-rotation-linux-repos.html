@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redis replaced its Linux signing key, so swap it on your hosts | Ni Yao</title>
+    <meta name="description" content="After a December 2026 security incident, users of packages.redis.io must remove the old signing key and add the new one on hosts, images and build scripts.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/redis-signing-key-rotation-linux-repos">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/redis-signing-key-rotation-linux-repos">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Redis replaced its Linux signing key, so swap it on your hosts">
+    <meta property="og:description" content="After a December 2026 security incident, users of packages.redis.io must remove the old signing key and add the new one on hosts, images and build scripts.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Redis replaced its Linux signing key, so swap it on your hosts</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you install Redis from packages.redis.io, the company's Linux package repository, remove the old signing key and add the new one before the next install or update. In its <a href="https://redis.io/blog/security-incident-redis-development-systems-122026/" target="_blank" rel="noopener">incident advisory</a>, Redis says this is the one action it asks of Redis Open Source users after an attacker ran code on its build and test systems in December 2026. A signing key is what your package manager uses to check that a download came from the publisher.</p>
+
+            <h2>Redis has revoked the old signing key</h2>
+
+            <p>According to <a href="https://redis.io/blog/security-incident-redis-development-systems-122026/" target="_blank" rel="noopener">Redis</a>, the attacker got into a test results service on December 13, used a compromised access key to read stored credentials, and on December 14 ran unauthorized code through GitHub Actions, GitHub's automation service. Redis says compromised GitHub tokens were used to add malicious workflows (automation scripts) to public and internal repositories, and that the workflows ran in internal repositories and exposed a limited number of credentials. It says it revoked the tokens the same day.</p>
+
+            <p>The advisory does not say that anyone copied or misused the signing key, and it calls the replacement a precaution. The company's <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/" target="_blank" rel="noopener">install page</a> goes further and says the old key "has been compromised and is revoked." Either way, no machine should trust it now. Redis says it is generating signatures in AWS Key Management Service, which keeps the private keys out of GitHub Actions.</p>
+
+            <h2>Swap the key on every host and image</h2>
+
+            <p>Redis <a href="https://redis.io/blog/security-incident-redis-development-systems-122026/" target="_blank" rel="noopener">created separate new keys</a> for APT (Debian and Ubuntu packages) and RPM (the format on Rocky Linux and AlmaLinux) and re-signed what the repositories already held. A machine set up before December 16 still has the old key until someone removes it. Redis says that removing the key does not stop or remove an installed package.</p>
+
+            <p>On Debian and Ubuntu, the <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/" target="_blank" rel="noopener">APT instructions</a> give this search for files that hold the old key:</p>
+
+            <pre class="code-block"><code>for f in /usr/share/keyrings/* /etc/apt/keyrings/* \
+  /etc/apt/trusted.gpg /etc/apt/trusted.gpg.d/*; do
+  gpg --show-keys "$f" 2&gt;/dev/null \
+    | grep -q 54318FA4052D1E61A6B6F7BB5F4349D6BF53AA0C &amp;&amp; echo "$f"
+done</code></pre>
+
+            <p>If <code>gpg</code> is not installed, the loop prints nothing, so check for that first. Redis says to remove each file it prints, except <code>/etc/apt/trusted.gpg</code>, where you delete only that key with <code>sudo apt-key del 5F4349D6BF53AA0C</code>. Look inside a file before you delete it, in case it holds other vendors' keys too.</p>
+
+            <p>Then run the page's commands that save the new key, from <code>https://packages.redis.io/keys/deb</code>, and rewrite the source file. Check that the new key's fingerprint is <code>7D18B3118601AE8E7164060C1DAFBC586C45B649</code>.</p>
+
+            <p>On RPM systems, the <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/rpm/" target="_blank" rel="noopener">instructions</a> remove the old key with <code>sudo rpm -e gpg-pubkey-bf53aa0c</code>. The new one is at <code>https://packages.redis.io/keys/rpm</code>. Check that its fingerprint is <code>5DAA5A7FCE7450B903D32E3729433865E9392AB4</code> before you import it, and point the <code>gpgkey=</code> line in the repository file at it.</p>
+
+            <p>Search Dockerfiles, configuration management and base images too. The APT page says to replace the old key address, <code>https://packages.redis.io/gpg</code>, with the new one in Dockerfiles and scripts. A host or build that still has only the old key will fail signature verification. Fix the key; do not turn verification off to get a build through. If you mirror the repository internally, check which key the mirror trusts.</p>
+
+            <h2>Redis found no altered software</h2>
+
+            <p>Redis <a href="https://redis.io/blog/security-incident-redis-development-systems-122026/" target="_blank" rel="noopener">reported on December 17</a> that its review of software releases was complete and that the attacker had not modified or published any Redis software, including packages, container images and client libraries. It says you do not need to roll back or reinstall any version because of this incident. It also said new releases were paused while it restored its build and release systems, so a fix you are waiting for may take longer.</p>
+
+            <p>Customer data is a separate matter. Redis says the attacker retrieved backups of 26 entry-level databases bought through third-party services, and that it contacted the owners. As of the December 22 update, it was still seeing attempts to use exposed credentials and recommended multi-factor authentication or single sign-on for Redis Cloud as a precaution. The advisory does not say how the attacker first got in, and the investigation was continuing.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="pyxcp-pypi-trusted-publishing-account-takeover.html">pyxcp's PyPI malware ran on import, so check what your tests loaded</a></li>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="pymilvus-release-pipeline-credential-stealer.html">pymilvus 3.0.6 shipped through the project's own automation</a></li>
+                <li><a href="trivy-docker-hub-images-pull-by-digest.html">Pin scanner images by digest, as the Trivy attack shows</a></li>
+                <li><a href="stolen-github-accounts-actions-secret-theft.html">Missing run numbers can reveal November's GitHub Actions secret theft</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

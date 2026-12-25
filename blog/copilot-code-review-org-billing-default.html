@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copilot code reviews move to your organization's bill December 30 | Ni Yao</title>
+    <meta name="description" content="GitHub changes who pays for Copilot code review on December 30, 2026. What a month of reviews can cost and which spending limits apply.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/copilot-code-review-org-billing-default">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/copilot-code-review-org-billing-default">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Copilot code reviews move to your organization's bill December 30">
+    <meta property="og:description" content="GitHub changes who pays for Copilot code review on December 30, 2026. What a month of reviews can cost and which spending limits apply.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Copilot code reviews move to your organization's bill December 30</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>From December 30, 2026, GitHub will charge Copilot code reviews by licensed members to the organization that owns the repository, not to each member's own allowance, unless an owner has saved a choice. If you administer Copilot Business or Copilot Enterprise, decide before then which you want. The <a href="https://blog.github.com/changelog/2026-11-25-copilot-code-review-billing-will-default-to-the-organization/" target="_blank" rel="noopener">announcement</a> says selecting <strong>Member</strong> keeps the current billing.</p>
+
+            <p>Copilot code review is GitHub's AI reviewer for pull requests. Its cost is counted in AI credits, GitHub's usage unit, and <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing" target="_blank" rel="noopener">one credit equals $0.01</a>. The same announcement says accounts without paid usage enabled, with a billing lock or with no billable customer will be set to Member instead. Paid usage, the permission to charge beyond included credits, is <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing" target="_blank" rel="noopener">on by default</a> for both plans. In enterprises that manage this setting centrally, an enterprise owner makes the choice.</p>
+
+            <h2>Estimate a month of reviews first</h2>
+
+            <p>GitHub <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">estimates the cost of a review</a> by effort level, meaning how much analysis the reviewer does, and warns that actual costs can fall outside its ranges. Where nothing else sets a level, reviews run at Balanced. On January 14, 2027, that default <a href="https://blog.github.com/changelog/2026-12-15-copilot-code-review-max-adaptive-security-scans-and-holiday-discount/" target="_blank" rel="noopener">changes to Adaptive</a>, which lets Copilot pick Lite, Balanced or Max for each pull request.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Effort level</th><th scope="col">Typical range per review</th><th scope="col">Approximate average</th><th scope="col">600 reviews at the average</th></tr></thead>
+            <tbody>
+            <tr><td>Lite</td><td data-label="Typical range per review">$0.05 to $1</td><td data-label="Approximate average">$0.25</td><td data-label="600 reviews at the average">$150</td></tr>
+            <tr><td>Balanced</td><td data-label="Typical range per review">$0.25 to $5</td><td data-label="Approximate average">$1.50</td><td data-label="600 reviews at the average">$900</td></tr>
+            <tr><td>Max</td><td data-label="Typical range per review">$1.50 to $25</td><td data-label="Approximate average">$10</td><td data-label="600 reviews at the average">$6,000</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last column is arithmetic on a made-up volume, so replace 600 with your own count. Suppose 50 people hold Copilot Business licenses. At <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing" target="_blank" rel="noopener">1,900 included credits each</a>, they share a pool of 95,000 credits a month, and metered charges begin once it is used up. At $900, or 90,000 credits, Balanced reviews drawing on that pool would leave only 5,000 credits for chat, agents and everything else.</p>
+
+            <p>Each license you assign adds its allowance to that pool, so reviews by those members should already draw on it. The switch adds reviews by members who use <a href="https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/enable-copilot-code-review" target="_blank" rel="noopener">their own license, such as Copilot Pro</a>. GitHub says each product that uses credits <a href="https://docs.github.com/en/billing/how-tos/set-up-budgets" target="_blank" rel="noopener">draws on the shared allowance first</a>, but does not spell this out for organization-billed reviews, so compare your usage reports before and after.</p>
+
+            <p>Automatic review can be configured to run again <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">on every new push</a>, so one pull request may produce several charges. An effort level that the requester picks or has saved <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">takes precedence</a> over repository and organization defaults, but the <a href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/configure-code-review" target="_blank" rel="noopener">Maximum review effort setting</a> controls where Max can run.</p>
+
+            <h2>Put an enforced limit on the organization</h2>
+
+            <p>Per-person budgets may not protect you after the switch. GitHub's documentation says a review billed to a user is blocked at that user's budget, while a review billed to the organization is <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">blocked by the organization budget, cost center budget or enterprise spending limit</a>. A cost center is a billing group that an enterprise defines.</p>
+
+            <p>Those higher limits have a catch. The option named "Stop usage when budget limit is reached" is <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/budgets" target="_blank" rel="noopener">off by default</a>, and without it charges keep accruing past the amount you typed. These limits also count only metered charges, so they do not stop reviews from draining the included pool. Enterprise accounts can <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/budgets" target="_blank" rel="noopener">hold a cost center to the credits its own licenses fund</a> with a separate control.</p>
+
+            <h2>Before December 30</h2>
+
+            <ol>
+            <li>In the Copilot policy settings of your organization or enterprise, find "Choose how members with a Copilot license are billed" and save Member or Organization. A saved choice stays in effect.</li>
+            <li>If you choose Organization, set a budget and turn on the stop option. At the limit, reviews that need paid usage <a href="https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/enable-copilot-code-review" target="_blank" rel="noopener">stop</a>, and so do <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">other features that use credits</a>.</li>
+            <li>Set the default and maximum review effort, and check which repositories review every push.</li>
+            <li>Budget GitHub Actions minutes separately, because the estimates above exclude them. Reviews run on Actions, GitHub's job runner. Private repositories <a href="https://github.blog/changelog/2026-04-27-github-copilot-code-review-will-start-consuming-github-actions-minutes-on-june-1-2026/" target="_blank" rel="noopener">consume plan minutes</a> and public ones do not, and <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">self-hosted runners use no Actions minutes</a>.</li>
+            </ol>
+
+            <p>Organization billing has a real advantage: under Member billing, a review <a href="https://github.blog/changelog/2026-10-08-copilot-code-review-new-organization-billing-options-and-controls" target="_blank" rel="noopener">fails when the member's quota runs out</a>. A separate switch, off by default, lets members <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review" target="_blank" rel="noopener">without a Copilot license</a> get reviews as paid usage, and the December 30 change does not turn it on.</p>
+
+            <p>Do not forecast January from December charges. Automatic reviews at Adaptive effort carry a <a href="https://blog.github.com/changelog/2026-12-15-copilot-code-review-max-adaptive-security-scans-and-holiday-discount/" target="_blank" rel="noopener">30% discount through December 31, 2026</a>, and once Adaptive becomes the default on January 14, Copilot can pick Max wherever your maximum allows it. To keep Balanced, save it as your effort level.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="gpt-4o-january-retirement-provisioned-batch.html">Azure's replacement for the oldest gpt-4o lasts only six months</a></li>
+                <li><a href="dynamics-365-agents-variable-credit-billing.html">Business Central's invoice agent looks pricier from January 2027</a></li>
+                <li><a href="foundry-copilot-harness-sandbox-billing.html">Foundry's Copilot harness bills compute you cannot size in advance</a></li>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
