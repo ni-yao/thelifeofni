@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI's healthcare models match general prices but list no Batch rate | Ni Yao</title>
+    <meta name="description" content="What OpenAI's December 2026 healthcare model IDs cost, why search fees matter, and the setting to check before sending patient data.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/openai-healthcare-model-ids">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/openai-healthcare-model-ids">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="OpenAI's healthcare models match general prices but list no Batch rate">
+    <meta property="og:description" content="What OpenAI's December 2026 healthcare model IDs cost, why search fees matter, and the setting to check before sending patient data.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>OpenAI's healthcare models match general prices but list no Batch rate</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The three healthcare models that OpenAI added to its API on December 11, 2026 list the same per-token rates as the general models they are named after, but the <a href="https://developers.openai.com/api/docs/pricing#healthcare-model-configurations" target="_blank" rel="noopener">pricing page</a> shows no discounted Batch or Flex rate for them. The <a href="https://developers.openai.com/api/docs/changelog" target="_blank" rel="noopener">changelog entry</a> names <code>gpt-6.3-astra-healthcare</code>, <code>gpt-6.1-terra-healthcare</code> and <code>gpt-6-luna-healthcare</code> for eligible customers, and says that when one of them uses web search, it searches a dedicated index of medical sources. Four earlier healthcare models appear there under November 24.</p>
+
+            <p>OpenAI's <a href="https://help.openai.com/en/articles/20001656" target="_blank" rel="noopener">help article</a> says these model configurations pair healthcare instructions with clinical search, for work such as answering clinical questions, comparing studies and summarizing evidence with citations. They run through the Responses API, OpenAI's interface for model calls that can use tools, and access can vary by model. You do not need a ChatGPT for Healthcare or ChatGPT Enterprise workspace. The help article names no sources in the index and gives no benchmark result. OpenAI's <a href="https://openai.com/index/more-ways-to-move-care-forward-with-chatgpt-for-healthcare/" target="_blank" rel="noopener">November announcement</a> gives a score for only one healthcare configuration, GPT-6.2 Astra, so do not assume that it, or a general model's score, holds for the newer ones.</p>
+
+            <h2>Search fees can outweigh the tokens</h2>
+
+            <p>These are the Standard rates on the <a href="https://developers.openai.com/api/docs/pricing#healthcare-model-configurations" target="_blank" rel="noopener">pricing page</a> in US dollars per million tokens (chunks of text), for requests of up to 272,000 input tokens. The last column is my own example: 10,000 questions, each with 20,000 input tokens (retrieved text included), 1,500 output tokens and three web searches, with no caching.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Healthcare model</th><th scope="col">Input</th><th scope="col">Output</th><th scope="col">Example total</th></tr></thead>
+            <tbody>
+            <tr><td><code>gpt-6.3-astra-healthcare</code></td><td data-label="Input">$8.00</td><td data-label="Output">$40.00</td><td data-label="Example total">$2,500</td></tr>
+            <tr><td><code>gpt-6.1-terra-healthcare</code></td><td data-label="Input">$1.00</td><td data-label="Output">$5.00</td><td data-label="Example total">$575</td></tr>
+            <tr><td><code>gpt-6-luna-healthcare</code></td><td data-label="Input">$0.10</td><td data-label="Output">$0.50</td><td data-label="Example total">$327.50</td></tr>
+            </tbody>
+            </table>
+
+            <p>Each total includes $300 for 30,000 searches at the <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">listed $10 per 1,000 calls</a>, on the assumption that the medical index bills like other web search. On Luna that fee is more than 90% of the bill, so <a href="https://developers.openai.com/api/docs/guides/tools-web-search" target="_blank" rel="noopener">capping searches</a> with <code>max_tool_calls</code> matters more than shortening answers. Hard questions can cost much more: OpenAI <a href="https://openai.com/index/more-ways-to-move-care-forward-with-chatgpt-for-healthcare/" target="_blank" rel="noopener">reports an API cost of $1.37 per scored response</a> for GPT-6.2 Astra in this configuration, on a benchmark of physician-written tasks at its highest reasoning setting. My Astra row, at the same token rates, works out at $0.25 per question.</p>
+
+            <p>The general versions of these three models have <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">Batch rates at half the Standard token price</a>, for work that can wait. The healthcare versions are listed only at Standard rates and at Fast rates, which are twice as high, and the page's discounts for slower background requests name only general models. Plan overnight evidence reviews at the full Standard price. The page calls the healthcare rates promotional and available at least through December 31, 2026, without saying what follows, so check them again before you set a budget.</p>
+
+            <h2>Patient data needs cached search and more than model access</h2>
+
+            <p>Access to one of these models <a href="https://help.openai.com/en/articles/20001656" target="_blank" rel="noopener">does not by itself permit protected health information</a>, meaning patient data covered by the US privacy law HIPAA. You need a Business Associate Agreement (BAA), the <a href="https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html" target="_blank" rel="noopener">contract HIPAA generally requires</a> with a vendor that handles such data, and the right account and tool settings.</p>
+
+            <p>Search is the setting to check first. OpenAI's <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">data controls guide</a> says web search with live internet access is not HIPAA eligible, and live access is <a href="https://developers.openai.com/api/docs/guides/tools-web-search" target="_blank" rel="noopener">the default</a>. The cached mode can be covered under a BAA when the API key comes from a project with Zero Data Retention, inside an organization that has it too. That setting keeps customer content out of abuse monitoring logs and needs OpenAI's prior approval. The medical index <a href="https://help.openai.com/en/articles/20001656" target="_blank" rel="noopener">also works with live access off</a>. Request that mode like this.</p>
+
+            <pre class="code-block"><code>"tools": [{"type": "web_search", "external_web_access": false}]</code></pre>
+
+            <p>Do not use the older <code>web_search_preview</code> tool here. The data controls guide says it ignores that parameter and behaves as if live access were on.</p>
+
+            <h2>Test the healthcare model against its general twin</h2>
+
+            <p>I would start with a few dozen questions from your own domain, without patient data and with answers agreed by a clinician, and send each to both model IDs with identical settings. Check the output for a web search call, because an answer written without one never touched the medical index. Then open the cited pages and confirm that they support the sentences attached to them. You can also request <a href="https://developers.openai.com/api/docs/guides/tools-web-search" target="_blank" rel="noopener">every URL the model consulted</a>, to see what the search found and the answer left out.</p>
+
+            <p>Record correctness, unsupported claims, searches per question and cost for both. If users see the results, the <a href="https://developers.openai.com/api/docs/guides/tools-web-search" target="_blank" rel="noopener">web search guide</a> requires inline citations shown as prominent, clickable links. OpenAI also says these models <a href="https://help.openai.com/en/articles/20001656" target="_blank" rel="noopener">do not replace professional medical judgment</a>, so plan for a clinician to review answers and sources before anyone acts on them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="openai-fine-tuned-models-end-with-base-model.html">Your fine-tuned OpenAI model ends when its base model does</a></li>
+                <li><a href="gpt-6-2-cyber-daybreak-access-tiers.html">GPT-6.2 Cyber needs its own approval and doubles input and output prices</a></li>
+                <li><a href="gpt-5-1-april-shutdown-sol-price.html">Swapping gpt-5.1 for gpt-6.2-sol can break tool calls</a></li>
+                <li><a href="gpt-live-1-2-video-minutes.html">GPT-Live-1.2 can see video, but only speech wakes it from standby</a></li>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

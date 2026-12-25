@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check TCPRoute versions before moving to standard Gateway API CRDs | Ni Yao</title>
+    <meta name="description" content="Standard Gateway API definitions stop serving v1alpha2 TCPRoute and UDPRoute, and two rules block the obvious rollback.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-tcproute-versions-before-standard-gateway-api-crds">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-tcproute-versions-before-standard-gateway-api-crds">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check TCPRoute versions before moving to standard Gateway API CRDs">
+    <meta property="og:description" content="Standard Gateway API definitions stop serving v1alpha2 TCPRoute and UDPRoute, and two rules block the obvious rollback.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check TCPRoute versions before moving to standard Gateway API CRDs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>If your cluster runs TCPRoute or UDPRoute from the experimental set of Gateway API definitions, switching to the standard set stops the API server from serving <code>v1alpha2</code>, the only version the experimental set offered for them before v1.6.0. Find every user of that version first, and plan the rollback before you apply anything, because afterward the API server rejects your old definitions.</p>
+            <p>Gateway API is the Kubernetes project's newer way to describe traffic entering and moving through a cluster. Its resources are installed as CustomResourceDefinitions (CRDs, files that add new object types to the API server), published in <a href="https://gateway-api.sigs.k8s.io/docs/concepts/versioning/" target="_blank" rel="noopener">two release channels</a>: standard for stable resources and fields, experimental for those plus newer ones that can still change. TCPRoute and UDPRoute, which route raw TCP and UDP traffic, <a href="https://kubernetes.io/blog/2026/08/03/gateway-api-v1-6-release/" target="_blank" rel="noopener">graduated to standard in v1.6.0</a> with a new version, <code>v1</code>.</p>
+            <h2>The same version name behaves differently by channel</h2>
+            <p>In v1.5.1, the experimental <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.5.1/config/crd/experimental/gateway.networking.k8s.io_tcproutes.yaml" target="_blank" rel="noopener">TCPRoute definition</a> offered only <code>v1alpha2</code>. The newer files both list <code>v1</code> and a deprecated <code>v1alpha2</code>, but they disagree on whether the old one is switched on.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">TCPRoute file in v1.7.1</th><th scope="col"><code>v1</code></th><th scope="col"><code>v1alpha2</code></th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/standard/gateway.networking.k8s.io_tcproutes.yaml" target="_blank" rel="noopener">Standard</a></td><td data-label="v1">served</td><td data-label="v1alpha2">not served</td></tr>
+            <tr><td><a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/experimental/gateway.networking.k8s.io_tcproutes.yaml" target="_blank" rel="noopener">Experimental</a></td><td data-label="v1">served</td><td data-label="v1alpha2">served, deprecated</td></tr>
+            </tbody>
+            </table>
+            <p>The <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/standard/gateway.networking.k8s.io_udproutes.yaml" target="_blank" rel="noopener">standard UDPRoute file</a> does the same. Existing routes are kept and can be read as <code>v1</code>, but requests for <code>v1alpha2</code> <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/#version-removal" target="_blank" rel="noopener">get a not-found error</a>. That affects any manifest in Git, Helm chart, deployment pipeline, or gateway controller that still uses it.</p>
+            <p>Start by reading what is installed.</p>
+            <pre class="code-block"><code>kubectl get crd tcproutes.gateway.networking.k8s.io -o jsonpath='
+{.metadata.annotations}
+{range .spec.versions[*]}{.name} served={.served}
+{end}'</code></pre>
+            <p>The annotations name the channel and bundle version. Then search your repositories for <code>gateway.networking.k8s.io/v1alpha2</code>, and check the API server's logs for requests to that version.</p>
+            <p>Clients can move to <code>v1</code> only once the cluster has definitions from v1.6.0 or later. When another route type, GRPCRoute, made the same move in v1.1, the project <a href="https://gateway-api.sigs.k8s.io/guides/getting-started/introduction/#v11-upgrade-notes" target="_blank" rel="noopener">recommended this order</a>: install the new experimental definition (it serves both versions), change manifests to <code>v1</code>, upgrade to a controller that supports <code>v1</code>, and only then install the standard definition. Read the release notes first, because experimental fields can change between releases. If the controller cannot move yet, stay on the experimental channel, although the project says <code>v1alpha2</code> <a href="https://github.com/kubernetes-sigs/gateway-api/blob/main/CHANGELOG/1.6-CHANGELOG.md" target="_blank" rel="noopener">will be removed in the future</a>.</p>
+            <p>Other resources change too. The standard set does not serve the alpha versions of <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/standard/gateway.networking.k8s.io_tlsroutes.yaml" target="_blank" rel="noopener">TLSRoute</a> and <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/standard/gateway.networking.k8s.io_backendtlspolicies.yaml" target="_blank" rel="noopener">BackendTLSPolicy</a>. Experimental definitions can carry fields that standard ones lack, such as <code>externalAuth</code> in the v1.7.1 <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/experimental/gateway.networking.k8s.io_httproutes.yaml" target="_blank" rel="noopener">HTTPRoute</a>, and Kubernetes <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#field-pruning" target="_blank" rel="noopener">removes unrecognized fields</a> from custom objects before saving them. Compare your HTTPRoutes and Gateways with the standard schema too.</p>
+            <h2>Two rules block the way back</h2>
+            <p>The standard set includes a <a href="https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/config/crd/standard/gateway.networking.k8s.io_vap_safeupgrades.yaml" target="_blank" rel="noopener">ValidatingAdmissionPolicy named safe-upgrades</a>, a rule that the API server evaluates when a CRD is created or updated. In v1.7.1 it rejects Gateway API CRDs older than v1.7.0, and it rejects experimental ones applied over standard ones. So once it is in place, reapplying your old experimental files fails. It also rejects older Gateway API CRDs that a chart or add-on tries to apply.</p>
+            <p>The error message says you can uninstall the policy to get past it. For TCPRoute and UDPRoute files older than v1.6.0, that is not enough. Kubernetes <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/#previous-storage-versions" target="_blank" rel="noopener">records every version</a> that a CRD has used for storing objects, and it <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/validation/validation.go#L263-L287" target="_blank" rel="noopener">rejects a CRD that leaves one out</a>. The new definitions store routes as <code>v1</code>, which the old files do not contain. Do not delete the CRDs to get around this, because that <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#delete-a-customresourcedefinition" target="_blank" rel="noopener">deletes the routes stored in them</a>.</p>
+            <p>The way back is to delete the policy, then apply the experimental set of the release you just installed, which serves both versions. Name who has permission to delete the policy, and put both steps in the runbook. If only a forgotten client broke, Kubernetes documentation suggests a smaller step: <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/#overview" target="_blank" rel="noopener">switch the old version back to <code>served: true</code></a> while you migrate that client. The project's <a href="https://gateway-api.sigs.k8s.io/guides/crd-management/" target="_blank" rel="noopener">CRD management guide</a> advises against moving backwards and warns that rolling back can lose configuration.</p>
+            <h2>Who can skip this</h2>
+            <p>Clusters that never installed TCPRoute or UDPRoute have none to migrate, although the downgrade rule still applies to them. If a cloud provider or a product manages your Gateway API CRDs, ask which channel and bundle version it ships and when that changes, rather than applying upstream files over its copy. For everyone else, rehearse the channel change on a test cluster with the same controller, send traffic through each TCP and UDP listener, and then try the rollback.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="check-ip-cidr-values-before-kubernetes-1-38.html">Find bad IP and CIDR values before Kubernetes 1.38 locks the check</a></li>
+                <li><a href="find-service-externalips-before-kube-proxy-drops-them.html">Find your Service externalIPs before kube-proxy stops serving them</a></li>
+                <li><a href="aws-interconnect-multicloud-check-before-ordering.html">The AWS to Azure interconnect goes down past 250 prefixes per gateway</a></li>
+                <li><a href="istio-ambient-patch-enforces-ignored-policies.html">Istio's December patch turns on ambient policies it had ignored</a></li>
+                <li><a href="cilium-toservices-patch-closes-open-egress.html">Cilium patches close a toServices gap that left egress ports open</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

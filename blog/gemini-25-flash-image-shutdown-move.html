@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check more than price before leaving Gemini 2.5 Flash Image | Ni Yao</title>
+    <meta name="description" content="Gemini 2.5 Flash Image shuts down as early as March 15, 2027. Compare price, output limit and editing behavior with its listed replacement.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gemini-25-flash-image-shutdown-move">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gemini-25-flash-image-shutdown-move">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check more than price before leaving Gemini 2.5 Flash Image">
+    <meta property="og:description" content="Gemini 2.5 Flash Image shuts down as early as March 15, 2027. Compare price, output limit and editing behavior with its listed replacement.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check more than price before leaving Gemini 2.5 Flash Image</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your code calls <code>gemini-2.5-flash-image</code>, the original Nano Banana image model, plan the move now. Google's pricing page marks it <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">deprecated, with a shutdown on March 15, 2027</a>, and names <code>gemini-3.1-flash-lite-image</code> (Nano Banana 2 Lite) as the replacement. The new model is cheaper per image, but it has a much smaller output limit and a stated weakness in some editing work.</p>
+
+            <p>Google's <a href="https://ai.google.dev/gemini-api/docs/deprecations" target="_blank" rel="noopener">deprecation page</a> calls its shutdown dates the earliest possible dates a model might be retired. Treat March 15 as the date to be finished by. <a href="https://docs.cloud.google.com/gemini/platform/models/gemini/2-5-flash-image" target="_blank" rel="noopener">Google Cloud's page for the model</a> gives the same date; everything else here concerns the Gemini API.</p>
+
+            <h2>The saving is about 13 percent, before thinking tokens</h2>
+
+            <p>The <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">pricing page</a> bills image output at $30 per million tokens on both models. The saving comes from using fewer of them: a 1K image (about 1024 by 1024 pixels) takes 1,290 tokens on the old model (about $0.039) and 1,120 on the new one (about $0.0336). Both have a batch rate, for jobs that can wait, at half the image price, and neither has free tier access.</p>
+
+            <p>At 100,000 such images a month without batch, image output costs $3,870 on the old model and $3,360 on Lite, a difference of $510. Input also falls, from $0.30 to $0.25 per million tokens.</p>
+
+            <p>Lite also thinks (reasons before it answers), which <a href="https://ai.google.dev/gemini-api/docs/image-generation" target="_blank" rel="noopener">cannot be turned off</a>, and it bills text and thinking output at $1.50 per million tokens. Every 1,000 of those tokens take back $0.0015 of the $0.0051 saved per image. If you raise the thinking level from minimal, the default, to high, read the token counts in your responses before you count on the saving.</p>
+
+            <h2>What differs besides the price</h2>
+
+            <p>This table compares Google's model pages for <a href="https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-image" target="_blank" rel="noopener">the old model</a> and <a href="https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite-image" target="_blank" rel="noopener">Lite</a>, as of early November 2026.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Item</th><th scope="col">2.5 Flash Image</th><th scope="col">3.1 Flash Lite Image</th></tr></thead>
+            <tbody>
+            <tr><td>Input token limit</td><td data-label="2.5 Flash Image">65,536</td><td data-label="3.1 Flash Lite Image">65,536</td></tr>
+            <tr><td>Output token limit</td><td data-label="2.5 Flash Image">32,768</td><td data-label="3.1 Flash Lite Image">4,096</td></tr>
+            <tr><td>Thinking</td><td data-label="2.5 Flash Image">Not supported</td><td data-label="3.1 Flash Lite Image">Minimal or high</td></tr>
+            <tr><td>Batch API</td><td data-label="2.5 Flash Image">Supported</td><td data-label="3.1 Flash Lite Image">Supported</td></tr>
+            <tr><td>Search grounding</td><td data-label="2.5 Flash Image">Not supported</td><td data-label="3.1 Flash Lite Image">Not supported</td></tr>
+            </tbody>
+            </table>
+
+            <p>The output limit is the line I would check first. A 1K image on Lite <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">uses 1,120 tokens</a>, so arithmetic allows at most three in one response, and <a href="https://ai.google.dev/gemini-api/docs/thinking" target="_blank" rel="noopener">thinking tokens count toward the maximum</a> too. If a prompt asks for four or more pictures in a single reply, such as a set of variations or an illustrated sequence, expect to split it into several requests.</p>
+
+            <p>Check service tiers too. The <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">pricing page</a> shows Flex and Priority rates (a cheaper, slower tier and a more expensive one for urgent requests) for the old model but not for Lite, whose <a href="https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite-image" target="_blank" rel="noopener">model page</a> lists both as unsupported. In early November, though, the <a href="https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-image" target="_blank" rel="noopener">old model's page</a> called them unsupported too, and the <a href="https://ai.google.dev/gemini-api/docs/flex-inference" target="_blank" rel="noopener">Flex</a> and <a href="https://ai.google.dev/gemini-api/docs/priority-inference" target="_blank" rel="noopener">Priority</a> guides listed no image model. If your requests set either tier, find out what they are billed as now and plan without it.</p>
+
+            <h2>Test the edits, not only the first image</h2>
+
+            <p>Google <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-omni-flash-nano-banana-2-lite/" target="_blank" rel="noopener">says Lite brings better quality, faster speeds and lower costs</a> than the first Nano Banana. Its own guide also says Lite is <a href="https://ai.google.dev/gemini-api/docs/image-generation" target="_blank" rel="noopener">not optimized for multiple reference inputs or multi-turn sequential editing</a>, meaning prompts that combine several source pictures, or a user who refines one image over several messages. A test set made only of single text prompts would miss both.</p>
+
+            <p>Code that rebuilds the conversation history itself may need a change as well. Google's guide says to <a href="https://ai.google.dev/gemini-api/docs/generate-content/image-generation" target="_blank" rel="noopener">pass back the thought signature</a> in each response exactly as received, and warns that the next response may fail without it.</p>
+
+            <p>Take a sample of real requests that you are allowed to reuse, and run it on both models while the old one still answers. Include your longest editing conversations, the requests with the most attached images, any text that must be spelled correctly inside a picture, and each aspect ratio you use. Have someone judge the pairs without knowing which model made which, and record failed or empty responses, latency and tokens billed.</p>
+
+            <p>If Lite fails the editing cases, or you need more than 1K, add <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/" target="_blank" rel="noopener">Nano Banana 3</a>, released on December 8, to the same test run. Google's <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">pricing page</a> describes it as an image generation and conversational editing model, with search grounding and output up to 8K. It lists a 1K image at the same price as Lite's, but input is $1.50 per million tokens and text and thinking output $7.50. Choose from the measured cost per accepted image.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Anthropic and Google</h2>
+            <ul>
+                <li><a href="gemini-helium-check-before-switching.html">Test Gemini Helium at a lower thinking level than you run Hydrogen</a></li>
+                <li><a href="claude-opus-45-retirement-migration.html">Claude Opus 4.5 retires January 22: fix these requests before moving</a></li>
+                <li><a href="gemini-flash-introductory-price-ends.html">Gemini 3.8 Flash list price doubles on January 1, 2027</a></li>
+                <li><a href="opus-refusals-need-a-fallback-plan.html">Claude Opus 5.6 refusals return HTTP 200, so check the stop reason</a></li>
+                <li><a href="sonnet-5-6-same-price-breaking-changes.html">Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5</a></li>
+                <li><a href="topics/anthropic-and-google-models.html">All articles in Anthropic and Google</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
