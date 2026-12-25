@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Without a traffic router, a 5% canary can mean 20% of pods | Ni Yao</title>
+    <meta name="description" content="Argo Rollouts approximates canary weights with whole pods when no traffic router is set. See what a 5% step becomes at 3 to 20 replicas.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/canary-weight-is-a-pod-count">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/canary-weight-is-a-pod-count">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Without a traffic router, a 5% canary can mean 20% of pods">
+    <meta property="og:description" content="Argo Rollouts approximates canary weights with whole pods when no traffic router is set. See what a 5% step becomes at 3 to 20 replicas.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Without a traffic router, a 5% canary can mean 20% of pods</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>If an Argo Rollouts canary has no traffic router, the number in <code>setWeight</code> is a target that the controller approximates with whole pods. With four replicas and default settings, a 5% step runs one new pod beside four old ones, which puts 20% of the pods on the new version. Check that figure before you treat a small first step as a small risk.</p>
+            <p>A canary release sends a new version to a small part of production first. Argo Rollouts is a Kubernetes controller that runs such a release in steps. A traffic router is a component such as a service mesh or ingress controller that can split requests by percentage. Without one, Argo Rollouts relies on an ordinary Kubernetes Service, and <a href="https://argo-rollouts.readthedocs.io/en/stable/features/traffic-management/" target="_blank" rel="noopener">the only control over the split is the replica counts</a> of the old and new versions.</p>
+
+            <h2>What a 5% step becomes</h2>
+            <p>The table applies the <a href="https://github.com/argoproj/argo-rollouts/blob/v1.11.0/utils/replicaset/canary.go" target="_blank" rel="noopener">replica calculation in version 1.11.0</a> to a <code>setWeight: 5</code> step. <code>maxSurge</code> is the number of extra pods the rollout may create, and it <a href="https://argo-rollouts.readthedocs.io/en/stable/features/canary/" target="_blank" rel="noopener">defaults to 25%</a>, rounded up to a whole pod. Each cell shows new pods, old pods and the new version's share of pods once they are all available.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Replicas</th><th scope="col">Default maxSurge</th><th scope="col">maxSurge: 0</th></tr></thead>
+            <tbody>
+            <tr><td>3</td><td data-label="Default maxSurge">1 new, 3 old (25%)</td><td data-label="maxSurge: 0">1 new, 2 old (33.3%)</td></tr>
+            <tr><td>4</td><td data-label="Default maxSurge">1 new, 4 old (20%)</td><td data-label="maxSurge: 0">1 new, 3 old (25%)</td></tr>
+            <tr><td>5</td><td data-label="Default maxSurge">1 new, 5 old (16.7%)</td><td data-label="maxSurge: 0">1 new, 4 old (20%)</td></tr>
+            <tr><td>10</td><td data-label="Default maxSurge">1 new, 10 old (9.1%)</td><td data-label="maxSurge: 0">1 new, 9 old (10%)</td></tr>
+            <tr><td>20</td><td data-label="Default maxSurge">1 new, 19 old (5%)</td><td data-label="maxSurge: 0">1 new, 19 old (5%)</td></tr>
+            </tbody>
+            </table>
+            <p>The one-pod minimum comes from a rule in the same code. With two or more replicas, a small weight above zero always gets at least one new pod, so rounding never takes a small canary down to zero.</p>
+            <p>The difference matters in request terms. Suppose a service takes 200 requests a second, spread evenly, and the step pauses for 10 minutes. A true 5% would expose 6,000 requests to the new version. A 20% share exposes 24,000.</p>
+
+            <h2>Pod share is still not request share</h2>
+            <p>In its default iptables mode, kube-proxy, the part of Kubernetes that sets up Service forwarding on each node, installs rules that <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/" target="_blank" rel="noopener">pick a backend pod at random</a> unless session affinity says otherwise. The choice is made per connection, not per request. gRPC runs over HTTP/2, which <a href="https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/" target="_blank" rel="noopener">sends many requests over one long-lived connection</a>, so requests stay with the pod that the connection reached. Clients that opened connections before the rollout can keep using old pods, because connection-level balancers <a href="https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md" target="_blank" rel="noopener">cannot quickly shift load to new servers</a> while clients hold HTTP/2 connections open. The canary may then see much less traffic than its pod share. A quiet error graph proves little in that case. Look at the request count on the new pods.</p>
+            <p>The <code>kubectl argo rollouts get rollout</code> command prints both <code>SetWeight</code> and <code>ActualWeight</code>. Without a traffic router, <a href="https://github.com/argoproj/argo-rollouts/blob/v1.11.0/pkg/kubectl-argo-rollouts/info/rollout_info.go" target="_blank" rel="noopener">ActualWeight is computed from available pods</a>. It will reveal the rounding, but it does not measure requests.</p>
+
+            <h2>Getting closer to a real 5%</h2>
+            <p>One option is more replicas, since one new pod in 20 is exactly 5% of the pods. That helps only if the service justifies the capacity, and an autoscaler that changes the replica count also changes what each step can express.</p>
+            <p>The other option is a traffic router. Argo Rollouts <a href="https://argo-rollouts.readthedocs.io/en/stable/features/traffic-management/" target="_blank" rel="noopener">supports several</a>, including Istio, the AWS Load Balancer Controller and Traefik, plus Gateway API through a plugin system that <a href="https://github.com/argoproj/argo-rollouts/blob/v1.11.0/docs/features/traffic-management/plugins.md" target="_blank" rel="noopener">the 1.11 docs label beta</a>. Avoid the NGINX option for new setups. It <a href="https://argo-rollouts.readthedocs.io/en/stable/features/traffic-management/nginx/" target="_blank" rel="noopener">relies on Ingress NGINX</a>, which <a href="https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/" target="_blank" rel="noopener">the Kubernetes project retired in March 2026</a> and no longer patches.</p>
+            <p>With a router, the weight is set independently of pod counts. The cost is capacity, because by default the old version stays fully scaled during the rollout. The <code>dynamicStableScale</code> setting <a href="https://argo-rollouts.readthedocs.io/en/stable/features/canary/" target="_blank" rel="noopener">scales it down as weight shifts</a>, which saves pods but gives up some of the instant fallback. The controller still sizes the new version's pods to match its weight unless you override that with <code>setCanaryScale</code>. Use it carefully: the documentation shows a sequence that <a href="https://argo-rollouts.readthedocs.io/en/stable/features/canary/" target="_blank" rel="noopener">sends 90% of traffic to 10% of the pods</a>.</p>
+            <p>If you stay without a router, write the steps as the shares your replica count can produce, such as 20% for four replicas with default surge. The manifest will then state the pod share that production gets, and reviewers can decide whether that exposure is acceptable.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="hpa-scale-to-zero-limits.html">HPA scale to zero works when demand is visible outside the pods</a></li>
+                <li><a href="etcd-full-database-recovery-order.html">A full etcd needs a defrag and a disarm before it takes writes</a></li>
+                <li><a href="pdb-unhealthy-pods-block-node-drains.html">A disruption budget can block node drains when pods are already broken</a></li>
+                <li><a href="check-in-place-pod-resize-status.html">An accepted Kubernetes pod resize may not have happened yet</a></li>
+                <li><a href="argo-cd-36-upgrade-checks.html">Check charts and diffs before upgrading to Argo CD 3.6</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

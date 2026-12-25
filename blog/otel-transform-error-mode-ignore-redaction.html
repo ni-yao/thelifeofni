@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A failed redaction no longer stops a record in the OpenTelemetry Collector | Ni Yao</title>
+    <meta name="description" content="The OpenTelemetry Collector's transform processor now defaults to error_mode ignore. Check redaction, filter and routing rules that can fail open.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/otel-transform-error-mode-ignore-redaction">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/otel-transform-error-mode-ignore-redaction">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A failed redaction no longer stops a record in the OpenTelemetry Collector">
+    <meta property="og:description" content="The OpenTelemetry Collector's transform processor now defaults to error_mode ignore. Check redaction, filter and routing rules that can fail open.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A failed redaction no longer stops a record in the OpenTelemetry Collector</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>If your OpenTelemetry Collector removes passwords or other sensitive fields with OTTL (the OpenTelemetry Transformation Language) statements, check what happens when one of them fails. The transform processor's default <code>error_mode</code> is now <code>ignore</code>, which <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md" target="_blank" rel="noopener">logs the error and continues with the next statement</a>. The record stays in the pipeline, possibly with the sensitive field still in it.</p>
+
+            <p>The old default, <code>propagate</code>, returned the error up the pipeline and <a href="https://opentelemetry.io/blog/2026/transform-processor-v1/" target="_blank" rel="noopener">dropped the whole payload</a>, valid records included. The new default is kinder to availability, and the documentation recommends it. For a rule that protects data, it trades a visible loss for a quiet leak.</p>
+
+            <h2>The default changed before version 1</h2>
+
+            <p>The project <a href="https://opentelemetry.io/blog/2026/transform-processor-v1/" target="_blank" rel="noopener">announced a stable transform processor</a> for traces, metrics and logs on December 15, 2026, and calls the new default the change most users will notice. The switch itself is older. According to the <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>, the transform and filter processors moved to <code>ignore</code> in version 0.153.0, where a feature gate (an on/off switch for new behavior) could restore the old default. Version 0.157.0 made the change permanent.</p>
+
+            <p>So an upgrade from 0.152.0 or earlier changes the behavior of any transform or filter configuration that never set <code>error_mode</code>. Both gates have since been removed. If you used one to keep the old default, set <code>error_mode: propagate</code> explicitly and drop the gate from the <code>--feature-gates</code> flag before you upgrade.</p>
+
+            <h2>One bad line of JSON is enough</h2>
+
+            <p>Suppose a service writes JSON logs, and you parse each body and delete its <code>password</code> key. A line that arrives cut off is not valid JSON, and the <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/pkg/ottl/ottlfuncs/README.md" target="_blank" rel="noopener">ParseJSON function returns an error</a> for it. Under <code>ignore</code>, the body remains a string. <code>delete_key</code> <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/pkg/ottl/ottlfuncs/README.md" target="_blank" rel="noopener">removes keys from a map</a>, and there is no map here, so the text is not redacted.</p>
+
+            <p>You can close that gap without giving up the rest of the batch. Add a last statement that overwrites every body that is not a map.</p>
+
+            <pre class="code-block"><code>processors:
+  transform/redact:
+    error_mode: ignore
+    log_statements:
+      - statements:
+          - set(log.body, ParseJSON(log.body)) where IsString(log.body)
+          - delete_key(log.body, "password")
+          - set(log.body, "[non-object body removed]") where not IsMap(log.body)</code></pre>
+
+            <p>This suits only a pipeline where every body should be a JSON object, because anything else, plain text included, is replaced too. It also removes only a top-level <code>password</code> key, so nested fields and other names need their own statements.</p>
+
+            <p>The other choice is <code>error_mode: propagate</code>. You can <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/transformprocessor/README.md" target="_blank" rel="noopener">set it on one group of statements</a> and leave cosmetic cleanup on <code>ignore</code>. That fails closed when a statement errors, at the price of dropping every record in the same payload. It does nothing for a record that a <code>where</code> clause skips, because skipping is not an error.</p>
+
+            <h2>Check filter and routing rules too</h2>
+
+            <p>The same question applies wherever an OTTL condition decides where data goes.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Component</th><th scope="col">If a condition errors under <code>ignore</code></th><th scope="col">What to look for</th></tr></thead>
+            <tbody>
+            <tr><td>Transform processor</td><td data-label="If a condition errors under ignore">The failed statement is skipped and the next one runs</td><td data-label="What to look for">Fields you meant to remove or mask</td></tr>
+            <tr><td><a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/filterprocessor/README.md" target="_blank" rel="noopener">Filter processor</a></td><td data-label="If a condition errors under ignore">Evaluation moves to the next condition</td><td data-label="What to look for">Data you meant to drop that no other condition catches</td></tr>
+            <tr><td><a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/routingconnector/README.md" target="_blank" rel="noopener">Routing connector</a></td><td data-label="If a condition errors under ignore">The item <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CHANGELOG.md" target="_blank" rel="noopener">counts as unmatched</a>: later rules are tried, then the default pipelines</td><td data-label="What to look for">Where later rules and the default pipelines export, and who can read it</td></tr>
+            </tbody>
+            </table>
+
+            <p>The routing connector has also defaulted to <code>ignore</code> since version 0.157.0. If you use it to keep one tenant's or one region's data apart, treat later rules and the default pipelines as places that data can reach by mistake.</p>
+
+            <p>Then make failures visible. The transform processor <a href="https://opentelemetry.io/blog/2026/transform-processor-v1/" target="_blank" rel="noopener">emits no metrics of its own</a>, and under <code>ignore</code> each failed statement is logged at warn level. Alert on those warnings from the Collector's logs, and do not use <code>silent</code> on a rule that matters, since it skips the error without logging it. Under <code>propagate</code>, watch the <code>otelcol_receiver_refused_*</code> metrics on the receiver that feeds the pipeline.</p>
+
+            <p>Before the next upgrade, send a deliberately truncated record with a fake secret through a test Collector and read what comes out of the exporter.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="tail-sampling-num-traces-decision-wait.html">Tail sampling defaults fit about 1,600 new traces a second</a></li>
+                <li><a href="grpc-calls-have-no-default-deadline.html">gRPC sets no deadline unless your code or config does</a></li>
+                <li><a href="otel-metric-cardinality-limit-overflow.html">OpenTelemetry Go 1.48 drops the variable that lifted the metric cap</a></li>
+                <li><a href="aws-restore-test-completed-not-validated.html">A completed AWS restore test has not checked your data</a></li>
+                <li><a href="prometheus-query-limits-alerting-rules.html">Prometheus query limits also apply to your alerting rules</a></li>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

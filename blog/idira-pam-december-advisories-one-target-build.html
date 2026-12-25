@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pick one build per component to cover Idira's December PAM advisories | Ni Yao</title>
+    <meta name="description" content="The December 2026 advisories for Idira (formerly CyberArk) PAM Self-Hosted list different fixed versions. Here are the builds that cover all of them.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idira-pam-december-advisories-one-target-build">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idira-pam-december-advisories-one-target-build">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pick one build per component to cover Idira's December PAM advisories">
+    <meta property="og:description" content="The December 2026 advisories for Idira (formerly CyberArk) PAM Self-Hosted list different fixed versions. Here are the builds that cover all of them.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pick one build per component to cover Idira's December PAM advisories</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run the self-hosted edition of Idira privileged access management (PAM), do not stop patching at the first fixed version you find. Palo Alto Networks published ten Idira advisories on December 9, 2026, and their fixed builds differ, so an upgrade that closes one flaw can leave another open.</p>
+            <p>Idira, <a href="https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/guides/idira/idira-training-certification-transition-guide.pdf" target="_blank" rel="noopener">formerly CyberArk</a>, is the identity security platform that Palo Alto Networks <a href="https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-introduces-idira--the-next-generation-identity-security-platform-built-for-the-ai-enterprise" target="_blank" rel="noopener">announced on May 12, 2026</a>. PAM controls who can use administrator accounts. Eight of the advisories cover three <a href="https://live.paloaltonetworks.com/t5/pam-saas-articles/differences-in-solution-approaches-between-pam-self-hosted-and/ta-p/1427196" target="_blank" rel="noopener">PAM components</a>: the Digital Vault, which stores the credentials, Password Vault Web Access (PVWA), its web portal, and Privileged Session Manager (PSM), which isolates and manages administrator sessions.</p>
+            <h2>One advisory's fixed build may not satisfy the next</h2>
+            <p>This table lists the first unaffected version in each release line as of December 25, 2026, grouped by the component that the linked advisory names.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Component and flaw</th><th scope="col">Applies when</th><th scope="col">15.2</th><th scope="col">14.6</th><th scope="col">14.2</th><th scope="col">14.0</th></tr></thead>
+            <tbody>
+            <tr><td>Vault: a certificate lets a user gain privileges (<a href="https://security.paloaltonetworks.com/CVE-2026-0334" target="_blank" rel="noopener">0334</a>)</td><td data-label="Applies when">PKI login on PVWA</td><td data-label="15.2">15.2.6</td><td data-label="14.6">14.6.11</td><td data-label="14.2">14.2.13</td><td data-label="14.0">14.0.14</td></tr>
+            <tr><td>Vault: capture of other users' credentials (<a href="https://security.paloaltonetworks.com/CVE-2026-0335" target="_blank" rel="noopener">0335</a>)</td><td data-label="Applies when">Any configuration</td><td data-label="15.2">15.2.5</td><td data-label="14.6">14.6.10</td><td data-label="14.2">14.2.12</td><td data-label="14.0">14.0.13</td></tr>
+            <tr><td>Vault: sensitive data in deployment logs (<a href="https://security.paloaltonetworks.com/CVE-2026-0336" target="_blank" rel="noopener">0336</a>)</td><td data-label="Applies when">Deployment automation used</td><td data-label="15.2">15.2.6</td><td data-label="14.6">14.6.11</td><td data-label="14.2">14.2.13</td><td data-label="14.0">14.0.14</td></tr>
+            <tr><td>Vault: sign-in with elevated privileges (<a href="https://security.paloaltonetworks.com/CVE-2026-0339" target="_blank" rel="noopener">0339</a>)</td><td data-label="Applies when">FIDO login on PVWA</td><td data-label="15.2">15.2.5</td><td data-label="14.6">14.6.10</td><td data-label="14.2">not listed</td><td data-label="14.0">not listed</td></tr>
+            <tr><td>Vault: code execution (<a href="https://security.paloaltonetworks.com/CVE-2026-0340" target="_blank" rel="noopener">0340</a>)</td><td data-label="Applies when">Any configuration</td><td data-label="15.2">15.2.5</td><td data-label="14.6">14.6.10</td><td data-label="14.2">14.2.12</td><td data-label="14.0">14.0.13</td></tr>
+            <tr><td>PVWA: attacker acts as a user who clicks a malicious link (<a href="https://security.paloaltonetworks.com/CVE-2026-0332" target="_blank" rel="noopener">0332</a>)</td><td data-label="Applies when">SAML login on PVWA</td><td data-label="15.2">15.2.4</td><td data-label="14.6">14.6.7</td><td data-label="14.2">14.2.9</td><td data-label="14.0">14.0.11</td></tr>
+            <tr><td>PVWA: sensitive data in deployment logs (<a href="https://security.paloaltonetworks.com/CVE-2026-0338" target="_blank" rel="noopener">0338</a>)</td><td data-label="Applies when">Deployment automation used</td><td data-label="15.2">15.2.4</td><td data-label="14.6">14.6.7</td><td data-label="14.2">14.2.9</td><td data-label="14.0">14.0.11</td></tr>
+            <tr><td>PSM: sensitive data in deployment logs (<a href="https://security.paloaltonetworks.com/CVE-2026-0337" target="_blank" rel="noopener">0337</a>)</td><td data-label="Applies when">Deployment automation used</td><td data-label="15.2">15.2.3</td><td data-label="14.6">14.6.5</td><td data-label="14.2">14.2.6</td><td data-label="14.0">not listed</td></tr>
+            </tbody>
+            </table>
+            <p>Read down the columns for each component. The Digital Vault targets are 15.2.6, 14.6.11, 14.2.13 and 14.0.14, or anything later in the same line. PVWA needs at least 15.2.4, 14.6.7, 14.2.9 or 14.0.11, and PSM at least 15.2.3, 14.6.5 or 14.2.6.</p>
+            <p>The PSM advisory has no row for 14.0, but the vendor's <a href="https://www.cve.org/CVERecord?id=CVE-2026-0337" target="_blank" rel="noopener">CVE record</a>, last updated on December 10, gives 14.0.6 for that line. The record also still says 14.6.6, which the advisory corrected to 14.6.5 on December 15.</p>
+            <p>Version 15.0 is listed as affected with no fixed 15.0 build, so plan a move to 15.2, for which the vendor <a href="https://live.paloaltonetworks.com/t5/pam-self-hosted-articles/idira-privileged-access-manager-self-hosted-v15-2-release/ta-p/1427457" target="_blank" rel="noopener">requires this upgrade order</a>: Digital Vault, PVWA, Central Policy Manager (CPM, which manages passwords), then PSM. The advisories tell users of older unsupported versions to upgrade as well. Check each component separately, because a patched Vault says nothing about an older PVWA or PSM.</p>
+            <h2>A Medium label sits on a Vault code execution flaw</h2>
+            <p><a href="https://security.paloaltonetworks.com/CVE-2026-0340" target="_blank" rel="noopener">CVE-2026-0340</a> lets a signed-in user with low privileges run code on the Vault server, in any configuration. It is labeled Medium, with a score of 6.3, but its base score is 8.7, in the High range, and the vendor lists its suggested urgency as highest.</p>
+            <p>The gap comes from the scoring method. In version 4.0 of the Common Vulnerability Scoring System, the <a href="https://www.first.org/cvss/v4.0/specification-document" target="_blank" rel="noopener">base score</a> assumes a reasonable worst case, while the lower figure also accounts for threat information, here that no exploit or attack has been reported. A queue that sorts only by the severity word could leave this one waiting.</p>
+            <p>Palo Alto Networks says it knows of no malicious exploitation of these flaws, and the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA catalog of exploited vulnerabilities</a>, in its December 23 release, listed none of them.</p>
+            <h2>Upgrading leaves sensitive data in old logs</h2>
+            <p>For the three deployment log flaws, a new build stops further exposure but does not clean what was already written. After upgrading, the advisories say to change the administrator password for the <a href="https://security.paloaltonetworks.com/CVE-2026-0336" target="_blank" rel="noopener">Vault</a>, <a href="https://security.paloaltonetworks.com/CVE-2026-0337" target="_blank" rel="noopener">PSM</a> or <a href="https://security.paloaltonetworks.com/CVE-2026-0338" target="_blank" rel="noopener">PVWA</a>, and to delete or restrict access to the logs where the automation ran. That includes Windows event logs and deployment job output, so look in your pipeline tool as well as on the servers.</p>
+            <p>If the upgrade has to wait, some exposure can be reduced. For the credential capture flaw, the advisory suggests limiting <a href="https://security.paloaltonetworks.com/CVE-2026-0335" target="_blank" rel="noopener">TCP port 1858</a> to authorized CPM and PVWA addresses, and outbound directory (LDAP) connections from CPM servers to approved domain controllers. Map your own connections first: the vendor's <a href="https://github.com/cyberark/pas-on-cloud/blob/v15.2/aws/PAS-network-environment-NAT.json" target="_blank" rel="noopener">AWS template for 15.2</a> opens that Vault port to PSM and other Vaults too, so a rule for CPM and PVWA alone would cut those off.</p>
+            <p>For SAML, the advisory suggests accepting only the <a href="https://security.paloaltonetworks.com/CVE-2026-0332" target="_blank" rel="noopener">newer API login endpoint</a>. For FIDO, it suggests <a href="https://security.paloaltonetworks.com/CVE-2026-0339" target="_blank" rel="noopener">another login method</a>. No workaround is listed for the code execution, certificate or log flaws.</p>
+            <h2>Secrets Manager has its own fixed versions</h2>
+            <p>The other two advisories cover the Credential Provider and Central Credential Provider, from which applications retrieve passwords. Move to 15.2.1 or 14.2.8. One flaw lets an application <a href="https://security.paloaltonetworks.com/CVE-2026-0341" target="_blank" rel="noopener">keep retrieving credentials</a> after an administrator restricted its access, so after upgrading I would retest any access you revoked before the upgrade. The other affects the <a href="https://security.paloaltonetworks.com/CVE-2026-0333" target="_blank" rel="noopener">Windows installer</a> when an attacker can intercept network traffic, so install only from a trusted network segment until you have the fixed package.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="idira-agent-identity-ga-only-enforces-at-gateway.html">Idira agent identity is enforced at the gateway, so trace your agents</a></li>
+                <li><a href="idira-psmp-to-sia-ssh-check-network-devices-and-ca.html">Idira Privilege Cloud's PSMP deadline: check network gear and SSH trust</a></li>
+                <li><a href="idira-x509-svid-pin-spiffe-id-in-aws.html">Pin the SPIFFE ID before AWS trusts Idira's workload certificates</a></li>
+                <li><a href="idira-mcp-registration-relies-on-deprecated-dcr.html">Idira's automatic MCP registration relies on a method MCP has deprecated</a></li>
+                <li><a href="trust-protection-foundation-upgrade-deletions.html">Trust Protection Foundation 26.2 deletes older composite certificates</a></li>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

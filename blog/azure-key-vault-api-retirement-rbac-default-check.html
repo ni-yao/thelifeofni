@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Key Vault's 2027 API cutoff can change how new vaults grant access | Ni Yao</title>
+    <meta name="description" content="Azure retires old Key Vault management API versions on February 27, 2027. Which CLI, PowerShell, Terraform and Bicep setups to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-key-vault-api-retirement-rbac-default-check">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-key-vault-api-retirement-rbac-default-check">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Azure Key Vault's 2027 API cutoff can change how new vaults grant access">
+    <meta property="og:description" content="Azure retires old Key Vault management API versions on February 27, 2027. Which CLI, PowerShell, Terraform and Bicep setups to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Azure Key Vault's 2027 API cutoff can change how new vaults grant access</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>On February 27, 2027, Azure retires <a href="https://learn.microsoft.com/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">every Key Vault control plane API version older than 2026-02-01</a>. The control plane is the management side, where you create and configure vaults, so the thing to find is any template, script or tool that still calls it with an old version. A second change travels with the fix. From version 2026-02-01, a new vault uses Azure role-based access control (RBAC, permissions granted through Azure role assignments) unless the request asks for access policies, the older list of permissions kept on the vault itself.</p>
+
+            <p>Applications that only read secrets or use keys are outside this retirement. Microsoft's migration guide says <a href="https://learn.microsoft.com/azure/key-vault/general/migrate-api-version" target="_blank" rel="noopener">data plane APIs are not affected</a>, and that existing vaults remain after the date but can be managed only with 2026-02-01 or later.</p>
+
+            <h2>Which tools need an upgrade</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Tool</th><th scope="col">What to run</th><th scope="col">A new vault with no access model specified</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Azure CLI</td><td data-label="What to run">2.90.0 or later</td><td data-label="A new vault with no access model specified">RBAC, a CLI default since 2.61.0</td></tr>
+            <tr><td>Azure PowerShell</td><td data-label="What to run">16.3.0 or later</td><td data-label="A new vault with no access model specified">RBAC, a default since 12.0.0 (Az.KeyVault 6.0.0)</td></tr>
+            <tr><td>Terraform azurerm</td><td data-label="What to run">4.81.0 or later, including 5.x</td><td data-label="A new vault with no access model specified">Access policies in 4.x; in 5.x the setting is required</td></tr>
+            <tr><td>ARM, Bicep, REST</td><td data-label="What to run"><code>apiVersion</code> 2026-02-01 or a later stable version</td><td data-label="A new vault with no access model specified">RBAC, the new service default</td></tr>
+            </tbody>
+            </table>
+
+            <p>The minimum CLI and PowerShell versions come from <a href="https://learn.microsoft.com/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">Microsoft's planning page</a>. If you upgrade from before <a href="https://github.com/Azure/azure-cli/blob/dev/src/azure-cli/HISTORY.rst" target="_blank" rel="noopener">CLI 2.61.0</a> or <a href="https://github.com/Azure/azure-powershell/blob/main/src/KeyVault/KeyVault/ChangeLog.md" target="_blank" rel="noopener">Az.KeyVault 6.0.0</a>, your scripts also start creating RBAC vaults unless they ask for access policies.</p>
+
+            <p>The Terraform azurerm provider <a href="https://github.com/hashicorp/terraform-provider-azurerm/blob/main/CHANGELOG-v4.md" target="_blank" rel="noopener">moved its Key Vault calls to 2026-02-01 in 4.81.0</a>, released July 14, 2026. Version 4.80.0 <a href="https://github.com/hashicorp/terraform-provider-azurerm/blob/v4.80.0/internal/services/keyvault/client/client.go" target="_blank" rel="noopener">still calls 2023 versions for vaults</a>, and so does <a href="https://github.com/hashicorp/terraform-provider-azurerm/blob/v3.117.1/internal/services/keyvault/client/client.go" target="_blank" rel="noopener">3.117.1</a>, the last 3.x release. In 4.81.0, <code>rbac_authorization_enabled</code> <a href="https://github.com/hashicorp/terraform-provider-azurerm/blob/v4.81.0/website/docs/r/key_vault.html.markdown" target="_blank" rel="noopener">still defaults to false</a>. From 5.0.0 <a href="https://github.com/hashicorp/terraform-provider-azurerm/blob/v5.16.0/website/docs/guides/5.0-upgrade-guide.html.markdown" target="_blank" rel="noopener">you have to set it</a>, so give existing vaults the value they already have.</p>
+
+            <p>If your own code manages vaults through an Azure SDK, check the management package, which is separate from the one that reads secrets. For .NET, the <a href="https://learn.microsoft.com/azure/key-vault/general/whats-new" target="_blank" rel="noopener">Key Vault release notes</a> ask for Azure.ResourceManager.KeyVault 1.4.0 or later. For Go they say only v2, but <a href="https://github.com/Azure/azure-sdk-for-go/blob/main/sdk/resourcemanager/keyvault/armkeyvault/CHANGELOG.md" target="_blank" rel="noopener">the package moved to 2026-02-01 in 2.0.2</a>.</p>
+
+            <h2>Templates are where the new default bites</h2>
+
+            <p>Suppose a Bicep module creates a vault, lists access policies, and never sets <code>enableRbacAuthorization</code>. You raise its <code>apiVersion</code> to 2026-02-01 to meet the deadline. The next environment built from it gets an RBAC vault that ignores those policies, so its applications need role assignments instead. The <a href="https://learn.microsoft.com/azure/templates/microsoft.keyvault/vaults" target="_blank" rel="noopener">template reference</a> still says that the default is false, but <a href="https://github.com/Azure/azure-rest-api-specs/blob/main/specification/keyvault/resource-manager/Microsoft.KeyVault/KeyVault/stable/2026-02-01/openapi.json" target="_blank" rel="noopener">the API specification for this version</a> sets it to true.</p>
+
+            <p>To keep access policies, <a href="https://learn.microsoft.com/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">set the property to false</a> when you create the vault. To accept RBAC, add the role assignments to the same module and test a fresh deployment. Redeploying over a vault that already exists will not show you the difference, because existing vaults <a href="https://learn.microsoft.com/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">keep their access model unless you explicitly change this property</a>. An explicit value in a shared module can therefore switch a vault that is in use, so check its model first.</p>
+
+            <h2>Keep the upgrade apart from any RBAC migration</h2>
+
+            <p>The retirement does not require existing vaults to move to RBAC. Microsoft <a href="https://learn.microsoft.com/azure/key-vault/general/access-control-default" target="_blank" rel="noopener">encourages the move but says that both models remain fully supported</a>. This Bash loop shows where each vault in the current subscription stands. False or None means access policies.</p>
+
+            <pre class="code-block"><code>az keyvault list --resource-type vault --query "[].name" --output tsv |
+while read -r vault; do
+  az keyvault show --name "$vault" --output tsv \
+    --query "{name:name, rbac:properties.enableRbacAuthorization}"
+done</code></pre>
+
+            <p>Do not shorten it to one <code>az keyvault list</code> for the whole subscription. Without a resource group, <a href="https://github.com/Azure/azure-cli/blob/azure-cli-2.94.1/src/azure-cli/azure/cli/command_modules/keyvault/_validators.py" target="_blank" rel="noopener">CLI 2.94.1 calls a general resource listing</a> that leaves this property out, so even RBAC vaults show no value.</p>
+
+            <p>If you do decide to migrate a vault, treat it as its own change. Switching to RBAC <a href="https://learn.microsoft.com/azure/key-vault/general/rbac-guide" target="_blank" rel="noopener">invalidates all access policy permissions</a>, and Microsoft warns of outages when equivalent roles are missing. Record who has which policy, assign the matching roles, and only then switch. Whoever does this needs <a href="https://learn.microsoft.com/azure/key-vault/general/rbac-migration" target="_blank" rel="noopener">permission to write both role assignments and the vault</a>.</p>
+
+            <p>For the deadline itself, I would search repositories for <code>Microsoft.KeyVault</code> and check the API version beside each hit. That covers Bicep, ARM JSON and hand-written REST calls, and also child resources such as <a href="https://learn.microsoft.com/azure/templates/microsoft.keyvault/vaults/secrets" target="_blank" rel="noopener"><code>Microsoft.KeyVault/vaults/secrets</code></a>, which carry their own version. Then look for pinned azurerm, CLI and PowerShell versions, including those baked into build agent images.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-blob-access-points-limits.html">Azure Blob access points are generally available in one region</a></li>
+                <li><a href="azure-cobalt-200-migration-checks.html">Check images and disk paths before moving to Azure Cobalt 200 VMs</a></li>
+                <li><a href="azure-user-bound-sas-entra-identity.html">A user-bound SAS makes a leaked storage URL useless on its own</a></li>
+                <li><a href="azure-blueprints-assignment-freeze.html">Azure Blueprints assignments freeze on December 31, 2026</a></li>
+                <li><a href="azure-postgresql-14-extended-support.html">Azure starts charging extra for PostgreSQL 14 on February 1, 2027</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
