@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceNow assists are also spent on testing and AI governance | Ni Yao</title>
+    <meta name="description" content="What ServiceNow's rate card charges beyond user requests: test runs, MCP calls, agent tool counts and a monthly fee for managed AI assets.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-assist-consumption-meter">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-assist-consumption-meter">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="ServiceNow assists are also spent on testing and AI governance">
+    <meta property="og:description" content="What ServiceNow's rate card charges beyond user requests: test runs, MCP calls, agent tool counts and a monthly fee for managed AI assets.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>ServiceNow assists are also spent on testing and AI governance</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>ServiceNow's assist, the unit that meters its generative AI, is spent on more than the answers users see. ServiceNow's <a href="https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/legal/servicenow-otto-overview.pdf" target="_blank" rel="noopener">current rate card</a>, effective December 17, 2026, also charges for testing, for calls between AI tools and for putting AI assets under governance. A forecast built from user requests alone will come up short.</p>
+
+            <p>The card, called the ServiceNow Otto Overview and <a href="https://www.servicenow.com/products/entitlements-packages.html" target="_blank" rel="noopener">formerly the Now Assist Overview</a>, says your number of assists is set by contract and counted across the account for 12 months at a time. Production and sub-production instances (copies used for development and testing) both draw on it, and ServiceNow may invoice use above the entitlement.</p>
+
+            <h2>Governance has a monthly fee per asset</h2>
+
+            <p>AI Control Tower, which ServiceNow also calls Super Intelligence Control Tower, is its product for inventorying and overseeing AI. The <a href="https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/legal/servicenow-otto-overview.pdf" target="_blank" rel="noopener">rate card</a> lists 200 assists for "Turning on the managed flag on an AI Asset", with a fee that applies monthly. The assets listed are AI systems, models, datasets and MCP servers (Model Context Protocol, a standard way for AI agents to reach tools). The rows for "Enterprise AI Assets" and "ServiceNow AI Assets" carry the same rate.</p>
+
+            <p>A <a href="https://www.servicenow.com/community/servicenow-otto-articles/manage-and-monitor-your-servicenow-ai-agents-in-si-control-tower/ta-p/3622699" target="_blank" rel="noopener">ServiceNow employee's guide</a> from November 2026 gives the cost as "200 assists per managed asset per month". Forty assets kept managed for a year would use 40 × 200 × 12, or 96,000 assists, before anyone asks an agent for anything. That is the price of 96,000 incident summaries.</p>
+
+            <p>Decide which assets need the flag, and check what else can set it. <a href="https://www.servicenow.com/docs/r/intelligent-experiences/disc-ai-managed-unmanaged.html" target="_blank" rel="noopener">ServiceNow's documentation</a> says automation rules can change the status, and starting a steward review makes an unmanaged asset managed. Then ask which meter your contract uses. A <a href="https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/legal/ai-control-tower-servicenow-subscription-unit-overview.pdf" target="_blank" rel="noopener">separate ServiceNow document</a> counts AI Control Tower assets in subscription units instead, one per asset.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Activity</th><th scope="col">Listed assists</th></tr></thead>
+            <tbody>
+            <tr><td>Case or incident summary, per request</td><td data-label="Listed assists">1</td></tr>
+            <tr><td>Call to ServiceNow's MCP server</td><td data-label="Listed assists">1</td></tr>
+            <tr><td>Records handled through that server outside a skill or agentic workflow, per 100 read or 20 changed</td><td data-label="Listed assists">1</td></tr>
+            <tr><td>Call and response through AI Gateway to a third-party MCP server</td><td data-label="Listed assists">1</td></tr>
+            <tr><td>Control Tower evaluation of a non-ServiceNow AI asset, per metric for each trace or span (a recorded run or a step in it)</td><td data-label="Listed assists">1</td></tr>
+            <tr><td>L1 IT Service Desk AI Specialist, per invocation</td><td data-label="Listed assists">15</td></tr>
+            <tr><td>Build Agent (the coding assistant), per user-initiated tool call</td><td data-label="Listed assists">25</td></tr>
+            <tr><td>Small, medium or large agentic workflow</td><td data-label="Listed assists">25, 50 or 150</td></tr>
+            <tr><td>Managed AI asset in AI Control Tower, monthly</td><td data-label="Listed assists">200</td></tr>
+            </tbody>
+            </table>
+
+            <h2>One extra tool call can triple an agent run</h2>
+
+            <p>An agentic workflow is a run in which AI agents call tools to finish a task, and each tool call counts as one action. The <a href="https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/legal/servicenow-otto-overview.pdf" target="_blank" rel="noopener">rate card</a> prices a run with 5 to 8 actions at 50 assists and one with 9 to 20 at 150. Actions past 20 start a new workflow.</p>
+
+            <p>Suppose an agent runs 1,000 times a month. At eight actions per run it uses 600,000 assists a year. At nine it uses 1.8 million. Count the tool calls in real test runs, not in the design diagram, and look hard at any agent that sits just above a boundary.</p>
+
+            <p>An <a href="https://www.servicenow.com/content/dam/servicenow-assets/public/en-us/doc-type/legal/sn-assist-overview.pdf" target="_blank" rel="noopener">older card, effective August 24, 2026</a> and still online, defines a small run as "Less than 4 actions" and a medium one as 5 to 8, which leaves exactly four unassigned. The December card counts 1 to 4 as small. If your contract follows the older one, I would get that reading into the order form.</p>
+
+            <h2>Test runs draw from the same pool</h2>
+
+            <p>A <a href="https://servicenow.com/community/now-assist-articles/best-practices-in-managing-ai-agents-skills-and-assists-in/ta-p/3569710" target="_blank" rel="noopener">ServiceNow employee's community guide</a> says that testing in AI Agent Studio (the agent builder), work in sub-production and evaluation runs all consume contracted assists. The rate card ties evaluation calls to the number of data records, so a large test set run after every prompt change belongs in the forecast.</p>
+
+            <p>To see current use, ServiceNow's <a href="https://www.servicenow.com/docs/r/brazil/platform-administration/monitoring-now-assist-usage.html" target="_blank" rel="noopener">documentation for the Brazil release</a> points to Admin, then Subscription Management, Subscriptions and Now Assist usage. The data is updated nightly and covers production and non-production instances, leaving out demo instances.</p>
+
+            <p>Nightly data is slow for a looping agent. The employee's <a href="https://servicenow.com/community/now-assist-articles/best-practices-in-managing-ai-agents-skills-and-assists-in/ta-p/3569710" target="_blank" rel="noopener">community guide</a> describes spike alerts that by default check every three hours and look for a 50% increase and at least 5,000 assists. Confirm they are configured and that someone receives them.</p>
+
+            <p>Before signing or renewing, ask which version of the rate card your contract follows and what an assist costs above the entitlement. A <a href="https://www.servicenow.com/community/servicenow-ai-platform-articles/now-assist-skills-vs-ai-agents-when-to-use-which-and-what-it/ta-p/3609686" target="_blank" rel="noopener">community guide posted in October 2026</a>, not an official ServiceNow document, says overage prices, pool sizes per tier and the dollar value of an assist are not published. A good answer names a price per assist, states what happens to unused assists and says how you will be warned before the pool runs out. A ServiceNow employee <a href="https://www.servicenow.com/community/servicenow-ai-platform-blog/now-assist-usage-in-subscription-management/ba-p/3616858" target="_blank" rel="noopener">wrote on November 2, 2026</a> that Subscription Management did not offer such alerts yet.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="servicenow-aws-agent-controls-preview.html">ServiceNow's new AWS agent controls are in preview, so set limits in AWS</a></li>
+                <li><a href="servicenow-autonomous-engineer-gates.html">Check three gates before planning on ServiceNow's Autonomous Engineer</a></li>
+                <li><a href="servicenow-craft-sharing-protocol.html">ServiceNow's CSP can prove a craft is intact, not that it is safe</a></li>
+                <li><a href="servicenow-brazil-catalog-role-acls.html">Check catalog role users before upgrading to ServiceNow Brazil</a></li>
+                <li><a href="servicenow-sandbox-escape-check-build.html">A ServiceNow patch number alone does not prove you have the fix</a></li>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

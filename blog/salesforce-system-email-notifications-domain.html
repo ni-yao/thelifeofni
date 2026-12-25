@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Allow notifications.force.com before Salesforce system email moves | Ni Yao</title>
+    <meta name="description" content="Salesforce password resets and other system emails move to a new domain in 2027. Which mail filters to change and how to test them in a sandbox.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/salesforce-system-email-notifications-domain">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/salesforce-system-email-notifications-domain">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Allow notifications.force.com before Salesforce system email moves">
+    <meta property="og:description" content="Salesforce password resets and other system emails move to a new domain in 2027. Which mail filters to change and how to test them in a sandbox.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Allow notifications.force.com before Salesforce system email moves</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/salesforce.html">Salesforce</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Salesforce is moving its system emails, such as <a href="https://salesforcebreak.com/2026/12/21/spring-27-release-updates/" target="_blank" rel="noopener">password resets and welcome emails</a>, from the salesforce.com domain to notifications.force.com. If your mail gateway or your users' inbox rules trust Salesforce mail by domain, add the new domain and its subdomains. Salesforce's <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=005461718&amp;type=1" target="_blank" rel="noopener">security requirements roadmap</a> lists the change for January 21 to April 21, 2027, under the instruction to add notifications.force.com to inbound email filter allowlists.</p>
+
+            <p>A company that does not filter inbound mail by sender domain can expect little to do. The work belongs to whoever runs email security, so a Salesforce admin should send them the dates and the domain.</p>
+
+            <h2>Sandboxes change first</h2>
+
+            <p>The roadmap gives only the overall window. Published summaries of Salesforce's release notes put existing sandboxes on <a href="https://www.saaskool.com/blog/salesforce-spring-27-release-updates-what-breaks-how-to-fix" target="_blank" rel="noopener">January 21, 2027</a>, and existing production orgs in <a href="https://salesforcebreak.com/2026/12/21/spring-27-release-updates/" target="_blank" rel="noopener">stages from March 22 to April 21</a>. An org is one Salesforce customer environment, and a sandbox is a copy of it for testing. The gap gives you about two months to find a filtering problem where it locks out testers and not the whole company.</p>
+
+            <p>The roadmap also names only the bare domain, but both summaries advise allowing <code>notifications.force.com</code> and <code>*.notifications.force.com</code>, which covers its subdomains. <a href="https://admiralbridge.com/important-salesforce-changes-you-need-to-know-coming-in-2027/" target="_blank" rel="noopener">A third summary</a> offers an entry that starts with an org's 18-character ID. That suggests each org sends from its own subdomain, so a filter that matches only the bare domain could miss the mail. Each org needs its own entry of that kind, so testing one in a sandbox proves nothing about production.</p>
+
+            <h2>Where an old domain rule can hide</h2>
+
+            <p>The gateway allowlist is the obvious place. I would also search these for salesforce.com, including <code>support@salesforce.com</code> and <code>noreply@salesforce.com</code>, the addresses that Salesforce <a href="https://help.salesforce.com/s/articleView?id=000381443&amp;type=1" target="_blank" rel="noopener">names as the senders</a> of password resets and login verification codes:</p>
+
+            <ul>
+            <li>mail transport rules that skip spam or phishing checks, or that add an external sender warning</li>
+            <li>quarantine exceptions in a second filtering product, if mail passes through two</li>
+            <li>mailbox or help desk rules that route messages by sender</li>
+            <li>security awareness material that tells users which sender domains Salesforce uses</li>
+            </ul>
+
+            <p>Add the new domain next to the old one rather than replacing it, because production keeps using salesforce.com until its own date. If the old rule skips filtering, do not copy it with only the domain changed. Microsoft's <a href="https://learn.microsoft.com/defender-office-365/create-safe-sender-lists-in-office-365" target="_blank" rel="noopener">safe sender guidance</a> says never to skip spam filtering on the sender domain alone, because attackers can spoof it, and adds a condition on the message's DMARC result, which shows whether the domain is genuine. Salesforce likewise <a href="https://help.salesforce.com/s/articleView?id=000384438&amp;type=1" target="_blank" rel="noopener">recommends relying on standards</a> such as SPF, DKIM and DMARC instead of IP allowlists.</p>
+
+            <p>The email domain verification that Salesforce rolled out in 2026 does not cover this. It concerns mail sent from domains that Salesforce does not own, such as your company's, which need <a href="https://help.salesforce.com/apex/HTViewSolution?id=005316090" target="_blank" rel="noopener">a DKIM key or a verified Authorized Email Domain</a>.</p>
+
+            <h2>Test with a password reset after January 21</h2>
+
+            <p>A password reset makes a convenient test because Salesforce's <a href="https://help.salesforce.com/s/articleView?id=000386389&amp;type=1" target="_blank" rel="noopener">email troubleshooting article</a> says that even the "No Email" deliverability setting, which blocks other outbound mail to and from users, lets password resets through. Pick a test user whose mailbox sits behind the same filters as real staff. Check the address in the user record first: Salesforce <a href="https://help.salesforce.com/s/articleView?id=000385817&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">adds a suffix</a>, <code>.invalid</code>, to most email addresses in a sandbox, and the user <a href="https://help.salesforce.com/s/articleView?id=005390303&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">must be logged in to verify</a> a corrected one.</p>
+
+            <p>Reset the password and look at the sender. If it is still salesforce.com, your sandbox has not switched yet. Otherwise check whether the message reached the inbox, the junk folder or quarantine. Test a login verification code as well, because a filter rule can stop codes while resets arrive.</p>
+
+            <p>If nothing arrives, the troubleshooting article suggests downloading the Salesforce email log, reading its delivery columns, and checking junk folders and allowlists on the receiving side. Read your gateway's message trace as well.</p>
+
+            <p>The dates can move. The roadmap's change log shows shifted dates for other items, so read it again before January 21. Unless Salesforce gives you a date for your own production org, tell users to expect the new sender at any time from March 22 to April 21.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Salesforce</h2>
+            <ul>
+                <li><a href="slack-get-head-body-400-deadline.html">Slack will reject GET requests with a body from February 17, 2027</a></li>
+                <li><a href="salesforce-api-versions-31-40-retirement.html">Find Salesforce API calls on versions 31 to 40 before Summer '28</a></li>
+                <li><a href="salesforce-chatgpt-beta-write-tool-controls.html">Salesforce in ChatGPT is still beta. Check the write tool first</a></li>
+                <li><a href="salesforce-agent-action-pricing-flow-triggers.html">A Salesforce trigger can make an agent's write cost 10 times as much</a></li>
+                <li><a href="salesforce-sso-password-fallback-mfa.html">SSO users need a Salesforce MFA method to keep password login</a></li>
+                <li><a href="topics/salesforce.html">All articles in Salesforce</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

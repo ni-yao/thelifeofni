@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decide what your SLO counts before you set its target | Ni Yao</title>
+    <meta name="description" content="Request-based and period-based SLOs can score the same failures very differently. A worked example, and what to check before you choose.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/request-vs-period-based-slos">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/request-vs-period-based-slos">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Decide what your SLO counts before you set its target">
+    <meta property="og:description" content="Request-based and period-based SLOs can score the same failures very differently. A worked example, and what to check before you choose.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Decide what your SLO counts before you set its target</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>A service level objective (SLO) is a reliability target over a stretch of time, and the failure it still allows is the error budget. Before you argue about whether the target should be 99% or 99.9%, decide what you are counting, because the same failed requests can use up the whole budget under one method and none of it under another.</p>
+
+            <p>A request-based SLO divides good requests by all requests in its time span. A period-based SLO, which Google Cloud calls windows-based, cuts the span into short slices, judges each slice good or bad, and divides good slices by all slices. The <a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener">Google SRE workbook's example</a> counts requests: 3 million in four weeks at a 99.9% success target leaves room for 3,000 errors. <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html" target="_blank" rel="noopener">Amazon CloudWatch Application Signals offers both</a>, and so does <a href="https://docs.cloud.google.com/monitoring/service-monitoring/concepts" target="_blank" rel="noopener">Google Cloud Monitoring</a>.</p>
+
+            <h2>Three failures, two different scores</h2>
+
+            <p>Take a made-up service that handles 10 million requests in 30 days, with a 99.9% target for the month. A one-minute slice is good if at least 99% of its requests succeed. The request-based budget is 10,000 failed requests. The period-based budget is 0.1% of 43,200 minutes, or 43.2 bad minutes. Traffic runs at 600 requests a minute at peak and 50 at night, and failed requests are still counted during an outage.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Failure</th><th scope="col">Failed requests</th><th scope="col">Request-based budget used</th><th scope="col">Period-based budget used</th></tr></thead>
+            <tbody>
+            <tr><td>Total outage, 30 minutes at peak</td><td data-label="Failed requests">18,000</td><td data-label="Request-based budget used">180%</td><td data-label="Period-based budget used">69%</td></tr>
+            <tr><td>Total outage, 30 minutes at night</td><td data-label="Failed requests">1,500</td><td data-label="Request-based budget used">15%</td><td data-label="Period-based budget used">69%</td></tr>
+            <tr><td>0.5% of requests fail, spread evenly over 100 peak hours</td><td data-label="Failed requests">18,000</td><td data-label="Request-based budget used">180%</td><td data-label="Period-based budget used">0%</td></tr>
+            </tbody>
+            </table>
+
+            <p>The two outages look identical to the period-based SLO because each spoils 30 slices, although one turned away 12 times as many requests. The slow fault is invisible to it: each affected minute is 99.5% successful, which clears the 99% bar, so none is bad. The request-based SLO counts all 18,000 failures and reports the month as missed.</p>
+
+            <p>Google's documentation warns that the windows-based form <a href="https://docs.cloud.google.com/monitoring/service-monitoring/concepts" target="_blank" rel="noopener">can hide the effects of "bursty" behavior</a>: a slice in which every call failed counts no more than a slice with one error too many, and a quiet slice weighs as much as a busy one.</p>
+
+            <h2>When slices are still the right unit</h2>
+
+            <p>A request count weights your reliability by traffic. That is what you want if every request matters equally, as it might for a checkout or payment call. It is less useful if the few callers at 3 a.m. matter as much as the daytime crowd, because the same outage costs far less budget at night. Counting slices gives each minute the same weight and yields a budget in minutes, which is easier to compare with a promise stated as downtime.</p>
+
+            <p>Sometimes the data decides. Google says that if your only raw metric is a latency percentile, such as the time under which 95% of requests finish, <a href="https://docs.cloud.google.com/monitoring/service-monitoring/concepts" target="_blank" rel="noopener">you must use a windows-based SLO</a>. A percentile does not tell you how many requests met your latency limit. For that you need telemetry such as a <a href="https://prometheus.io/docs/practices/histograms/" target="_blank" rel="noopener">histogram</a>, which counts requests by duration, with one bucket ending exactly at the limit.</p>
+
+            <h2>Check these before you commit</h2>
+
+            <p>Replay a few past incidents through both formulas, using your own traffic curve. If the two disagree about whether a month was missed, settle which answer your team would defend before the number can freeze releases. For a period-based SLO, write down the slice length and the per-slice threshold next to the target, because 99.9% of minutes means little without them: at a 99.9% threshold, the slow fault above would spoil all 6,000 of its minutes instead of none. Then look for a fault that stays just inside the threshold, and cover it with a second, request-based SLO or alert if it would hurt users.</p>
+
+            <p>For a request-based SLO, check where requests are counted. Google's workbook says that a measurement from the server log <a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener">"will miss requests that fail to reach the backend"</a>, so a total outage could look like a quiet hour. The budget is also a share of traffic, so it grows and shrinks as traffic does. In the <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html" target="_blank" rel="noopener">AWS worked example</a>, with an 85% goal over five days, a day of 24 requests with no failures takes the remaining budget from 0.6 requests overspent to 3 requests in hand. A forecast of how much budget is left therefore depends on a forecast of traffic.</p>
+
+            <p>Make the choice before you create the SLO. CloudWatch <a href="https://docs.aws.amazon.com/applicationsignals/latest/APIReference/API_UpdateServiceLevelObjective.html" target="_blank" rel="noopener">does not let you switch an existing SLO from one type to the other</a>, and <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html" target="_blank" rel="noopener">editing its period or threshold</a> invalidates its earlier results. Plan on creating a new SLO if you change your mind, and keep the old one running long enough to explain why the two numbers differ.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="error-budget-policy-before-breach.html">Decide what an empty error budget stops before it empties</a></li>
+                <li><a href="alerts-that-go-quiet-without-data.html">Decide what each alert does when its data stops arriving</a></li>
+                <li><a href="vendor-setting-is-a-production-change.html">A supplier account setting can break production without a deploy</a></li>
+                <li><a href="status-page-uptime-is-not-your-sli.html">A status page can show 100% uptime while your requests fail</a></li>
+                <li><a href="overload-outlives-its-trigger.html">An overload can outlast its trigger, so plan how to cut load</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

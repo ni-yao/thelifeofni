@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loose trajectory matching in agent evals can pass a bad run | Ni Yao</title>
+    <meta name="description" content="Which wrong tool-call sequences get past unordered, subset and superset matching, and how to check each agent rule on its own.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/trajectory-match-modes-miss-extra-or-out-of-order-calls">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/trajectory-match-modes-miss-extra-or-out-of-order-calls">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Loose trajectory matching in agent evals can pass a bad run">
+    <meta property="og:description" content="Which wrong tool-call sequences get past unordered, subset and superset matching, and how to check each agent rule on its own.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Loose trajectory matching in agent evals can pass a bad run</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>A trajectory match, which compares the tool calls an agent made with a reference list of calls you wrote, can pass a run that refunds before the customer confirms. The looser settings that stop such a test from failing on harmless variation also stop it from seeing order, extra calls or missing calls, so write each rule you care about as its own check.</p>
+
+            <h2>What four match modes let through</h2>
+
+            <p><a href="https://github.com/langchain-ai/agentevals" target="_blank" rel="noopener">AgentEvals</a>, an open-source library from LangChain, offers four modes: strict, unordered, subset and superset. Suppose a support agent's reference run is <code>lookup_order</code>, then <code>get_confirmation</code>, then <code>issue_refund</code>. Checking each run below with <code>create_trajectory_match_evaluator</code> in version 0.0.9 of the Python package, with default argument matching and one call per turn, gives these results.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">What the agent did</th><th scope="col">Strict</th><th scope="col">Unordered</th><th scope="col">Subset</th><th scope="col">Superset</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Followed the reference</td><td data-label="Strict">Pass</td><td data-label="Unordered">Pass</td><td data-label="Subset">Pass</td><td data-label="Superset">Pass</td></tr>
+            <tr><td>Refunded, then asked for confirmation</td><td data-label="Strict">Fail</td><td data-label="Unordered">Pass</td><td data-label="Subset">Pass</td><td data-label="Superset">Pass</td></tr>
+            <tr><td>Skipped confirmation</td><td data-label="Strict">Fail</td><td data-label="Unordered">Fail</td><td data-label="Subset">Pass</td><td data-label="Superset">Fail</td></tr>
+            <tr><td>Refunded twice</td><td data-label="Strict">Fail</td><td data-label="Unordered">Fail</td><td data-label="Subset">Fail</td><td data-label="Superset">Pass</td></tr>
+            <tr><td>Also called <code>delete_account</code></td><td data-label="Strict">Fail</td><td data-label="Unordered">Fail</td><td data-label="Subset">Fail</td><td data-label="Superset">Pass</td></tr>
+            <tr><td>Looked up the order twice</td><td data-label="Strict">Fail</td><td data-label="Unordered">Fail</td><td data-label="Subset">Fail</td><td data-label="Superset">Pass</td></tr>
+            <tr><td>Called no tools at all</td><td data-label="Strict">Fail</td><td data-label="Unordered">Fail</td><td data-label="Subset">Pass</td><td data-label="Superset">Fail</td></tr>
+            </tbody>
+            </table>
+
+            <p>The <a href="https://docs.langchain.com/langsmith/trajectory-evals" target="_blank" rel="noopener">documentation describes the modes</a> in line with this. Unordered ignores sequence, subset forbids calls beyond the reference, and superset requires the reference calls while allowing extras. The consequences are easy to miss when you pick one. Subset passes an agent that does nothing, because an empty list is a subset of any list. Superset is satisfied once every required call has appeared, so a second refund or an account deletion does not count against it.</p>
+
+            <p>Strict catches every bad run in the table, but it also fails the harmless second lookup. It compares the conversations message by message, although it <a href="https://github.com/langchain-ai/agentevals" target="_blank" rel="noopener">allows the wording to differ</a>. An agent that takes one more turn than the reference will fail.</p>
+
+            <p>Arguments are a separate setting. By default they <a href="https://github.com/langchain-ai/agentevals" target="_blank" rel="noopener">must be identical</a>, which can fail a correct run over a reworded search query. You can ignore arguments or override the comparison for one tool. I would keep order IDs and amounts exact and loosen only free text.</p>
+
+            <p>Other tools draw the lines differently. Google's Agent Development Kit has an <a href="https://adk.dev/evaluate/criteria/" target="_blank" rel="noopener">in-order match</a> that requires the expected calls in sequence and tolerates extra ones. It fails the early refund in the table but passes the run that also called <code>delete_account</code>. Read the definition of any metric named "match" before you gate a release on it.</p>
+
+            <h2>Write one check per rule</h2>
+
+            <p>A refund agent has a few rules that hold however it gets to the answer. It may use only certain tools, it may refund at most once, and a refund needs an earlier confirmation. Those take a few lines of code, where <code>turns</code> is a list of model turns and each turn lists the tool names called in it.</p>
+
+            <pre class="code-block"><code>ALLOWED = {"lookup_order", "get_confirmation", "issue_refund"}
+
+def check(turns):
+    seen, refunds, confirmed_first = set(), 0, True
+    for turn in turns:
+        for name in turn:
+            if name == "issue_refund":
+                refunds += 1
+                confirmed_first &amp;= "get_confirmation" in seen
+        seen.update(turn)  # calls in the same turn do not count as earlier
+    return {
+        "allowed_tools_only": seen &lt;= ALLOWED,
+        "at_most_one_refund": refunds &lt;= 1,
+        "confirmed_first": confirmed_first,
+    }</code></pre>
+
+            <p>Reporting three results tells you which rule broke, which a single match score does not. In a real suite, also check what the confirmation tool returned, since asking is different from getting a yes.</p>
+
+            <h2>Then check what changed in the system</h2>
+
+            <p>These rules do not show that the job got done. For that, inspect the end state, such as whether the refund record exists with the right amount. <a href="https://anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener">Anthropic's guide to agent evals</a> warns that rigid call sequences make brittle tests and says "it's often better to grade what the agent produced, not the path it took."</p>
+
+            <p>End state alone has the opposite gap. The authors of <a href="https://arxiv.org/pdf/2406.12045" target="_blank" rel="noopener">τ-bench</a>, a benchmark for tool-using agents, score runs on the final database and the information given to the user. They note that a passing score may be necessary but not sufficient, for example when the agent makes a return without the explicit confirmation its policy requires.</p>
+
+            <p>So for each task, grade the end state to see whether it succeeded, and add a path check only where a route would be unacceptable even with the right result. Before trusting either, feed the grader a few deliberately bad runs, including one that calls nothing, and confirm that the whole grader fails each one. The path check above passes an empty run, so the end-state check has to catch it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="rebaseline-evals-when-the-judge-model-retires.html">Re-baseline your eval grader before its model is retired</a></li>
+                <li><a href="check-what-your-agent-vendor-bills-as-an-outcome.html">Check what your AI agent vendor counts as a finished task</a></li>
+                <li><a href="test-your-agent-monitor-with-planted-actions.html">Test your agent monitor with planted actions before trusting it</a></li>
+                <li><a href="approval-wait-is-a-resume-bug.html">Test what your agent does after a person clicks approve</a></li>
+                <li><a href="price-the-cold-cache-before-routing-agent-turns.html">Price the cold cache before routing an agent turn to a cheaper model</a></li>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

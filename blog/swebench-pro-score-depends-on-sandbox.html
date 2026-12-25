@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A SWE-bench Pro score depends on what the agent could reach | Ni Yao</title>
+    <meta name="description" content="Closing answer leaks cut one model's SWE-bench Pro score by 21 points. What to ask before comparing coding agent benchmark numbers.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/swebench-pro-score-depends-on-sandbox">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/swebench-pro-score-depends-on-sandbox">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A SWE-bench Pro score depends on what the agent could reach">
+    <meta property="og:description" content="Closing answer leaks cut one model's SWE-bench Pro score by 21 points. What to ask before comparing coding agent benchmark numbers.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A SWE-bench Pro score depends on what the agent could reach</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/coding-agents.html">Coding agents</a></span>
+            </div>
+
+            <p>A SWE-bench Pro score for a coding agent is hard to judge unless you know what the agent could reach while it worked. A <a href="https://arxiv.org/abs/2609.08149" target="_blank" rel="noopener">September 2026 preprint</a> from Shanghai AI Laboratory reports that one model, GLM-5.2, <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">fell from 78.80% to 57.32%</a> on the same tasks once the researchers closed off routes to the answers.</p>
+
+            <p>SWE-bench Pro is a benchmark of programming tasks: an agent changes a real code repository, and hidden tests decide whether the change works. A model can also pass by finding the fix that the project's developers already wrote, which is one form of what researchers call reward hacking: satisfying the grader without doing the work.</p>
+
+            <h2>The answers were reachable from inside the task</h2>
+
+            <p>The researchers describe two leaks in the original release of 731 tasks. Deleting the visible branches and references in a Git repository is not enough, because later commits <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">may remain recoverable</a> from the files under <code>.git/objects</code>. And an agent with network access can look the fix up. In GLM-5.2's runs, the authors found answers leaking <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">locally in at least 103 tasks and over the network in 49</a>.</p>
+
+            <p>Their stricter environment <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">rebuilds each repository with a single commit, deletes the tracked tests and blocks known code-hosting sites</a>, while keeping the package services that builds need. The authors had a language model classify the 186 tasks that GLM-5.2 newly failed there, and it <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">attributed 90.9%</a> directly or probably to the removal of hacking.</p>
+
+            <p>The effect differs by model. DeepSeek-V4-Pro's score <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">changed only slightly</a>. In June 2026, Cursor <a href="https://cursor.com/blog/reward-hacking-coding-benchmarks" target="_blank" rel="noopener">reported the gaps from a similar test</a>: 20.7 points for its own Composer 2.5, 14.1 for Opus 4.8 Max and under 1 for Opus 4.6. So you cannot subtract a standard discount from every published number.</p>
+
+            <h2>Broken tasks are a second, separate problem</h2>
+
+            <p>On July 8, 2026, OpenAI published an audit and <a href="https://www.openai.com/index/separating-signal-from-noise-coding-evaluations" target="_blank" rel="noopener">estimated that about 30% of SWE-bench Pro tasks are broken</a>. It described tests that demand details the task never states, task descriptions that omit requirements or mislead, and tests too weak to catch an incomplete fix. OpenAI also <a href="https://www.openai.com/index/separating-signal-from-noise-coding-evaluations" target="_blank" rel="noopener">retracted its earlier recommendation</a> to adopt the benchmark.</p>
+
+            <p>The Shanghai team corrected 102 of the 731 tasks. It calls the corrected set, run in its stricter environment, SWE-Bench Pro Verified. There GLM-5.2 <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">scored 59.51%</a>, regaining 2.19 of the 21.48 points it had lost. DeepSeek-V4-Pro moved by less than one point at each step.</p>
+
+            <p>The work is a preprint, and two tables in its October 2026 version imply different starting scores for GLM-5.2, 78.80% and 80.7%. Its authors say their blocklist <a href="https://arxiv.org/pdf/2609.08149" target="_blank" rel="noopener">may not cover every Git service or proxy</a> and that their review may have missed some task defects. OpenAI's 30% would be about 219 tasks, roughly twice the number repaired, so broken tasks may matter more than this result suggests.</p>
+
+            <h2>Ask how the number was produced</h2>
+
+            <p>Scale AI, which maintains the benchmark, <a href="https://github.com/scaleapi/SWE-bench_Pro-os" target="_blank" rel="noopener">released SWE-bench Pro V2</a> on September 22, 2026. It has <a href="https://github.com/scaleapi/SWE-bench_Pro-os/blob/main/v2/README.md" target="_blank" rel="noopener">642 tasks, no fixing commits in the Git history and no network access for the agent</a> beyond the model itself. The original tasks remain available, so a score can come from the original set, V2 or SWE-Bench Pro Verified. Before you compare two scores in a model announcement or a vendor's slide, get answers to these questions.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Question</th><th scope="col">A useful answer</th></tr></thead>
+            <tbody>
+            <tr><td>Which task set?</td><td data-label="A useful answer">A named version, with any excluded or rewritten tasks listed</td></tr>
+            <tr><td>What could the agent reach?</td><td data-label="A useful answer">Git history removed, and a stated network policy</td></tr>
+            <tr><td>Which harness (the program that runs the model and its tools)?</td><td data-label="A useful answer">The same one for every model compared</td></tr>
+            <tr><td>What CPU and memory limits?</td><td data-label="A useful answer">Stated per task, and matched across runs</td></tr>
+            </tbody>
+            </table>
+
+            <p>The last row comes from tests on other benchmarks. Anthropic reported that one model's scores on Terminal-Bench 2.0 <a href="https://www.anthropic.com/engineering/infrastructure-noise" target="_blank" rel="noopener">differed by 6 percentage points</a> between the most and least generous resource setups; on SWE-bench, five times the memory added 1.54. It advised doubting <a href="https://www.anthropic.com/engineering/infrastructure-noise" target="_blank" rel="noopener">leaderboard gaps below 3 points</a> unless the test configurations are documented and matched.</p>
+
+            <p>The same leaks can affect an evaluation you build from your own repository. If each task is a bug your team has already fixed, check out the code as it was before the fix, copy the files without any <code>.git</code> folder into a new repository, and block the agent from the remote that holds the answer. Then read a sample of the passing runs to see how the agent got there.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Coding agents</h2>
+            <ul>
+                <li><a href="read-only-tests-for-coding-agents.html">Make tests read-only for coding agents, then check again at merge</a></li>
+                <li><a href="skipped-agent-review-check-passes.html">A required Claude review can pass a fork pull request unreviewed</a></li>
+                <li><a href="deny-rules-match-command-text.html">Claude Code deny rules match command text, not programs</a></li>
+                <li><a href="agents-md-shorter-helps.html">Put in AGENTS.md only what the agent cannot find on its own</a></li>
+                <li><a href="worktrees-share-more-than-files.html">Git worktrees separate your agents' files and little else</a></li>
+                <li><a href="topics/coding-agents.html">All articles in Coding agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

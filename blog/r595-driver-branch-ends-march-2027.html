@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nvidia's R595 driver support ends in March 2027, so pick R580 or R620 | Ni Yao</title>
+    <meta name="description" content="How to choose between Nvidia's two long-term data center driver branches before R595 reaches end of life, and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/r595-driver-branch-ends-march-2027">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/r595-driver-branch-ends-march-2027">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Nvidia's R595 driver support ends in March 2027, so pick R580 or R620">
+    <meta property="og:description" content="How to choose between Nvidia's two long-term data center driver branches before R595 reaches end of life, and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T12:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Nvidia's R595 driver support ends in March 2027, so pick R580 or R620</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T12:57:00-05:00">December 25, 2026, <span class="clock">12:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Nvidia's R595 data center driver branch reaches <a href="https://docs.nvidia.com/datacenter/tesla/drivers/supported-drivers-and-cuda-toolkit-versions.html" target="_blank" rel="noopener">end of life in March 2027</a>. If your GPU servers run it, choose the replacement now: R580 is supported until June 2028 and R620 until September 2029. Your operating system and your CUDA applications decide which one fits.</p>
+            <p>A driver branch is a release line, named by the first number in the version. R595 is a production branch, while R580 and R620 are long-term support branches. The first kind gets bug and security fixes for up to one year and the second for three, according to Nvidia's <a href="https://docs.nvidia.com/datacenter/tesla/drivers/latest/driver-lifecycle.html" target="_blank" rel="noopener">lifecycle page</a> of September 9, 2026.</p>
+
+            <h2>R580 omits newer operating systems, R620 omits older GPUs</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Question</th><th scope="col">R580</th><th scope="col">R620</th></tr></thead>
+            <tbody>
+            <tr><td>End of life</td><td data-label="R580">June 2028</td><td data-label="R620">September 2029</td></tr>
+            <tr><td>Ubuntu 26.04, Debian 13, SLES 16 and openSUSE Leap 16</td><td data-label="R580">Not listed</td><td data-label="R620">Listed</td></tr>
+            <tr><td>Maxwell, Pascal and Volta GPUs (such as V100)</td><td data-label="R580">Listed</td><td data-label="R620">Not listed</td></tr>
+            <tr><td>Turing through Blackwell</td><td data-label="R580">Listed</td><td data-label="R620">Listed</td></tr>
+            <tr><td>Rubin</td><td data-label="R580">Not listed</td><td data-label="R620">Listed</td></tr>
+            </tbody>
+            </table>
+            <p>The operating system and GPU rows come from the release notes for <a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-196-11/index.html" target="_blank" rel="noopener">580.196.11</a> and <a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-620-70-10/index.html" target="_blank" rel="noopener">620.70.10</a>, both dated November 23, 2026. The <a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-112-13/index.html" target="_blank" rel="noopener">595.112.13 notes</a> list all four of those operating systems, so if your R595 host runs one, plan for R620. GPU generation does not settle it, because R595 lists Turing to Blackwell and both branches cover those.</p>
+            <p>GPU age matters if you want one branch for a mixed fleet. Nvidia's <a href="https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers/" target="_blank" rel="noopener">architecture support guide</a> calls 580 the final branch for Maxwell, Pascal and Volta. CUDA Toolkit 13 cannot compile new binaries for those chips, so the guide tells teams that still build for them to stay on version 12.9.</p>
+            <p>Where both branches fit, I would start by evaluating R620, which gives the longer runway. R580 remains reasonable if your software vendor has not qualified R620 yet.</p>
+
+            <h2>What the CUDA version asks of the driver</h2>
+            <p>CUDA is Nvidia's platform for running general computation on its GPUs. The <a href="https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">CUDA release notes</a> say existing CUDA 13.x applications run on driver 580 or later under minor version compatibility, the rule that lets an application built with a newer 13.x toolkit run on an older driver.</p>
+            <p>The rule has limits, and they matter if you step back to R580. Nvidia's <a href="https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html" target="_blank" rel="noopener">compatibility page</a> says applications that compile device code to PTX, an intermediate code that the driver turns into machine code, "will not work on older drivers." Features that span the toolkit and the driver may return an error there. An application that relies on either and was built with CUDA 13.2, the version paired with R595, can work now and fail on R580. New features and newly enabled platforms in CUDA 13.5 need R620 or later.</p>
+
+            <h2>Checks before moving a host to R620</h2>
+            <p>Three points in the 620.70.10 release notes are new for hosts coming from R595.</p>
+            <ul>
+            <li>Nvidia no longer ships proprietary kernel module packages from branch 615 on. Check any automation that installs them, because the replacement is the open modules (<code>nvidia-open</code>).</li>
+            <li>In rare cases a CUDA process hangs right after a driver upgrade. The notes say one reboot after going from branch 610 to 615 prevents this. A move from R595 passes that point, so plan a reboot.</li>
+            <li>R620 is the last branch to support Debian 12 and openSUSE Leap 15, so plan that upgrade before R620 ends.</li>
+            </ul>
+            <p>Four limits appear in the notes for all three branches, so choosing R580 does not avoid them.</p>
+            <ul>
+            <li>Hopper GPUs of subrevision 3 with firmware (VBIOS) older than 96.00.68.00 fail to initialize. Update the firmware first.</li>
+            <li>Data Center GPU Manager (DCGM), Nvidia's monitoring and health tool, must be version 4.3 or newer.</li>
+            <li>If you use confidential computing, Attestation SDK versions before 2026.10.02 do not work with these drivers.</li>
+            <li>On RHEL 10 (x86_64) with kernel 6.12.0-55.29.1, Fabric Manager, the service that configures NVSwitch links between GPUs, fails at startup because the doca-ofed package lacks a module.</li>
+            </ul>
+            <p>Read the other known issues too. The R595 and R620 notes include a Blackwell memory-access bug with certain small tensors, with a workaround.</p>
+
+            <h2>Set a minimum version along with the branch</h2>
+            <p>Picking a branch does not patch a host. Nvidia's December 2026 <a href="https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md" target="_blank" rel="noopener">bulletin for CVE-2026-65152</a>, a flaw in its Linux kernel-mode driver that a local, unprivileged user with GPU access could exploit, gives 580.196.11, 595.112.13 and 620.70.10 as the updated data center versions (the Tesla rows). Use at least that version for your branch, including on R595 hosts that will wait until early 2027 to move. Virtual GPU (vGPU) guest drivers have their own rows, so check those separately.</p>
+            <p>To scope the work, list every GPU host with its driver version, GPU model, operating system and the CUDA toolkit its applications were built with. <code>nvidia-smi</code> reports the first two. Any host on 595 needs a target branch and a date before March 2027.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="dynamo-cve-fixed-in-1-6.html">Upgrade Nvidia Dynamo to 1.6.2, since 1.6.0 leaves one flaw open</a></li>
+                <li><a href="kai-scheduler-topology-spread-upgrade.html">KAI Scheduler 0.22 enforces spread rules it used to ignore</a></li>
+                <li><a href="nim-llm-deprecations-january-17.html">Twelve Nvidia NIM models lose support on January 17, 2027</a></li>
+                <li><a href="nvidia-december-driver-fix-above-september.html">Nvidia's September driver fixes do not cover December's Linux flaw</a></li>
+                <li><a href="verify-nvidia-signed-agent-skills.html">Check Nvidia's signed agent skills in strict mode</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
