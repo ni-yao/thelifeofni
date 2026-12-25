@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nvidia's September driver fixes do not cover December's Linux flaw | Ni Yao</title>
+    <meta name="description" content="CVE-2026-65152 affects Linux GPU drivers that were current for Nvidia's September bulletin. The fixed versions, and which hosts to patch first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/nvidia-december-driver-fix-above-september">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/nvidia-december-driver-fix-above-september">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Nvidia's September driver fixes do not cover December's Linux flaw">
+    <meta property="og:description" content="CVE-2026-65152 affects Linux GPU drivers that were current for Nvidia's September bulletin. The fixed versions, and which hosts to patch first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Nvidia's September driver fixes do not cover December's Linux flaw</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A Linux server that took Nvidia's September driver fixes and stopped there can still be exposed to a flaw the company disclosed on December 7, 2026. The <a href="https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md" target="_blank" rel="noopener">December security bulletin</a> covers one vulnerability, CVE-2026-65152, and its fixed versions are higher than the ones in September.</p>
+
+            <p>The flaw is in the part of the GPU driver that runs inside the Linux kernel. According to Nvidia, a local user without special privileges who can reach the GPU's device interfaces could modify read-only memory shared with the host, which may lead to code execution, privilege escalation, information disclosure, data tampering or denial of service. Nvidia rates it <a href="https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md" target="_blank" rel="noopener">8.8 out of 10, or high</a>, and credits the report to a researcher at Modal and to Hugging Face.</p>
+
+            <h2>The September versions are now too old</h2>
+
+            <p>Nvidia's <a href="https://github.com/NVIDIA/product-security/blob/main/2026/5861/5861.md" target="_blank" rel="noopener">September 30 bulletin</a> was a long list that included several other Linux flaws involving writes to read-only memory. Teams that worked through it landed on versions such as 580.178.04 or 595.91.07. Both fall inside the affected range for the December flaw. R580, R595 and R620 below are Nvidia's driver branches, meaning parallel release lines.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Branch</th><th scope="col">September minimum</th><th scope="col">December minimum, RTX and Quadro</th><th scope="col">December minimum, Tesla (data center)</th></tr></thead>
+            <tbody>
+            <tr><td>R580</td><td data-label="September minimum">580.178.04</td><td data-label="December minimum, RTX and Quadro">580.196.11</td><td data-label="December minimum, Tesla (data center)"><a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-196-11/index.html" target="_blank" rel="noopener">580.196.11</a></td></tr>
+            <tr><td>R595</td><td data-label="September minimum">595.91.07</td><td data-label="December minimum, RTX and Quadro">595.112.13</td><td data-label="December minimum, Tesla (data center)"><a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-112-13/index.html" target="_blank" rel="noopener">595.112.13</a></td></tr>
+            <tr><td>R620</td><td data-label="September minimum">none listed</td><td data-label="December minimum, RTX and Quadro">620.73.04</td><td data-label="December minimum, Tesla (data center)"><a href="https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-620-70-10/index.html" target="_blank" rel="noopener">620.70.10</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>The R620 numbers differ by product line, so a single minimum version in a compliance rule will be wrong for one of them. The December table also labels one Tesla row for R595 as R620, which is worth knowing if you parse it by script. The release notes linked in the table date all three data center versions November 23, so a server updated since then may already have the fix.</p>
+
+            <p>There is no December row for R610 or R615, two branches the September bulletin did cover. Nvidia's note says that earlier branches might also be affected, and that if yours has no listed update you should <a href="https://github.com/NVIDIA/product-security/blob/main/2026/5950/5950.md" target="_blank" rel="noopener">upgrade to the latest branch release</a>. The table also has no GeForce row, so do not read it as a statement either way about those cards.</p>
+
+            <h2>Where AI Enterprise and virtual machines stand</h2>
+
+            <p>If you take drivers through Nvidia AI Enterprise, the company's paid software suite, the <a href="https://docs.nvidia.com/ai-enterprise/release-highlights" target="_blank" rel="noopener">release highlights page</a> shows the fixed data center versions in infrastructure releases 7.10 (580.196.11), 8.4 (595.112.13) and 9.1 (620.70.10). The <a href="https://docs.nvidia.com/ai-enterprise/lifecycle/latest/infrastructure-software.html" target="_blank" rel="noopener">releases just before them</a>, 7.9, 8.3 and 9.0, carry older, affected drivers.</p>
+
+            <p>For virtual GPUs, the bulletin lists updates for the Linux guest driver, the one inside the virtual machine: 580.196.11, 595.112.13 and 620.70.10. It sends customers to Nvidia's licensing portal for them. It lists no update for the Virtual GPU Manager on the hypervisor, unlike the September bulletin.</p>
+
+            <h2>Patch shared hosts first</h2>
+
+            <p>The attack needs local access, so I would order the work by who can run code next to the GPU. Start with hosts where different users or customers share hardware, such as multi-tenant Kubernetes clusters, notebook services and continuous integration runners that execute outside code. A container that has been <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html" target="_blank" rel="noopener">given access to a GPU</a> should be treated as a possible starting point.</p>
+
+            <p>On Kubernetes, check how the driver got there. Nvidia's GPU Operator, which automates GPU software on a cluster, upgrades only containerized drivers; drivers <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-driver-upgrades.html" target="_blank" rel="noopener">installed directly on the host are not managed by it</a>. For managed drivers, set the version in the Operator's configuration yourself. Updating the Operator is not enough: as of December 25, 2026, its newest release, 26.7.3, <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.7/platform-support.html" target="_blank" rel="noopener">still defaults to 595.91.07</a>, the September version. Once you change the version, the Operator removes GPU pods from a node before replacing the driver, by default one node at a time.</p>
+
+            <p>Choose the target branch with care. Nvidia's <a href="https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.7/release-notes.html" target="_blank" rel="noopener">known issues for 26.7.3</a> say that going from 595.91.07 to 615 or 620 without rebooting the node "leaves the GPUs unusable." Plan a reboot for that jump, or stay on R595 with 595.112.13, which the release also supports. Afterward, confirm the driver version each node is actually running.</p>
+
+            <p>As of December 25, 2026, the <a href="https://app.opencve.io/cve/CVE-2026-65152" target="_blank" rel="noopener">OpenCVE page for the flaw</a> shows that it is not in CISA's Known Exploited Vulnerabilities catalog. The U.S. agency's own assessment, made on December 7, lists exploitation as "none." That can change, and it says nothing about attempts nobody has reported.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="verify-nvidia-signed-agent-skills.html">Check Nvidia's signed agent skills in strict mode</a></li>
+                <li><a href="cuda-13-4-upgrade-checks.html">CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin</a></li>
+                <li><a href="nvidia-commitments-390-billion-schedule.html">Nvidia has $390 billion of supply commitments, mostly due by January 2028</a></li>
+                <li><a href="nvidia-december-open-models-download-status.html">Which of Nvidia's December open models you can download now</a></li>
+                <li><a href="ai-enterprise-per-gpu-license-math.html">Hourly Nvidia AI Enterprise is cheaper than yearly below 51% uptime</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

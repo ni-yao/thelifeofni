@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test what your agent does after a person clicks approve | Ni Yao</title>
+    <meta name="description" content="Agent approval steps can rerun code, repeat payments and break on deploys. Five tests to run before rollout.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/approval-wait-is-a-resume-bug">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/approval-wait-is-a-resume-bug">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test what your agent does after a person clicks approve">
+    <meta property="og:description" content="Agent approval steps can rerun code, repeat payments and break on deploys. Five tests to run before rollout.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test what your agent does after a person clicks approve</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>A human approval step is a pause that your agent has to survive, and much of the risk comes after the reviewer says yes. Before such a step goes live, test what runs again, what a late or repeated retry can do, and whether a new release can still read a run that paused under the old one.</p>
+
+            <p>This concerns any agent that waits for a person before it pays, sends, deletes or changes something.</p>
+
+            <h2>Code around the pause can run twice</h2>
+
+            <p>LangGraph, LangChain's library, runs agents as graphs of steps called nodes, and a pause is an <code>interrupt</code> call inside a node. On resume, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">its documentation says</a>, the runtime "restarts the entire node from the beginning." A notification or database insert placed in that node before the pause can therefore happen twice.</p>
+
+            <p>Moving the action after the approval helps but does not close the gap. The OpenAI Agents SDK turns a paused run into a snapshot called <code>RunState</code>, which your application stores. Its <a href="https://openai.github.io/openai-agents-python/human_in_the_loop/" target="_blank" rel="noopener">human approval guide</a> warns that approval does not guarantee a tool runs exactly once. If the process dies after a payment goes through but before the new state is saved, resuming from the old snapshot can pay again.</p>
+
+            <p>The usual defense is an idempotency key, an identifier sent with a request so that the receiver can recognize a retry and not repeat the work. Save the key before the step that sends it. If one step both generates and sends it, a rerun makes a new key and charges again, as LangGraph's <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance" target="_blank" rel="noopener">fault tolerance page</a> shows. Keys can also expire. Stripe's version 1 API <a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener">removes keys once they are at least 24 hours old</a> and then treats a reused key as a new request.</p>
+
+            <p>Suppose an approved payment succeeds, the worker crashes before saving, and someone restarts the run 30 hours later. The agent sends the same key, but Stripe may no longer hold it. For each tool that needs approval, write down how long the destination remembers a key. Past that age, look up what happened there before retrying. The OpenAI guide warns that finding nothing does not prove a retry is safe, so hand uncertain cases to a person.</p>
+
+            <h2>A release can strand the runs that are waiting</h2>
+
+            <p>Approvals can sit for days, so deploys will happen while runs are paused. LangGraph's <a href="https://docs.langchain.com/oss/python/langgraph/backward-compatibility" target="_blank" rel="noopener">compatibility rules</a> say that renaming or removing the node where a run is paused, or the one it is about to enter, makes the resume fail. Adding, removing or reordering pauses earlier in that node can give a saved answer to the wrong pause, because answers are matched by position. <a href="https://docs.langchain.com/oss/python/langgraph/graph-api#graph-migrations" target="_blank" rel="noopener">Renaming a stored state field</a> drops its saved value in existing runs.</p>
+
+            <p>The OpenAI guide advises storing a version marker for your agent definitions or SDK with each snapshot. For a rolling upgrade, it says to update the workers that read snapshots before any worker writes the new format, or to route snapshots to compatible workers.</p>
+
+            <h2>Five tests to run before rollout</h2>
+
+            <p>Add these to the tests you rerun on every change. Use a fake payment or email service that treats idempotency keys as the real one does, lets you expire them, and counts completed actions rather than calls.</p>
+
+            <ol>
+            <li>Pause, approve and resume. The fake service should record exactly one action, and any message sent before the pause should appear once.</li>
+            <li>Kill the worker just after the service accepts the action and before the state is saved, then resume. The count should still be one. Repeat with the key expired: the run should check the destination or escalate, not act again.</li>
+            <li>Submit the same approval twice at the same moment. Only one worker should resume. The OpenAI guide calls for an atomic claim on the pending request, meaning a single storage operation that only one caller can win.</li>
+            <li>Pause a run on the current release and resume it on the next one, then repeat in the rollback direction. The run should either finish or stop with an error that someone sees.</li>
+            <li>Let nobody answer. Decide whether the run reminds, escalates or rejects, and check that it does.</li>
+            </ol>
+
+            <p>The fifth test depends on your platform's clock. On Cloudflare, the Agents workflow call that waits for approval <a href="https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/" target="_blank" rel="noopener">times out after 24 hours</a> unless you set another limit, and the workflow fails if your code does not catch the timeout error. LangGraph's documentation says a paused graph waits indefinitely, and the OpenAI guide describes storing pending runs in a database or queue, so for both, plan to run the expiry timer yourself.</p>
+
+            <p>Also check who can say yes. The OpenAI guide says to keep the snapshot on your server, take the reviewer's identity from your login system rather than the request body, and confirm that this person may approve this particular call. The snapshot holds tool arguments and application context, so keep secrets out of the context.</p>
+
+            <p>Other frameworks will differ, so find out what yours reruns, what it saves, how long a run can wait and which versions can read the saved state.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="price-the-cold-cache-before-routing-agent-turns.html">Price the cold cache before routing an agent turn to a cheaper model</a></li>
+                <li><a href="check-the-simulated-user-before-trusting-agent-pass-rate.html">Test the simulated user before you trust your agent's pass rate</a></li>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

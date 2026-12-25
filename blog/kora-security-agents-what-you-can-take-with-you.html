@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Before you commit to Kora's security agents, test what you can export | Ni Yao</title>
+    <meta name="description" content="Kora Security says the agents it builds are yours. What the export lists, what it leaves open, and what to ask about models, approvals and price.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/kora-security-agents-what-you-can-take-with-you">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/kora-security-agents-what-you-can-take-with-you">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Before you commit to Kora's security agents, test what you can export">
+    <meta property="og:description" content="Kora Security says the agents it builds are yours. What the export lists, what it leaves open, and what to ask about models, approvals and price.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Before you commit to Kora's security agents, test what you can export</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-application-startups.html">AI applications and security</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If a startup builds and runs your security agents, find out before signing what would still work after you leave. Kora Security, a Tel Aviv company that <a href="https://www.webdisclosure.com/press-release/kora-security-launches-with-20-million-in-seed-funding-to-be-the-first-applied-ai-partner-for-security-teams-FAUYpL5QexL" target="_blank" rel="noopener">announced $20 million in seed funding</a> on December 7, 2026, promises that the agents it builds belong to the customer. That promise is worth testing, because an agent is more than the files that describe it.</p>
+
+            <p>An agent here means software that uses a language model to work through a task by calling tools, such as querying logs or updating a ticket. Kora's engineers work alongside a customer's security team, identify its most pressing processes and <a href="https://siliconangle.com/2026/12/07/kora-security-launches-with-20m-to-build-and-run-ai-agents-for-security-teams/" target="_blank" rel="noopener">build agents for them on Kora's platform</a>. Kora says it then <a href="https://kora.security/" target="_blank" rel="noopener">maintains and keeps improving them</a>. The company says it has built solutions for teams in financial services, healthcare, manufacturing and other industries, but its announcement names no customer.</p>
+
+            <h2>The export list covers the agent, not the platform</h2>
+
+            <p>Kora's technology page is specific: <a href="https://kora.security/technology" target="_blank" rel="noopener">"system prompts, playbooks, tools and evals"</a> are yours and can be exported at any time. A system prompt holds the standing instructions to the model, a playbook is the written procedure for a task, and evals are tests that score whether the agent still does the task correctly.</p>
+
+            <p>That is a useful list, and the evals may be its most valuable item, because they record what your team accepts as a correct result. The list does not include the platform that runs the agent. The same page describes <a href="https://kora.security/technology" target="_blank" rel="noopener">isolated execution, scoped permissions, approvals, logging and durable sessions</a>, which keep context and pending approvals across tasks that run for days. Assume you would need replacements for those unless the contract says otherwise. Starting on your own harness, the program that runs the model and calls its tools, may shorten that list. The page offers that option and names Bedrock and LangChain among the choices.</p>
+
+            <p>Before you commit, ask for a sample export and have one of your engineers run one eval outside Kora. A good answer includes the tool source code, the test data and the expected results, in formats that do not depend on Kora's software. A folder of prompts with tool names that only resolve inside the platform is a much weaker form of ownership. Ask too whether any model weights are tuned for you and who owns them: Kora says it <a href="https://www.webdisclosure.com/press-release/kora-security-launches-with-20-million-in-seed-funding-to-be-the-first-applied-ai-partner-for-security-teams-FAUYpL5QexL" target="_blank" rel="noopener">keeps tuning each agent</a>, and the export list does not mention weights.</p>
+
+            <h2>Models will change underneath the agent</h2>
+
+            <p>Kora says it can use <a href="https://kora.security/technology" target="_blank" rel="noopener">any model from any provider</a> and that an update ships only after it passes the full set of evals and you approve it. Model changes are not always optional. Anthropic, for example, says it gives <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">at least 60 days' notice</a> before retiring a publicly released model, and requests to a retired model fail. Ask who reruns the tests when that notice arrives, how long your approvers get, and what happens to the workflow if the replacement fails them.</p>
+
+            <h2>Settle the approval list and the bill</h2>
+
+            <p>The technology page promises <a href="https://kora.security/technology" target="_blank" rel="noopener">"Approvals wherever the stakes are high."</a> Your team should define high. Write down which actions need a person, for instance disabling an account, isolating a host or deleting mail, and check with test accounts and machines that the agent cannot perform them without one. A reasonable yardstick is the guidance that cybersecurity agencies from the United States, Australia, Canada, New Zealand and the United Kingdom <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4475134/" target="_blank" rel="noopener">released on April 30, 2026</a>. The <a href="https://www.cyber.gov.au/sites/default/files/2026-11/Careful%20adoption%20of%20agentic%20AI%20services.pdf" target="_blank" rel="noopener">updated text</a> says: "Prevent agents from autonomously executing high impact actions or outputs without prior human approval." It also says that the risks of using a managed AI service stay with the customer and "cannot be outsourced simply because the capability is consumed as a managed service."</p>
+
+            <p>Kora says <a href="https://kora.security/technology" target="_blank" rel="noopener">every step, tool call and decision is logged</a>. Ask whether those logs can stream to your own log store, how long Kora keeps them and what you receive at termination. The platform is offered as <a href="https://kora.security/technology" target="_blank" rel="noopener">a hosted service or on your own Kubernetes cluster</a>. If alerts contain sensitive data, ask which of the two you would start on and where model calls are sent, since running the platform in your cluster does not by itself say where the model runs.</p>
+
+            <p>Kora's home and technology pages give no price. The company says <a href="https://www.webdisclosure.com/press-release/kora-security-launches-with-20-million-in-seed-funding-to-be-the-first-applied-ai-partner-for-security-teams-FAUYpL5QexL" target="_blank" rel="noopener">customers commit only after they see value in production</a> and that <a href="https://kora.security/" target="_blank" rel="noopener">success is defined up front</a>. Get that definition in writing before any agent is built, along with the annual cost of running and maintaining each one. Then compare that with the cost of having your own engineers run one workflow, including the on-call work when it breaks. A team that already runs agents in production, with its own tests and approval controls, has less reason to buy this than a team with a backlog of manual triage and nobody free to build.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI applications and security</h2>
+            <ul>
+                <li><a href="updoc-fda-clearance-insulin-dosing.html">UpDoc's FDA clearance is for insulin dosing from a clinician's plan</a></li>
+                <li><a href="topics/ai-application-startups.html">All articles in AI applications and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

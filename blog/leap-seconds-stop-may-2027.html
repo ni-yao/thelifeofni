@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leap seconds stop in May 2027, but keep the code that handles them | Ni Yao</title>
+    <meta name="description" content="UTC stops taking leap seconds on May 20, 2027. The 37-second TAI offset, an expiring data file and some UT1 assumptions still need checking.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/leap-seconds-stop-may-2027">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/leap-seconds-stop-may-2027">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Leap seconds stop in May 2027, but keep the code that handles them">
+    <meta property="og:description" content="UTC stops taking leap seconds on May 20, 2027. The 37-second TAI offset, an expiring data file and some UT1 assumptions still need checking.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Leap seconds stop in May 2027, but keep the code that handles them</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>Coordinated Universal Time (UTC), the time scale that computer clocks follow, will <a href="https://www.bipm.org/en/cgpm-2026/resolution-5" target="_blank" rel="noopener">stop taking leap seconds in practice from May 20, 2027</a>. That does not make your leap second settings, files or offsets safe to delete, because the past corrections remain and some tools still read them.</p>
+            <p>A leap second is a one-second correction that keeps UTC close to UT1, the time scale tied to Earth's rotation. The limit on that gap has been <a href="https://www.bipm.org/en/cgpm-2022/resolution-4" target="_blank" rel="noopener">0.9 seconds</a>. The General Conference on Weights and Measures, the international body that decides on units and time scales, <a href="https://www.euronews.com/next/2026/10/16/global-timekeeping-rules-change-leap-second-scrapped-from-2027" target="_blank" rel="noopener">voted on October 15, 2026</a> to <a href="https://www.bipm.org/en/cgpm-2026/resolution-5" target="_blank" rel="noopener">raise it to 3,600 seconds</a>, or one hour.</p>
+            <h2>The untested case was removing a second</h2>
+            <p>Since 1972, leap seconds have only been scheduled <a href="https://ftp.iana.org/tz/tzdb-2026f/leap-seconds.list" target="_blank" rel="noopener">at the end of June or December</a>, and the latest came at the end of 2016. All of them added a second. A negative leap second would remove one, which the conference notes has never been done. Its resolution says that one is considered a high risk to critical infrastructure, and <a href="https://www.bipm.org/en/cgpm-2026/resolution-5" target="_blank" rel="noopener">cites an expert estimate</a> that the probability would reach 30% by 2035.</p>
+            <p>No leap second will interrupt the run-up. The International Earth Rotation and Reference Systems Service (IERS), which schedules them, announced on July 6, 2026 that <a href="https://datacenter.iers.org/data/16/bulletinc-072.txt" target="_blank" rel="noopener">none will be introduced at the end of December 2026</a>. The next usual slot, the end of June 2027, falls after the new rule takes effect.</p>
+            <h2>The 37-second offset stays</h2>
+            <p>International Atomic Time (TAI) is a count of seconds that never takes leap seconds. UTC has been <a href="https://datacenter.iers.org/data/16/bulletinc-072.txt" target="_blank" rel="noopener">37 seconds behind TAI since January 1, 2017</a>, and ending new corrections does not undo the old ones. Code that converts between the two still needs the 37, and code that converts old timestamps needs the history of how it grew.</p>
+            <p>On Linux, check how the time daemon gets that number. In chrony, for example, the <code>leapsectz</code> and <code>leapseclist</code> directives read time zone data to <a href="https://manpages.ubuntu.com/manpages/resolute/man5/chrony.conf.5.html" target="_blank" rel="noopener">find upcoming leap seconds and the current TAI offset</a>. A cleanup that drops them because leap seconds are over could also drop the offset on hosts that need it.</p>
+            <p>The <code>leap-seconds.list</code> file that ships with time zone data also carries an expiry date. In release 2026f, published on October 27, 2026, it <a href="https://ftp.iana.org/tz/tzdb-2026f/leap-seconds.list" target="_blank" rel="noopener">still expires on June 28, 2027</a>, a few weeks after the change, although the release notes say that leap second tables in compiled time zone files <a href="https://www.iana.org/time-zones/releases/2026f" target="_blank" rel="noopener">no longer expire</a>. I would keep updating time zone packages as before, and find out what your time software and monitoring do when that file expires, especially on appliances and frozen images.</p>
+            <h2>What to check before and after May 20</h2>
+            <p>Smearing spreads a leap second over many hours so that clocks never step. Google, for example, uses a <a href="https://developers.google.com/time/smear" target="_blank" rel="noopener">24-hour smear from noon to noon UTC</a>. Amazon Web Services (AWS) smears on its local and public network time endpoints but <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/set-time.html" target="_blank" rel="noopener">not on its hardware clock</a> for the Precision Time Protocol (PTP). AWS advises against mixing the two kinds during a leap second event, since that is when they differ. With no new events, that disagreement should not arise, so I see no reason to rush a change of time sources.</p>
+            <p>The check that does matter is for software that treats UTC as a stand-in for Earth's rotation, for instance <a href="https://www.itu.int/hub/2023/07/practical-impact-on-astronomy-the-future-of-coordinated-universal-time/" target="_blank" rel="noopener">to point a telescope or an antenna</a>. Such code may rely on the gap staying under 0.9 seconds without saying so anywhere. Search for that assumption, and plan to read the difference between UT1 and UTC from a published source such as the IERS.</p>
+            <p>The resolution does not promise that UTC will never be adjusted again. It sets a much wider tolerance, <a href="https://www.bipm.org/en/cgpm-2026/resolution-5" target="_blank" rel="noopener">meant to keep UTC continuous for several centuries</a>, and asks the International Bureau of Weights and Measures to keep monitoring the gap and reporting on it. Software that reads the TAI offset as data should go on doing so, rather than having 37 written into the code.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="public-certs-drop-client-auth.html">Renewing a public certificate can break your mutual TLS client</a></li>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="ipv6-mostly-option-108.html">IPv6-mostly saves IPv4 addresses without a second network</a></li>
+                <li><a href="post-quantum-tls-clienthello-size.html">Post-quantum TLS makes the first handshake message span packets</a></li>
+                <li><a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

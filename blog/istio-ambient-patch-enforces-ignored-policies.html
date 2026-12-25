@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Istio's December patch turns on ambient policies it had ignored | Ni Yao</title>
+    <meta name="description" content="Istio 1.32.2 and 1.31.6 enforce empty-selector policies and broaden DENY rules with HTTP conditions in ambient mode. Check both before you upgrade.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/istio-ambient-patch-enforces-ignored-policies">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/istio-ambient-patch-enforces-ignored-policies">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Istio's December patch turns on ambient policies it had ignored">
+    <meta property="og:description" content="Istio 1.32.2 and 1.31.6 enforce empty-selector policies and broaden DENY rules with HTTP conditions in ambient mode. Check both before you upgrade.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Istio's December patch turns on ambient policies it had ignored</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>Upgrading to the Istio patches of December 17, 2026 can block traffic that your mesh accepts now. Releases <a href="https://istio.io/latest/news/releases/1.32.x/announcing-1.32.2/" target="_blank" rel="noopener">1.32.2</a> and <a href="https://istio.io/latest/news/releases/1.31.x/announcing-1.31.6/" target="_blank" rel="noopener">1.31.6</a> start enforcing some security policies in ambient mode that were ignored before, and apply others more strictly than written. Read your policies before you roll out.</p>
+
+            <p>Istio is a service mesh, a layer that encrypts and controls traffic between services. In ambient mode, a per-node proxy called ztunnel handles connection-level rules, known as layer 4 (L4). Rules about HTTP requests, such as methods and paths, need a separate proxy called a waypoint.</p>
+
+            <h2>An empty selector now counts</h2>
+
+            <p>A selector names the workloads a policy applies to. Istio's <a href="https://github.com/istio/istio/security/advisories/GHSA-6v6w-3mxm-pq9g" target="_blank" rel="noopener">advisory for this flaw</a> says ztunnel did not enforce certain policies written with <code>selector: {}</code> or <code>selector: {matchLabels: {}}</code>. This covers <code>PeerAuthentication</code>, which can require mutual TLS (both ends prove their identity with certificates), and <code>AuthorizationPolicy</code>, which says who may call what. The policies failed open, so plaintext or unauthorized calls could get through. The advisory says sidecar mode (a proxy in each pod) and waypoint enforcement are not affected.</p>
+
+            <p>The fix makes those policies take effect, including any that someone wrote, saw no effect from, and left in place. For example, an <code>AuthorizationPolicy</code> with no rules uses the default <code>ALLOW</code> action and therefore <a href="https://istio.io/latest/docs/reference/config/security/authorization-policy/" target="_blank" rel="noopener">allows nothing</a>. If it has an empty selector, expect it to start denying all requests to its namespace, or to the whole mesh if it is in Istio's root namespace, usually <code>istio-system</code>.</p>
+
+            <p>This command lists both empty forms in a running cluster (it needs <code>jq</code>). Search the manifests in your repositories too.</p>
+
+            <pre class="code-block"><code>kubectl get peerauthentications.security.istio.io,\
+authorizationpolicies.security.istio.io -A -o json |
+  jq -r '.items[]
+    | select(.spec.selector == {} or .spec.selector == {matchLabels: {}})
+    | "\(.kind) \(.metadata.namespace)/\(.metadata.name)"'
+</code></pre>
+
+            <p>For each result, decide whether you want the rule as written. The advisory's workaround for namespace-wide and mesh-wide policies, omitting the selector, also puts the rule into force, so do not apply it blindly.</p>
+
+            <h2>Deny rules with HTTP conditions get broader</h2>
+
+            <p>According to the <a href="https://istio.io/latest/news/releases/1.32.x/announcing-1.32.2/" target="_blank" rel="noopener">1.32.2 notes</a>, ztunnel now enforces <code>DENY</code> rules that include HTTP conditions on their L4 attributes alone. Suppose ztunnel enforces a rule that denies <code>DELETE</code> requests from a namespace called <code>batch</code>. It cannot evaluate the HTTP method, so it now denies all traffic from <code>batch</code> that the policy covers.</p>
+
+            <p>Rules with only HTTP conditions are the bigger risk. As of December 25, 2026, Istio's <a href="https://istio.io/latest/docs/ambient/usage/l4-policy/" target="_blank" rel="noopener">L4 policy page</a> still says ztunnel skips them, so they block nothing. In 1.32.2 and 1.31.6 the opposite is true. The control plane, istiod, now writes this <a href="https://github.com/istio/istio/blob/1.32.2/pilot/pkg/serviceregistry/ambient/authorization.go" target="_blank" rel="noopener">warning</a> into a policy's status: "a rule with only HTTP attributes denies all traffic in scope." The common "require authentication" policy, which uses <code>notRequestPrincipals: ["*"]</code>, is such a rule.</p>
+
+            <p>Policies are attached to a waypoint through <code>targetRef</code> or <code>targetRefs</code>. This command lists the <code>DENY</code> policies that have neither:</p>
+
+            <pre class="code-block"><code>kubectl get authorizationpolicies.security.istio.io -A -o json |
+  jq -r '.items[]
+    | select(.spec.action == "DENY")
+    | select(.spec.targetRef == null and .spec.targetRefs == null)
+    | "\(.metadata.namespace)/\(.metadata.name)"'
+</code></pre>
+
+            <p>Check each one for HTTP conditions such as methods, paths, hosts, request principals, and headers. To enforce those as written, the notes say to bind the policy to a waypoint.</p>
+
+            <h2>The two changes arrive at different steps</h2>
+
+            <p>Istio's <a href="https://istio.io/latest/docs/ambient/upgrade/helm/" target="_blank" rel="noopener">ambient upgrade guide</a> says to upgrade the control plane before ztunnel. The advisory places the empty selector flaw in istiod, so once you upgrade istiod in place, those policies apply on every node at once. The <code>DENY</code> change <a href="https://istio.io/latest/news/releases/1.31.x/announcing-1.31.6/" target="_blank" rel="noopener">arrives node by node</a> as each ztunnel is upgraded. Between the two steps, look for the new warning in the status of your policies.</p>
+
+            <p>The guide also warns that replacing ztunnel in place briefly disrupts all ambient traffic on that node, and recommends node cordoning and blue/green node pools. The <a href="https://github.com/istio/istio/blob/1.32.2/manifests/charts/ztunnel/values.yaml" target="_blank" rel="noopener">ztunnel chart</a> updates every node in turn by default, so settle the order first. I would start with less critical workloads.</p>
+
+            <p>Check two more things first. If an external system signs your workload certificates, confirm that each has exactly one URI Subject Alternative Name (the field carrying the workload's identity), because the new ztunnel <a href="https://istio.io/latest/news/releases/1.32.x/announcing-1.32.2/" target="_blank" rel="noopener">rejects other peer certificates</a>. If a <code>jwksUri</code>, the address istiod fetches token signing keys from, resolves to a loopback address, it is now blocked by default.</p>
+
+            <p>Delaying has a cost. The <a href="https://istio.io/latest/news/security/istio-security-2026-011/" target="_blank" rel="noopener">December 17 security bulletin</a>, rated 8.6 out of 10 overall, also covers a memory exhaustion flaw in istiod that potentially affects all installations, sidecar ones included.</p>
+
+            <p>Istio 1.30 support <a href="https://istio.io/latest/news/support/announcing-1.30-eol-final/" target="_blank" rel="noopener">ended on December 17</a>. The final release, <a href="https://istio.io/latest/news/releases/1.30.x/announcing-1.30.10/" target="_blank" rel="noopener">1.30.10</a>, includes the empty selector fix, but its upgrade notice does not list the <code>DENY</code> change. Run the <code>DENY</code> review when you move to a supported version.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="cilium-toservices-patch-closes-open-egress.html">Cilium patches close a toServices gap that left egress ports open</a></li>
+                <li><a href="set-kube-proxy-mode-before-kubernetes-1-40.html">Set your kube-proxy mode before the changes planned for Kubernetes 1.40</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

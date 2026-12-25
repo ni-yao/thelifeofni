@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check group revenue before you self-host Mistral 5 | Ni Yao</title>
+    <meta name="description" content="Mistral 5 open weights need a separate agreement above $1 billion in group revenue or for model-as-a-service. What to check, and the GPU memory needed.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mistral-5-license-revenue-gate">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mistral-5-license-revenue-gate">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check group revenue before you self-host Mistral 5">
+    <meta property="og:description" content="Mistral 5 open weights need a separate agreement above $1 billion in group revenue or for model-as-a-service. What to check, and the GPU memory needed.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check group revenue before you self-host Mistral 5</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Mistral's new open-weight models are not free for every company to run in production. If your company and its affiliates together have more than $1 billion in revenue over any 12 consecutive months, or any of them offers the models as a service, the <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">Mistral 5 license</a> requires a separate commercial agreement before you use the weights or anything derived from them.</p>
+
+            <p>Mistral <a href="https://mistral.ai/news/mistral-5/" target="_blank" rel="noopener">announced Mistral 5 Flash and Mistral 5 Nano</a> on December 17, 2026, as previews. They are mixture-of-experts models, which keep many parameters but use only some of them for each token (a chunk of text). Flash has 422 billion parameters with 24 billion active, and Nano has 95 billion with <a href="https://recipes.vllm.ai/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener">about 7 billion active</a>.</p>
+
+            <h2>The $1 billion test counts your affiliates</h2>
+
+            <p>The announcement calls this a modified MIT license and says, informally, that the models are free unless you make a lot of money from them. It gives no figure. The $1 billion line is on the <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview" target="_blank" rel="noopener">model card</a> and in the license, which counts the combined revenue of the licensee and its affiliates, not money made from the model. A small subsidiary of a large group should therefore count the group's revenue, not its own.</p>
+
+            <p>If you are over the line, self-hosting only for your own staff still needs the agreement. The <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">exception for internal use</a> covers only temporary testing, evaluation and benchmarking, with nothing made available to third parties. Use through Mistral's own products is also exempt.</p>
+
+            <p>The model-as-a-service condition has no revenue floor. It applies when you let a third party run or post-train the model with meaningful control over inputs, parameters or training data. A product with the model built into a specific feature is excluded, and so is relaying requests to a model that someone else hosts. A platform team selling a general inference endpoint should assume it needs to talk to Mistral.</p>
+
+            <p>Ask your legal team two things. What counts as revenue, and who counts as an affiliate, since the license defines neither term? Will any fine-tuned version outlive the testing period?</p>
+
+            <h2>Flash needs about 258 GB for the weights alone</h2>
+
+            <p>The <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/tree/main" target="_blank" rel="noopener">Flash repository</a> holds twelve weight files of 20 GB and one of 18.3 GB, about 258 GB in total. That is about 4.9 bits per parameter: the <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/blob/main/params.json" target="_blank" rel="noopener">configuration file</a> shows the expert layers packed in MXFP4, a 4-bit number format.</p>
+
+            <p>The table subtracts those weights from the GPU memory (Nvidia's figures for the <a href="https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html" target="_blank" rel="noopener">H100</a> and <a href="https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html" target="_blank" rel="noopener">the others</a>) in the smallest setups in the <a href="https://recipes.vllm.ai/mistralai/NemoChonk-Flash-422B-A24B-Preview" target="_blank" rel="noopener">recipe for vLLM</a>, an open-source inference server.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setup</th><th scope="col">GPU memory</th><th scope="col">Left after 258 GB of weights</th><th scope="col">Cached tokens, per the recipe</th></tr></thead>
+            <tbody>
+            <tr><td>8 x H100 (80 GB each)</td><td data-label="GPU memory">640 GB</td><td data-label="Left after 258 GB of weights">382 GB</td><td data-label="Cached tokens, per the recipe">Not given</td></tr>
+            <tr><td>4 x H200 (141 GB each)</td><td data-label="GPU memory">564 GB</td><td data-label="Left after 258 GB of weights">306 GB</td><td data-label="Cached tokens, per the recipe">About 4.1 million</td></tr>
+            <tr><td>2 x B200 (180 GB each)</td><td data-label="GPU memory">360 GB</td><td data-label="Left after 258 GB of weights">102 GB</td><td data-label="Cached tokens, per the recipe">Not given</td></tr>
+            <tr><td>2 x B300 (288 GB each)</td><td data-label="GPU memory">576 GB</td><td data-label="Left after 258 GB of weights">318 GB</td><td data-label="Cached tokens, per the recipe">About 13.3 million</td></tr>
+            </tbody>
+            </table>
+
+            <p>Do not rank the setups by what is left. It also has to hold the runtime's working memory and the KV cache, the stored context that grows with every token of every active request. Two B300s and four H200s leave about the same amount, yet the recipe gives the B300s over three times as many cached tokens. The H200 figure is fewer than four requests at the full 1 million tokens, so size for your concurrent requests.</p>
+
+            <p>Nano is far smaller, under the <a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/main/LICENSE.md" target="_blank" rel="noopener">same license terms</a>. The <a href="https://recipes.vllm.ai/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener">vLLM recipe</a> lists one H200, B200 or B300, or two H100s, among its options, while <a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener">Mistral's model card</a> says one H100 is enough.</p>
+
+            <h2>Check the serving software before you book GPUs</h2>
+
+            <p>Both recipes require vLLM 0.37.0 or later. The newest release on <a href="https://pypi.org/project/vllm/" target="_blank" rel="noopener">PyPI</a> on December 25, 2026, was 0.35.0, so you need a nightly build. The model card instead gives a command for <a href="https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview" target="_blank" rel="noopener">Mistral's fork of vLLM</a>. Pin whichever build you test. The Flash recipe reports checks on H200 and B300 systems only, so try an H100 or B200 setup before you commit to it.</p>
+
+            <p>Mistral's <a href="https://mistral.ai/news/mistral-5/" target="_blank" rel="noopener">announcement</a> mixes outside benchmarks with internal ones and says more improvement is coming, so run your own tasks on the preview. The license allows temporary internal testing even if your company is over the threshold.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="qwen4-35b-a3b-memory-budget.html">Qwen4-35B-A3B needs room for 57 billion parameters, not 35</a></li>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Nvidia's signed agent skills in strict mode | Ni Yao</title>
+    <meta name="description" content="Nvidia's README check for signed agent skills allows added files. How to verify strictly, and what a passing signature does not prove.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/verify-nvidia-signed-agent-skills">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/verify-nvidia-signed-agent-skills">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check Nvidia's signed agent skills in strict mode">
+    <meta property="og:description" content="Nvidia's README check for signed agent skills allows added files. How to verify strictly, and what a passing signature does not prove.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check Nvidia's signed agent skills in strict mode</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The command in Nvidia's skills repository for checking a signed agent skill lets added files pass. If you are approving one of these skills (a folder of instructions and scripts that a coding agent loads) for a team, start with the strict form of the check and relax it only for a reason you can name.</p>
+            <p>The <a href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener">repository's README</a> says every skill in the catalog carries a detached signature file, <code>skill.oms.sig</code>, and shows a verification command that ends in <code>--ignore_unsigned_files</code>. Nvidia's <a href="https://docs.nvidia.com/skills/signing-agent-skills" target="_blank" rel="noopener">signing guide</a> says to add that flag if your policy intentionally permits extra unsigned files, and to prefer strict verification for production release checks.</p>
+
+            <h2>Drop the flag that tolerates extra files</h2>
+            <p>The signature covers the files in the skill directory, apart from the signature file itself. In strict mode, a file added after signing <a href="https://docs.nvidia.com/skills/signing-agent-skills" target="_blank" rel="noopener">should make verification fail</a>. That matters for agents, because an extra script beside the signed instructions is content the publisher never signed. This is the strict form, adapted from the guide:</p>
+            <pre class="code-block"><code>pip install model-signing pyopenssl certifi
+model_signing verify certificate SKILL_DIR \
+  --signature SKILL_DIR/skill.oms.sig \
+  --certificate_chain nv-agent-root-cert.pem</code></pre>
+            <p><code>SKILL_DIR</code> is the folder you are checking. The certificate is the Nvidia root that the signature must chain to, and the guide downloads it from the same GitHub repository as the skills. Save one reviewed copy in your own configuration instead of fetching it on every run.</p>
+            <p>Strict mode has a blind spot. The verifier <a href="https://github.com/sigstore/model-transparency" target="_blank" rel="noopener">ignores Git-related paths by default</a>, and Nvidia's signatures exempt <code>.git</code>, <code>.github</code>, <code>.gitignore</code> and <code>.gitattributes</code> at the top of the skill folder, so inspect those yourself.</p>
+            <p>The README's quick start installs skills with <code>npx skills add</code> and lists no verification step there, so run the check yourself on what landed on disk. If strict mode fails, read the error before reaching for the flag, which excuses extra files but not a changed file or an untrusted certificate. The guide also says to <a href="https://docs.nvidia.com/skills/signing-agent-skills" target="_blank" rel="noopener">verify again after any local change</a>, which I would extend to every skill update.</p>
+
+            <h2>Packages from NGC need two checks</h2>
+            <p>On December 16, 2026, Nvidia <a href="https://developer.nvidia.com/blog/making-agentic-artifact-distribution-more-secure-with-verifiable-oci-packaged-skills/" target="_blank" rel="noopener">described signed skills packaged as OCI artifacts</a>, the registry format also used for container images, in its NGC Catalog. The worked example, a skill for the cuOpt optimization solver, verifies two different things. Cosign, a signing tool, checks the package with the NGC public key. After unpacking, <code>model_signing</code> checks the skill inside against the agent root certificate. Nvidia says to stop if either fails, and the script also compares the package digest (a fingerprint of its manifest) with a pinned value.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Check</th><th scope="col">A pass shows</th><th scope="col">It does not show</th></tr></thead>
+            <tbody>
+            <tr><td>Pinned digest</td><td data-label="A pass shows">You pulled the release you approved</td><td data-label="It does not show">Who published it</td></tr>
+            <tr><td>Cosign on the package</td><td data-label="A pass shows">The manifest was signed with the NGC key</td><td data-label="It does not show">That the unpacked folder is unchanged later</td></tr>
+            <tr><td>Strict check on the folder</td><td data-label="A pass shows">The files match what was signed, Git paths aside</td><td data-label="It does not show">That the instructions are safe</td></tr>
+            </tbody>
+            </table>
+            <p>The walkthrough's Cosign command also passes <code>--insecure-ignore-tlog=true</code>, which skips the transparency log (a public, append-only record of signing events). Cosign 3.1.7 <a href="https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/options/verify.go" target="_blank" rel="noopener">deprecates that flag</a> in favor of <code>--rekor-threshold=0</code>, so plan to update the script. Either way the check rests on the key, so be deliberate about where you get it and who may replace it. Disconnected sites, Nvidia notes, also need the trust keys, verification tools, agent models and runtime dependencies locally.</p>
+
+            <h2>A valid signature is not a safety review</h2>
+            <p>The signing guide is direct about this: <a href="https://docs.nvidia.com/skills/signing-agent-skills" target="_blank" rel="noopener">"Signing does not prove a skill or plugin is safe."</a> Nvidia says its catalog skills are also <a href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener">scanned and evaluated before they ship</a>. Those are the publisher's own checks. Before enabling a skill, read its instructions and scripts, its skill card and any scan report, and decide which credentials and commands the agent may use with it. The <code>BENCHMARK.md</code> file reports evaluation results, which speak to behavior on the tested tasks and not to your environment.</p>
+            <p>If you want to adopt the packaging format for your own skills, note that Nvidia's <a href="https://github.com/NVIDIA/agent-package-spec" target="_blank" rel="noopener">Agent Package Specification</a> calls itself a proposal for community review, not an adopted standard, with media types and other details still provisional.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="nvidia-december-driver-fix-above-september.html">Nvidia's September driver fixes do not cover December's Linux flaw</a></li>
+                <li><a href="cuda-13-4-upgrade-checks.html">CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin</a></li>
+                <li><a href="nvidia-commitments-390-billion-schedule.html">Nvidia has $390 billion of supply commitments, mostly due by January 2028</a></li>
+                <li><a href="nvidia-december-open-models-download-status.html">Which of Nvidia's December open models you can download now</a></li>
+                <li><a href="ai-enterprise-per-gpu-license-math.html">Hourly Nvidia AI Enterprise is cheaper than yearly below 51% uptime</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

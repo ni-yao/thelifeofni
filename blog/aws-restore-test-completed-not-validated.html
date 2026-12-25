@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A completed AWS restore test has not checked your data | Ni Yao</title>
+    <meta name="description" content="AWS Backup restore testing times your restores, but checking the restored data is your code's job. What to check, keep, alert on and budget.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aws-restore-test-completed-not-validated">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aws-restore-test-completed-not-validated">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A completed AWS restore test has not checked your data">
+    <meta property="og:description" content="AWS Backup restore testing times your restores, but checking the restored data is your code's job. What to check, keep, alert on and budget.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A completed AWS restore test has not checked your data</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>A restore test in AWS Backup that ends as <code>COMPLETED</code> tells you the restore job finished. To learn whether the restored data is usable, you have to supply that check yourself, because AWS treats <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html" target="_blank" rel="noopener">restore testing validation as an optional step</a> that runs from your code.</p>
+
+            <p>Restore testing is the AWS Backup feature that restores recovery points (individual backups) on a schedule and <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html" target="_blank" rel="noopener">times how long each restore takes</a>. It catches a missing permission on an encryption key or a network setting that stops a restore, both of which the same page lists as failure causes, but it does not know what your orders table should contain.</p>
+
+            <h2>The sample validator reports success before checking anything</h2>
+
+            <p>In the documented pattern, a rule in EventBridge (AWS's event router) watches for a restore job reaching <code>COMPLETED</code> and starts your code, such as a Lambda function, which calls <code>PutRestoreValidationResult</code> with a verdict. The <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing-validation.html" target="_blank" rel="noopener">sample function in the AWS guide</a> marks both the check and the verdict as <code>TODO</code>, but sends <code>SUCCESSFUL</code> until you change it. If someone deploys it to test the wiring and never returns, each test it handles will look validated.</p>
+
+            <p>A restore job therefore carries separate answers to separate questions, visible through the <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/API_DescribeRestoreJob.html" target="_blank" rel="noopener">DescribeRestoreJob call</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Field</th><th scope="col">What it answers</th><th scope="col">Values</th></tr></thead>
+            <tbody>
+            <tr><td><code>Status</code></td><td data-label="What it answers">Did the restore job run to the end?</td><td data-label="Values"><code>PENDING</code>, <code>RUNNING</code>, <code>COMPLETED</code>, <code>ABORTED</code>, <code>FAILED</code></td></tr>
+            <tr><td><code>ValidationStatus</code></td><td data-label="What it answers">What did your check report, if anything?</td><td data-label="Values"><code>VALIDATING</code>, <code>SUCCESSFUL</code>, <code>FAILED</code>, <code>TIMED_OUT</code></td></tr>
+            <tr><td><code>DeletionStatus</code></td><td data-label="What it answers">Was the test copy cleaned up?</td><td data-label="Values"><code>DELETING</code>, <code>SUCCESSFUL</code>, <code>FAILED</code></td></tr>
+            </tbody>
+            </table>
+
+            <p>AWS Backup shows <a href="https://dev.classmethod.jp/en/articles/20261104-aws-backup-adds-redshift-restore-testing/" target="_blank" rel="noopener"><code>VALIDATING</code> while it waits for your result</a>, and the validation <a href="https://repost.aws/questions/QUcVh1V6AQTDKv7DGjvxTswg/validation-timeout-when-using-restore-testing" target="_blank" rel="noopener">times out if none arrives</a> before the restored copy is due for deletion. A report that counts only <code>Status</code> can show every test passing while no check has looked at the restored data. I would count a test as passed only when <code>ValidationStatus</code> is <code>SUCCESSFUL</code> and someone can say what the code looked at.</p>
+
+            <h2>What a useful check has to do</h2>
+
+            <p>Start with questions that a bad backup would fail. For an order database, the check could connect to the restored copy, confirm that the main tables exist, compare row counts with an expected range, and confirm that the newest order is close to the recovery point's creation time. A file system check could open a sample of files and compare them with checksums recorded at backup time. Google's site reliability engineering (SRE) book puts the underlying worry as a question: <a href="https://sre.google/sre-book/data-integrity/" target="_blank" rel="noopener">"Are your backups valid and complete, or are they empty?"</a></p>
+
+            <p>The same reasoning applies outside AWS Backup. PostgreSQL's documentation for <code>pg_verifybackup</code>, its tool for verifying base backups, still says to <a href="https://www.postgresql.org/docs/current/app-pgverifybackup.html" target="_blank" rel="noopener">perform test restores and check the resulting data</a>, because the tool cannot run every check a live server would.</p>
+
+            <p>Three settings and habits decide whether you can trust the verdict.</p>
+
+            <ul>
+            <li>By default the restored data is deleted when the test is complete. When you assign resources to the plan, you can <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html" target="_blank" rel="noopener">retain it for 1 to 168 hours</a> instead, so set a window longer than your slowest check.</li>
+            <li>Report once, at the end. The status you set <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing-validation.html" target="_blank" rel="noopener">cannot be changed</a>, and AWS Backup <a href="https://aws.amazon.com/blogs/storage/implementing-restore-testing-for-recovery-validation-using-aws-backup/" target="_blank" rel="noopener">starts deleting the copy</a> once the result is sent, even if the window is still open.</li>
+            <li>Alert when an expected result never arrives, as <a href="https://sre.google/sre-book/data-integrity/" target="_blank" rel="noopener">the SRE book advises</a>. A scheduled query of restore jobs can catch both a <code>TIMED_OUT</code> validation and a failed restore, which never reaches your function because the documented rule matches only completed jobs.</li>
+            </ul>
+
+            <h2>What a passing test still leaves open</h2>
+
+            <p>Each run restores <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html" target="_blank" rel="noopener">at most one recovery point per selected resource</a>, either the latest or a random one from a window of up to 365 days. Latest tells you about current backups. Random samples older ones over time, which matters if damage goes unnoticed for weeks.</p>
+
+            <p>AWS Backup infers the restore settings, and you can override some of them. The test does not rehearse pointing your application at the new copy, so keep that in a separate recovery exercise. Restore testing covers a <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/restore-testing.html" target="_blank" rel="noopener">listed set of services</a>, including RDS, Aurora, DynamoDB, EBS, EC2, EFS and S3.</p>
+
+            <p>Budget for it before widening the selection. The <a href="https://aws.amazon.com/backup/pricing/" target="_blank" rel="noopener">pricing page's Northern Virginia example</a> charges $1.50 for each recovery point restored through a testing plan. Testing 40 resources weekly means up to 160 restores and $240 in testing fees over four weeks, before restore charges, the temporary resources and your validation code. Rates differ by region, so check yours, and start with the resources whose loss would hurt most.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="prometheus-query-limits-alerting-rules.html">Prometheus query limits also apply to your alerting rules</a></li>
+                <li><a href="collector-batch-processor-queue-capacity.html">Recheck your queue size before dropping the Collector batch processor</a></li>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

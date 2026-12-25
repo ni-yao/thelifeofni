@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pyxcp's PyPI malware ran on import, so check what your tests loaded | Ni Yao</title>
+    <meta name="description" content="Malicious pyxcp 0.31.1 and 0.31.2 reached PyPI on December 9, 2026. Which files were armed, what to search for, and the order to respond in.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/pyxcp-pypi-trusted-publishing-account-takeover">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/pyxcp-pypi-trusted-publishing-account-takeover">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="pyxcp's PyPI malware ran on import, so check what your tests loaded">
+    <meta property="og:description" content="Malicious pyxcp 0.31.1 and 0.31.2 reached PyPI on December 9, 2026. Which files were armed, what to search for, and the order to respond in.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>pyxcp's PyPI malware ran on import, so check what your tests loaded</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If anything you run imported <code>pyxcp</code> 0.31.1 or 0.31.2 from PyPI, the Python package index, treat that machine as compromised. The malicious code <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">ran when the package was imported, not when it was installed</a>, so a test job that loads the library matters more than the install log that fetched it.</p>
+
+            <p>pyXCP is <a href="https://pypi.org/project/pyxcp/" target="_blank" rel="noopener">a Python library for XCP</a>, a protocol used to measure and calibrate the electronic control units in vehicles. Endor Labs, a security company, puts it at <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">about 85,000 downloads a month</a> but has no count for the hours that 0.31.1 was live.</p>
+
+            <h2>Two bad releases on December 9, 2026</h2>
+
+            <p>Endor Labs says someone with access to the maintainer's GitHub account <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">pushed the code straight to the main branch</a>, and the project's own workflow published 0.31.1 at 00:39 UTC. There is no public evidence yet, it says, of how they got that access. Upwind, another security company, <a href="https://github.com/christoph2/pyxcp/issues/351" target="_blank" rel="noopener">reported the release in the project's issue tracker</a>, and the code was <a href="https://github.com/christoph2/pyxcp/pull/352" target="_blank" rel="noopener">removed from the repository</a>.</p>
+
+            <p>The removal did not hold. According to GMO Flatt Security, the attacker <a href="https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/" target="_blank" rel="noopener">restored the malicious code and 0.31.2 followed</a> later that day. PyPI quarantined the project at about 17:14 UTC, and both versions were removed. Endor Labs and GMO Flatt both point users back to 0.31.0.</p>
+
+            <p>Version 0.31.1 also carried a valid attestation, a signed record of the repository and build system that published a file. It showed that the release <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">came from the project's pipeline, not that the maintainer wrote the code</a>. PyPI's documentation says the same: an attestation tells you <a href="https://docs.pypi.org/attestations/security-model/" target="_blank" rel="noopener">where a package came from, not whether to trust it</a>.</p>
+
+            <h2>Exposure depends on the file you installed</h2>
+
+            <p>After an import, the code waits 30 to 119 seconds and then tries to download and run a program. Endor Labs found that <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">not every 0.31.1 file could do the download</a>. Upwind's report agrees on the wheels, which are prebuilt packages.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">0.31.1 file</th><th scope="col">Endor Labs finding</th></tr></thead>
+            <tbody>
+            <tr><td>Linux x86-64 wheel</td><td data-label="Endor Labs finding">Armed: has the import hook and the downloader</td></tr>
+            <tr><td>Source archive built on x86-64 Linux or Windows</td><td data-label="Endor Labs finding">Armed</td></tr>
+            <tr><td>Windows x86-64 wheel</td><td data-label="Endor Labs finding">Has the import hook but lacks the downloader</td></tr>
+            <tr><td>macOS and Arm wheels</td><td data-label="Endor Labs finding">No downloader</td></tr>
+            </tbody>
+            </table>
+
+            <p>I would not use this table to clear a machine. A lockfile rarely tells you whether pip built from source, and the table covers 0.31.1 only. For 0.31.2, a <a href="https://github.com/christoph2/pyxcp/issues/353" target="_blank" rel="noopener">second report in the tracker</a> lists a Windows downloader among the packaged files, while Socket, another security company, says <a href="https://socket.dev/blog/pyxcp-compromise" target="_blank" rel="noopener">the Windows wheels lacked one</a>. Start with Linux CI runners, but do not rule out Windows hosts.</p>
+
+            <h2>Isolate suspect hosts before you rotate secrets</h2>
+
+            <p>GMO Flatt says the Linux payload collects <a href="https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/" target="_blank" rel="noopener">cloud credentials, package registry and Git tokens, SSH keys, CI secrets and environment files</a>. It does not describe what the Windows one takes. The Linux payload also copies itself into the user's home directory and runs from a timer, so uninstalling <code>pyxcp</code> does not remove it. Work in this order.</p>
+
+            <ol>
+            <li>Search lockfiles, images and package caches for <code>pyxcp</code> 0.31.1 and 0.31.2. Use <code>pip show pyxcp</code> on live environments, and do not import the library to check its version. Count <a href="https://corgea.com/research/pyxcp-pypi-compromise-infostealer-december-2026" target="_blank" rel="noopener">installs from the GitHub repository between December 8 and 10</a> too.</li>
+            <li>Search DNS and network logs for <code>deployreport[.]io</code>, its subdomains and the address <code>65.108.137[.]221</code>.</li>
+            <li>Isolate each suspect host. On Linux, check every user account for <code>~/.local/bin/pip-http-cache</code> and a <a href="https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/" target="_blank" rel="noopener">systemd user timer named <code>pip-cache-upd</code></a>, and look for <code>/tmp/pyxcp-tcg.bin</code>. On Windows, look for <code>%TEMP%\pyxcp-tcg.exe</code>. Finding nothing proves little: the malware can delete its own copy and timer on command, and a discarded CI runner leaves nothing to search.</li>
+            <li>From a clean machine, rotate every secret that a suspect host or CI job held, and put the new ones only on clean machines. Then review your package registries for releases you did not make.</li>
+            <li>Pin <code>pyxcp==0.31.0</code> and clear the bad versions from pip caches and internal mirrors, because <a href="https://corgea.com/research/pyxcp-pypi-compromise-infostealer-december-2026" target="_blank" rel="noopener">PyPI's removal does not reach a mirror that cached them</a>. Only then rebuild the suspect hosts and runners.</li>
+            </ol>
+
+            <p>PyPI was not the only channel. Corgea, a security company, found <a href="https://corgea.com/research/pyxcp-pypi-compromise-infostealer-december-2026" target="_blank" rel="noopener">a separate malicious Windows program, <code>pyxcp.exe</code>, on the project's v0.28.1 GitHub release</a>. It was added on November 29 and was still downloadable on December 24. Treat any machine that downloaded it as compromised too.</p>
+
+            <p>If you publish packages yourself, look at who can trigger your release. This project's workflow <a href="https://www.endorlabs.com/learn/pyxcp-0-31-1-a-hijacked-maintainer-account-turned-a-signed-pypi-release-into-an-import-time-dropper" target="_blank" rel="noopener">published on every push to the main branch with no reviewer gate</a>. PyPI <a href="https://docs.pypi.org/trusted-publishers/adding-a-publisher/" target="_blank" rel="noopener">strongly recommends a GitHub environment</a>, which can require manual approval of each run. That helps only if a stolen account cannot approve its own release or, as GitHub <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments" target="_blank" rel="noopener">lets administrators do by default</a>, bypass the rule.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="pymilvus-release-pipeline-credential-stealer.html">pymilvus 3.0.6 shipped through the project's own automation</a></li>
+                <li><a href="trivy-docker-hub-images-pull-by-digest.html">Pin scanner images by digest, as the Trivy attack shows</a></li>
+                <li><a href="stolen-github-accounts-actions-secret-theft.html">Missing run numbers can reveal November's GitHub Actions secret theft</a></li>
+                <li><a href="subql-npm-trusted-publishing-branch.html">Trusted publishing on npm needs a branch rule from you</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

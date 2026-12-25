@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test turbopuffer cold and after bulk loads before you buy | Ni Yao</title>
+    <meta name="description" content="turbopuffer keeps search data in object storage. Check first-query latency, freshness after large writes, rate limits and plan tiers before buying.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/turbopuffer-test-cold-queries-and-bulk-loads">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/turbopuffer-test-cold-queries-and-bulk-loads">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Test turbopuffer cold and after bulk loads before you buy">
+    <meta property="og:description" content="turbopuffer keeps search data in object storage. Check first-query latency, freshness after large writes, rate limits and plan tiers before buying.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Test turbopuffer cold and after bulk loads before you buy</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>turbopuffer sells search over your own data, by meaning (vector search) and by keyword, and keeps that data in cloud object storage, the kind of service Amazon S3 is. Before you buy it, test two moments that a quick demo can miss: the first query against an index that has been idle, and reads right after a large load. The company <a href="https://turbopuffer.com/customers" target="_blank" rel="noopener">lists Atlassian and Notion as customers</a>, but their traffic is not yours.</p>
+
+            <h2>A cold query takes a different path</h2>
+
+            <p>The design explains both tests. Each write is added to a log in object storage, and <a href="https://turbopuffer.com/docs/architecture" target="_blank" rel="noopener">indexing happens afterward</a>. Data is grouped into namespaces, which work like separate indexes, for example one per customer. The first query to a namespace reads object storage directly, and later ones can use a copy cached on a local solid-state drive.</p>
+
+            <p>turbopuffer's own figures for 10 million documents show the gap: a <a href="https://turbopuffer.com/docs/architecture" target="_blank" rel="noopener">median of 874 milliseconds cold and 14 milliseconds warm</a>. A median means half of queries were slower, so measure the 99th percentile on data shaped like yours.</p>
+
+            <p>If your application knows a search is coming, for instance when a user signs in, it can send a <a href="https://turbopuffer.com/docs/warm-cache" target="_blank" rel="noopener">warm-cache hint</a> that loads the namespace in advance. The hint is free if the namespace is already warm or warming, and is otherwise billed as a query that returns no rows.</p>
+
+            <p>Writes pay for the design too. The vendor says a write can take <a href="https://turbopuffer.com/docs/tradeoffs" target="_blank" rel="noopener">up to 200 milliseconds to commit</a>.</p>
+
+            <h2>Faster reads can be behind your writes</h2>
+
+            <p>By default, a query <a href="https://turbopuffer.com/docs/guarantees" target="_blank" rel="noopener">returns the latest data</a>, using <a href="https://turbopuffer.com/docs/architecture" target="_blank" rel="noopener">a slower, exhaustive search</a> for writes that are not yet indexed. You can switch to eventual consistency, which trades freshness for performance. The company says over 99.8% of such queries still return consistent data, but that staleness of up to about an hour can be seen after significant writes.</p>
+
+            <p>The mechanism matters for bulk loads. Eventual queries <a href="https://turbopuffer.com/docs/query" target="_blank" rel="noopener">search at most 128 MiB of writes that are not yet indexed</a>. Anything beyond that stays invisible to them until it is indexed and cached, which the vendor puts at <a href="https://turbopuffer.com/docs/guarantees" target="_blank" rel="noopener">tens of seconds for small namespaces and tens of minutes for large ones</a>.</p>
+
+            <p>A nightly reload of a large catalog, followed at once by user searches, is the case to rehearse. So is an agent that writes a note and expects to find it on the next step. I would keep the default for both and use eventual consistency only where an old answer does no harm.</p>
+
+            <p>The write option <code>disable_backpressure</code> stops turbopuffer from rejecting writes when indexing falls behind, but <a href="https://turbopuffer.com/docs/write" target="_blank" rel="noopener">once 2 GB or 1 million rows are waiting, default queries return errors</a>. The documentation suggests it <a href="https://turbopuffer.com/docs/ingestion" target="_blank" rel="noopener">for a backfill before the namespace serves queries</a>, so leave it off when people search during or right after the load.</p>
+
+            <h2>What to run in the trial</h2>
+
+            <p>Load a realistic volume at your real rate, and watch for HTTP 429, the "too many requests" error. The documented limits include <a href="https://turbopuffer.com/docs/limits" target="_blank" rel="noopener">10,000 writes per second at 32 MB per second for each namespace</a>, and by default upserts (inserts or updates) are rejected once 2 GB is waiting to be indexed. On the read side, a namespace that is not pinned runs 16 concurrent queries per node; extra queries wait up to 800 milliseconds and can then get the same error.</p>
+
+            <p>Pinning reserves compute and cache for one namespace so that it stays warm. It is billed by size, replicas and time, and <a href="https://turbopuffer.com/docs/pinning" target="_blank" rel="noopener">anything under 128 GB is billed as 128 GB</a>. Price it before counting on it to fix cold starts in small indexes.</p>
+
+            <p>Check the plan as well. There is <a href="https://turbopuffer.com/docs/tradeoffs" target="_blank" rel="noopener">no free tier or open source version</a>. The <a href="https://turbopuffer.com/pricing" target="_blank" rel="noopener">pricing page</a> lists monthly minimums of $16 for Launch and $256 for Scale, which adds single sign-on and a business associate agreement (<a href="https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html" target="_blank" rel="noopener">HIPAA generally requires one</a> with vendors that handle protected health information). Private networking, your own encryption keys and a 99.95% uptime commitment need Enterprise, at $4,096 or more a month with a 35% usage premium.</p>
+
+            <p>Compare it with a service built on the same idea. Amazon says S3 Vectors answers <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html" target="_blank" rel="noopener">infrequent queries in under a second and frequent ones in as little as 100 milliseconds</a>, with writes readable immediately. Amazon's page does not say which percentile or data size those numbers describe, so run one dataset and one query set against both.</p>
+
+            <p>Finally, ask which storage engine your trial runs on. On November 16, 2026, turbopuffer said <a href="https://turbopuffer.com/v3" target="_blank" rel="noopener">version 3 was rolling out to production</a>, namespace by namespace on its shared clusters, and customers can ask to have it enabled sooner. Numbers measured on the old engine may not carry over.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI infrastructure</h2>
+            <ul>
+                <li><a href="baseten-token-or-gpu-minute.html">Buy Baseten by the token until you can keep the right GPU busy</a></li>
+                <li><a href="topics/ai-infrastructure-startups.html">All articles in AI infrastructure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

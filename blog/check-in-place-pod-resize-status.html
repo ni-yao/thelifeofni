@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An accepted Kubernetes pod resize may not have happened yet | Ni Yao</title>
+    <meta name="description" content="How to check whether an in-place pod resize was applied, which pods cannot resize, and what it changes for preemption, HPA and VPA.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-in-place-pod-resize-status">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-in-place-pod-resize-status">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An accepted Kubernetes pod resize may not have happened yet">
+    <meta property="og:description" content="How to check whether an in-place pod resize was applied, which pods cannot resize, and what it changes for preemption, HPA and VPA.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An accepted Kubernetes pod resize may not have happened yet</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>An in-place pod resize changes the CPU or memory of a running pod, and the API server accepts the request before the node applies it. Any script or controller that treats a successful patch as a finished resize needs a second step that reads the pod's status.</p>
+            <p>The feature has been <a href="https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/" target="_blank" rel="noopener">stable since Kubernetes 1.35</a>. You request a change through the pod's <code>resize</code> subresource (a separate API endpoint for this one kind of edit). With kubectl, that takes <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">version 1.32 or later</a>.</p>
+
+            <h2>Read the status after the patch</h2>
+            <p>The pod <code>spec</code> now holds what you asked for. The <code>status.containerStatuses[*].resources</code> field shows what the running container is configured with. When the two match, the resize has been applied. The <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">resize documentation</a> describes the conditions that explain a gap.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">What you see</th><th scope="col">What it means</th><th scope="col">What to do</th></tr></thead>
+            <tbody>
+            <tr><td>Request rejected</td><td data-label="What it means">For example, the pod would need more than the node can ever allocate, or the node does not run Linux. The API server <a href="https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podresizevalidator" target="_blank" rel="noopener">checks both from Kubernetes 1.36</a></td><td data-label="What to do">Handle the API error, because no pod condition is added</td></tr>
+            <tr><td><code>PodResizePending</code>, reason <code>Deferred</code></td><td data-label="What it means">It does not fit now but might later</td><td data-label="What to do">Set a time limit, then lower the request or change the workload template</td></tr>
+            <tr><td><code>PodResizePending</code>, reason <code>Infeasible</code></td><td data-label="What it means">This node cannot do it. On Kubernetes 1.35, this also covers <a href="https://github.com/kubernetes/kubernetes/pull/136043" target="_blank" rel="noopener">requests larger than the node and nodes that do not run Linux</a></td><td data-label="What to do">Change the request or the workload template</td></tr>
+            <tr><td><code>PodResizeInProgress</code></td><td data-label="What it means">The kubelet, the node agent, accepted it and is still applying it</td><td data-label="What to do">Wait, and read the message if the reason is <code>Error</code></td></tr>
+            </tbody>
+            </table>
+            <p>A memory limit decrease deserves its own check. If the container is set to resize without a restart and already uses more than the new limit, the kubelet <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">skips the resize and leaves it in progress</a>. The protection against out-of-memory kills is best effort, since usage can jump right after the check.</p>
+
+            <h2>Know which pods will not resize</h2>
+            <p>Before you automate, compare your workloads with the <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">documented limits</a>. Windows pods are excluded. A resize cannot change the pod's quality of service class (the category that helps decide which pods are evicted first), and it cannot remove a request or limit once set. With default settings, a pod in the Guaranteed class, where requests equal limits, <a href="https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/" target="_blank" rel="noopener">cannot resize CPU</a> on a node that uses the static CPU manager policy, which pins containers to cores. The same goes for memory under the static memory manager policy.</p>
+            <p>Also check <code>resizePolicy</code> on each container. The default, <code>NotRequired</code>, applies the change without a restart. A process that reads its memory limit only at startup, for example to size its heap, may need <code>RestartContainer</code> for memory.</p>
+
+            <h2>Check what else the new numbers move</h2>
+            <p>From Kubernetes 1.38, a deferred resize can evict other pods. This behavior is <a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md" target="_blank" rel="noopener">beta and on by default</a> in that release, and it lets the scheduler <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#preemption-for-in-place-pod-resize" target="_blank" rel="noopener">remove lower-priority pods on the same node</a> to make room. Review your priority classes before raising requests on high-priority pods. You can turn this off for a node by adding an entry to the <code>spec.podPreemptionPolicy.disableResizePreemption</code> list on its Node object.</p>
+            <p>The Horizontal Pod Autoscaler (HPA), which adds and removes replicas, computes CPU utilization <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">as a percentage of the request</a>. Suppose each pod uses 400 millicores against a request of 500, with a target of 70%. Utilization is 80% and the HPA wants more replicas. Raise the request to 1,000 millicores and the same usage reads as 40%, which points toward fewer.</p>
+            <p>A resize also edits the pod and leaves the Deployment or StatefulSet template as it was. Replacement pods are <a href="https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates" target="_blank" rel="noopener">created from that template</a>, so a manual fix made during an incident needs to reach the manifest too. Applying that change creates new pods.</p>
+            <p>If the Vertical Pod Autoscaler (VPA), an add-on that sizes requests from observed usage, does the resizing, its <code>InPlaceOrRecreate</code> mode is generally available from VPA 1.6.0. It can still replace pods: the <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md" target="_blank" rel="noopener">VPA documentation</a> lists triggers that include a resize deferred for more than 5 minutes or in progress for more than an hour. An <code>InPlace</code> mode that never evicts arrived in VPA 1.7.0 and is still alpha in 1.8.1, so I would keep it out of production for now.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="argo-cd-36-upgrade-checks.html">Check charts and diffs before upgrading to Argo CD 3.6</a></li>
+                <li><a href="kubernetes-138-upgrade-checks.html">Check OIDC keys and node settings before Kubernetes 1.38</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idira's automatic MCP registration relies on a method MCP has deprecated | Ni Yao</title>
+    <meta name="description" content="Idira automates OAuth setup for MCP servers that support Dynamic Client Registration, which MCP has deprecated. How to check your servers.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idira-mcp-registration-relies-on-deprecated-dcr">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idira-mcp-registration-relies-on-deprecated-dcr">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Idira's automatic MCP registration relies on a method MCP has deprecated">
+    <meta property="og:description" content="Idira automates OAuth setup for MCP servers that support Dynamic Client Registration, which MCP has deprecated. How to check your servers.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Idira's automatic MCP registration relies on a method MCP has deprecated</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Palo Alto Networks' Idira identity platform can set up its own OAuth app for an MCP server, but its documentation ties that automation to Dynamic Client Registration (DCR), a method the MCP specification <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration" target="_blank" rel="noopener">now marks as deprecated</a>. Before you plan an agent rollout around automatic setup, check which registration method each of your MCP servers offers.</p>
+            <p>MCP (Model Context Protocol) is a protocol that AI agents use to call external tools. An MCP server that uses OAuth, the common standard for delegated access, needs every client to have a client ID first. Idira, which Palo Alto Networks <a href="https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-introduces-idira-next-generation-identity" target="_blank" rel="noopener">introduced on May 12, 2026</a> and calls a significant upgrade for existing CyberArk customers, takes that client role for your agents when you register such a server.</p>
+            <h2>What the automation covers</h2>
+            <p>Palo Alto Networks lists <a href="https://www.paloaltonetworks.com/blog/identity-security/idira-machine-ai-agent-identity-updates-september-october-2026/" target="_blank" rel="noopener">automatic app registration for DCR-capable servers</a> as released on September 2, 2026, including rotation of the resulting credentials. Its October 22 announcement that Idira's agent identity features are <a href="https://www.paloaltonetworks.com/blog/identity-security/idira-agent-identity-security-now-ga-for-prisma-airs/" target="_blank" rel="noopener">generally available with Prisma AIRS</a>, its AI security platform, repeats the same condition.</p>
+            <p>For a server without DCR, the <a href="https://docs.cyberark.com/manage/latest/en/content/secureai/Register%20MCP%20server.htm" target="_blank" rel="noopener">registration documentation</a> (as of November 14, 2026) describes manual work. Someone creates an OAuth app in the target application's developer console, pastes in Idira's redirect URL, and copies the client ID and client secret back into Idira. The same page says the choice is locked once you save: to move a server between DCR and manual setup, you delete it and register it again.</p>
+            <h2>MCP now prefers a different method</h2>
+            <p>The specification version dated July 28, 2026 recommends <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents" target="_blank" rel="noopener">Client ID Metadata Documents</a> (CIMD) for new implementations. With CIMD the client ID is an HTTPS address, and the authorization server (the system that issues tokens) reads a description of the client from it. No registration call is made.</p>
+            <p>DCR has not been switched off. The specification keeps it for backward compatibility, and its <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated" target="_blank" rel="noopener">registry of deprecated features</a> puts the earliest removal at the first version released on or after July 28, 2027. The <a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/" target="_blank" rel="noopener">release announcement</a> says DCR will be removed in a future version but gives no date.</p>
+            <p>The practical risk is a server operator who supports CIMD and never adds DCR, or who later drops DCR. None of the three Palo Alto Networks pages cited in the previous section mentions CIMD. That does not prove Idira lacks support, so ask.</p>
+            <h2>Sort your servers before the rollout</h2>
+            <p>The specification requires an MCP server that uses OAuth to publish <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery" target="_blank" rel="noopener">metadata that names its authorization server</a>, and that server publishes its own. When both sit at the root of their hosts, two requests are enough.</p>
+            <pre class="code-block"><code># 1. Find the authorization server (authorization_servers in the reply)
+curl -fsS https://mcp.example.com/.well-known/oauth-protected-resource
+
+# 2. Ask that server which registration methods it advertises
+curl -fsS https://auth.example.com/.well-known/oauth-authorization-server</code></pre>
+            <p>If either request fails, the address may include a path, the MCP server may give its metadata address only in the <code>WWW-Authenticate</code> header of a 401 response, or the authorization server may use OpenID Connect discovery. The discovery page above lists what to try. In the second response, look for two fields.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">What the metadata shows</th><th scope="col">Likely result in Idira</th></tr></thead>
+            <tbody>
+            <tr><td><code>registration_endpoint</code> only</td><td data-label="Likely result in Idira">Automatic setup on the deprecated method, unless the operator <a href="https://datatracker.ietf.org/doc/html/rfc7591" target="_blank" rel="noopener">limits who may register</a></td></tr>
+            <tr><td>Both that field and <code>client_id_metadata_document_supported: true</code></td><td data-label="Likely result in Idira">Automatic setup through DCR, with the same limit</td></tr>
+            <tr><td>Only the CIMD field, or neither</td><td data-label="Likely result in Idira">Manual setup, unless the vendor confirms otherwise</td></tr>
+            </tbody>
+            </table>
+            <p>The right-hand column is inferred from the documentation, not from a test. If you already have Idira, the Detect authentication methods button in its registration form checks one server for you.</p>
+            <p>Put the manual cases into the project plan with a named owner for each client secret. I would ask Palo Alto Networks three things in writing. Does Idira support CIMD as a client, or when will it? Who rotates a secret that was entered by hand? What happens to an existing registration if a server operator turns DCR off?</p>
+            <p>A statement that Idira supports OAuth 2.1 does not answer the first question, because the specification allows several ways to obtain a client ID.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="trust-protection-foundation-upgrade-deletions.html">Trust Protection Foundation 26.2 deletes older composite certificates</a></li>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

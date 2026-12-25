@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snowflake's new Parquet Direct fee can apply again to rewritten files | Ni Yao</title>
+    <meta name="description" content="Parquet Direct tables now pay 0.35 credits per TB registered. What counts, a worked example, and a query to find the tables that drive the fee.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/snowflake-parquet-direct-registration-fee">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/snowflake-parquet-direct-registration-fee">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Snowflake's new Parquet Direct fee can apply again to rewritten files">
+    <meta property="og:description" content="Parquet Direct tables now pay 0.35 credits per TB registered. What counts, a worked example, and a query to find the tables that drive the fee.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T22:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Snowflake's new Parquet Direct fee can apply again to rewritten files</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T22:58:00-05:00">December 24, 2026, <span class="clock">10:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Snowflake now charges 0.35 credits for each terabyte of Parquet files that a Parquet Direct table registers, and it counts files every time they are added, so a pipeline that rewrites files can pay more than once for the same rows. A <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">Parquet Direct table</a> is a read-only table in Apache Iceberg, an open table format, laid over Parquet files that stay where they are in your object storage. Snowflake records them in the table's metadata, which is what "registering" means here.</p>
+
+            <p>The feature is <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">still in preview</a>, though available to all accounts. <a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-12-02-parquet-direct-data-registration-billing" target="_blank" rel="noopener">Billing began on December 2, 2026</a>, and registration done before that date is not billed.</p>
+
+            <h2>What counts as added data</h2>
+
+            <p>The rate applies to <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">every table creation, manual refresh and automatic refresh</a>, and deleted or unchanged files are free. On each refresh, Snowflake <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">registers new, changed and deleted files</a>.</p>
+
+            <p>Consider compaction, a maintenance job that merges many small files into fewer large ones. The Parquet Direct page does not mention it by name, but compaction writes new files. Credits <a href="https://docs.snowflake.com/sql-reference/account-usage/iceberg_data_registration_history" target="_blank" rel="noopener">depend only on the bytes added</a>, and unregistering the old files refunds nothing, so I would expect the same rows to be billed again. The same applies to a job that overwrites a partition with mostly identical rows.</p>
+
+            <p>Suppose a table starts at 200 terabytes, receives 1 terabyte of new files a day, and runs a nightly job that rewrites that day's terabyte.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Event</th><th scope="col">Terabytes added</th><th scope="col">Credits</th></tr></thead>
+            <tbody>
+            <tr><td>Create the table</td><td data-label="Terabytes added">200</td><td data-label="Credits">70</td></tr>
+            <tr><td>30 days of new files</td><td data-label="Terabytes added">30</td><td data-label="Credits">10.5</td></tr>
+            <tr><td>30 days of rewrites, if each is registered</td><td data-label="Terabytes added">30</td><td data-label="Credits">10.5</td></tr>
+            <tr><td>Recreate the table once, at 230 terabytes</td><td data-label="Terabytes added">230</td><td data-label="Credits">80.5</td></tr>
+            </tbody>
+            </table>
+
+            <p>At $2.00 per credit, the <a href="https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf" target="_blank" rel="noopener">on-demand price</a> for Standard Edition in AWS's Northern Virginia region, a month of nightly rewrites costs $21 and one rebuild costs $161. The larger items are whole-table events, such as a deployment script that recreates the table on every run, or a backfill that rewrites years of history.</p>
+
+            <h2>How it compares with neighboring charges</h2>
+
+            <p>Snowflake's <a href="https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf" target="_blank" rel="noopener">Service Consumption Table</a>, in the version effective December 18, 2026, lists Snowpipe, its continuous loading service, at 0.0037 credits per gigabyte. That is about 3.7 credits per terabyte, roughly ten times the registration rate. The two are not like for like, because Snowpipe copies data into Snowflake and its price <a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing" target="_blank" rel="noopener">includes compute</a>, which the registration fee does not.</p>
+
+            <p>External tables, another way to query files in place, have a per-file charge instead. The same document lists 0.06 credits per 1,000 files for automated refresh and registration, and says that this charge does not apply to Iceberg tables. On these two fees alone, the break-even is about 5,800 files per terabyte, or an average file of about 170 megabytes. With smaller files the per-terabyte fee is lower, and with larger files the per-file fee is lower. Compute is billed separately and could outweigh either. For Parquet files, Snowflake <a href="https://docs.snowflake.com/en/user-guide/tables-external-intro" target="_blank" rel="noopener">recommends Parquet Direct</a> over an external table.</p>
+
+            <p>Registration is <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">only one part of the bill</a>. Creating a table or refreshing it by hand uses compute, and automatic refresh uses serverless compute, meaning capacity that Snowflake runs for you and bills to your account.</p>
+
+            <h2>Check which tables are being rewritten</h2>
+
+            <p>The new <a href="https://docs.snowflake.com/sql-reference/account-usage/iceberg_data_registration_history" target="_blank" rel="noopener">registration history view</a> shows bytes, rows and credits for each operation. It can lag by up to three hours and keeps one year. This query groups the last 30 days by table and by type of operation.</p>
+
+            <pre class="code-block"><code>SELECT database_name, schema_name, table_name, refresh_type,
+       COUNT(*) AS operations,
+       SUM(bytes_added) / POWER(1024, 4) AS tib_added,
+       SUM(rows_added) - SUM(rows_removed) AS net_rows,
+       SUM(credits) AS credits
+FROM snowflake.account_usage.iceberg_data_registration_history
+WHERE start_time &gt;= DATEADD('day', -30, CURRENT_TIMESTAMP())
+GROUP BY ALL
+ORDER BY credits DESC;</code></pre>
+
+            <p>Many bytes added with few net rows is a sign of rewriting, unless old files are being deleted at the same pace. Several <code>CREATE</code> operations for one table point to a script that rebuilds it.</p>
+
+            <p>Then look upstream. I would ask whether compaction can run less often, or finish before files reach the registered location. Less compaction leaves smaller files, though, and for external tables Snowflake <a href="https://docs.snowflake.com/en/user-guide/tables-external-intro" target="_blank" rel="noopener">recommends 256 to 512 megabytes</a> per Parquet file. Before adopting Parquet Direct, also read the <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-parquet-direct" target="_blank" rel="noopener">limits</a>: no inserts, updates or deletes, no replication, no cloning and no way to restore a dropped table, so an accidental drop means paying to register every file again.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="databricks-token-lifetime-cap-deadlines.html">Databricks caps new token lifetimes at one year on March 15, 2027</a></li>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
