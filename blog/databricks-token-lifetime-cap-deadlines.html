@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Databricks caps new token lifetimes at one year on March 15, 2027 | Ni Yao</title>
+    <meta name="description" content="What Databricks changes for API tokens, OAuth secrets and network access between December 2026 and March 2027, and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/databricks-token-lifetime-cap-deadlines">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/databricks-token-lifetime-cap-deadlines">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Databricks caps new token lifetimes at one year on March 15, 2027">
+    <meta property="og:description" content="What Databricks changes for API tokens, OAuth secrets and network access between December 2026 and March 2027, and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Databricks caps new token lifetimes at one year on March 15, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If scripts, pipelines or tools call your Databricks account with a stored credential, check them before March 15, 2027. From that date, <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">Databricks says</a>, new credentials get a one-year ceiling and a short default, and some accounts will have API calls refused unless a network rule allows them. The dates below come from the AWS documentation. <a href="https://docs.databricks.com/gcp/en/release-notes/whats-coming" target="_blank" rel="noopener">Google Cloud's page lists the same ones</a>; on Azure, confirm them first.</p>
+
+            <p>Two credential types are involved. A personal access token (PAT) is a long random string that stands in for a user or a service principal (a non-human account). An OAuth secret is the password a service principal uses to obtain short-lived access tokens.</p>
+
+            <h2>Scripts that ask for two years, or for nothing</h2>
+
+            <p>Until March 15, 2027, a token <a href="https://docs.databricks.com/aws/en/admin/access-control/tokens" target="_blank" rel="noopener">can be valid for up to 730 days</a>. From then on the limit is 365. The <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">two credential types fail differently</a>. A request for a longer PAT succeeds but returns a one-year token, while a request for a longer OAuth secret fails outright. Look for hard-coded lifetimes in Terraform, rotation jobs and setup scripts.</p>
+
+            <p>The quieter problem is the request with no lifetime at all. Such a credential <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">expires after 14 days</a>. This already applies to accounts created on or after December 17, 2026, and reaches existing accounts on March 15, 2027. A rotation script that omits the field and runs every 90 days would leave its consumer without a valid credential after two weeks.</p>
+
+            <p>PATs and OAuth secrets <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">issued earlier keep their expiration date</a>. A separate rule applies to both, old or new: Databricks <a href="https://docs.databricks.com/aws/en/admin/access-control/tokens" target="_blank" rel="noopener">revokes PATs</a> and <a href="https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m" target="_blank" rel="noopener">deletes OAuth secrets</a> that go 90 days without use.</p>
+
+            <h2>Token scopes are inferred from what a job has called</h2>
+
+            <p>Auto-scoping is a generally available feature that <a href="https://docs.databricks.com/aws/en/dev-tools/auth/pat" target="_blank" rel="noopener">watches which APIs a PAT calls and then limits it to them</a>. It covers PATs with lifetimes longer than 30 days, including existing ones, subject to a workspace setting that admins control. Existing tokens are judged on up to a year of past use. For a new token the observation period is 30 days from its first request. Starting January 15, 2027, Databricks is <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">shortening it to 14 days</a>, rolled out in groups, with the warning email sent 3 days before enforcement instead of 7.</p>
+
+            <p>Suppose a new token serves both an hourly load and a month-end export that uses a different API. If month end falls outside the window, the export's calls can fail later. The documented fix is to <a href="https://docs.databricks.com/aws/en/dev-tools/auth/pat" target="_blank" rel="noopener">set the token's scopes yourself</a>, which stops auto-scoping for that token permanently. Switching it back to full access before enforcement does not.</p>
+
+            <h2>API calls will need a network rule</h2>
+
+            <p>This one applies <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">only to Enterprise-tier accounts in commercial regions</a>, not AWS GovCloud. API requests from users and service principals must be governed by context-based ingress rules (conditions on who may connect from where), IP access lists, or private connectivity with public access disabled. Accounts created on or after December 17, 2026 deny API access until an admin adds allow rules. Existing accounts are enforced from March 15, 2027.</p>
+
+            <p>For existing accounts with no ingress rules, Databricks says it generates them from the previous 90 days of traffic, starting December 17, 2026, in dry-run mode (denials are logged, not applied). Accounts that use account-level IP access lists get only part of that set. A caller that runs quarterly or less often may be missing from the generated rules.</p>
+
+            <h2>What to do before each date</h2>
+
+            <ol>
+            <li>Before January 15, list tokens with <code>databricks token-management list</code> (<a href="https://docs.databricks.com/aws/en/admin/access-control/tokens" target="_blank" rel="noopener">workspace admins can</a>) and have owners set explicit scopes on any that serve infrequent work. For a service principal's token, <a href="https://docs.databricks.com/aws/en/dev-tools/auth/pat" target="_blank" rel="noopener">an admin does this through the API</a>.</li>
+            <li>On the Enterprise tier, use January and February to read the dry-run denials in the <code>system.access.inbound_network</code> table, <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">add the missing allow rules, then enforce</a>.</li>
+            <li>Before March 15, set an explicit lifetime of 365 days or less wherever code creates a PAT or secret, and schedule its replacement. A service principal <a href="https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m" target="_blank" rel="noopener">can hold up to five OAuth secrets</a>, which leaves room to overlap old and new.</li>
+            </ol>
+
+            <p>Where a workload runs outside Databricks on a platform that can issue its own identity tokens, consider workload identity federation instead. It exchanges that token for a Databricks one and <a href="https://docs.databricks.com/aws/en/dev-tools/auth/oauth-federation" target="_blank" rel="noopener">removes the stored secret you would otherwise rotate</a>. The network rules still need to allow the caller.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

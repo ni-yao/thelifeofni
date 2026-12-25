@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check free trial limits before you promise a pilot date | Ni Yao</title>
+    <meta name="description" content="AWS, Azure and Google Cloud trial accounts have expiration dates, credit caps and restrictions that can end a proof of concept early. What to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/free-cloud-trials-proof-of-concept">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/free-cloud-trials-proof-of-concept">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check free trial limits before you promise a pilot date">
+    <meta property="og:description" content="AWS, Azure and Google Cloud trial accounts have expiration dates, credit caps and restrictions that can end a proof of concept early. What to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check free trial limits before you promise a pilot date</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>A proof of concept (a time-boxed test of whether a product meets a buyer's requirements) should not run on a free cloud trial unless the trial's end date, credit and restrictions all fit the test plan. Any one of the three can stop the work before the buyer has an answer, so I would check them before agreeing to a date.</p>
+
+            <h2>Each provider ends the trial differently</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Provider</th><th scope="col">Length</th><th scope="col">Credit</th><th scope="col">If you do not upgrade</th></tr></thead>
+            <tbody>
+            <tr><td>AWS free account plan</td><td data-label="Length">6 months, or until credits run out</td><td data-label="Credit">$100, up to $100 more for completing activities</td><td data-label="If you do not upgrade">Account closes; content kept 90 days, then deleted</td></tr>
+            <tr><td>Azure free account</td><td data-label="Length">30 days, or until credit is spent</td><td data-label="Credit">$200</td><td data-label="If you do not upgrade">Account and services disabled</td></tr>
+            <tr><td>Google Cloud Free Trial</td><td data-label="Length">90 days, or until credit is spent</td><td data-label="Credit">$300</td><td data-label="If you do not upgrade">Resources stopped; 30 days to upgrade before permanent deletion</td></tr>
+            </tbody>
+            </table>
+            <p>These terms come from the providers' own pages (<a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html" target="_blank" rel="noopener">AWS</a>, <a href="https://azure.microsoft.com/free/free-account-faq" target="_blank" rel="noopener">Microsoft</a>, <a href="https://docs.cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener">Google</a>). On all three, unused credit survives an early upgrade but still expires: 30 days after sign-up at Microsoft, 90 days at Google and <a href="https://aws.amazon.com/free/terms" target="_blank" rel="noopener">12 months at AWS</a>. Check eligibility too: Microsoft, for example, limits its free account to <a href="https://azure.microsoft.com/free/free-account-faq" target="_blank" rel="noopener">new Azure customers</a>.</p>
+
+            <h2>The restrictions can rule out the test itself</h2>
+            <p>A quota is the provider's cap on how much of a resource your account may use. Microsoft's limits page says <a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits" target="_blank" rel="noopener">free trial subscriptions are not eligible for limit or quota increases</a>. Google says the same about quota increases, and its trial accounts also <a href="https://docs.cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener">cannot attach GPUs, use Cloud Marketplace or create Windows Server virtual machines</a>. A pilot that needs Windows Server or a Marketplace product cannot run there without upgrading.</p>
+            <p>AI pilots need a closer look. Google says its trial credit <a href="https://docs.cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener">cannot pay for</a> the Gemini API in AI Studio or for partner models offered as managed APIs. For sign-ups or upgrades on or after November 16, 2026, it <a href="https://docs.cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener">also excludes Gemini platform services</a> (formerly Vertex AI).</p>
+            <p>AWS says its free plan leaves out services and features that <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html" target="_blank" rel="noopener">could use up the credits</a>, with some Marketplace offers among its examples. Its terms add that free plan accounts <a href="https://aws.amazon.com/free/terms" target="_blank" rel="noopener">"should not be used for processing sensitive data,"</a> so use synthetic data there or move to a paid account. Azure credit <a href="https://azure.microsoft.com/free/free-account-faq" target="_blank" rel="noopener">cannot be applied to Azure Marketplace offers</a>.</p>
+            <p>Upgrading makes a quota increase possible but does not guarantee capacity. Google says quotas <a href="https://docs.cloud.google.com/compute/resource-usage" target="_blank" rel="noopener">"don't guarantee that resources are always available,"</a> and Microsoft's documentation, as of December 5, 2026, called quota and capacity <a href="https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview" target="_blank" rel="noopener">separate checks</a>. In the first days, briefly deploy the largest configuration the test needs, in the region the buyer will use, to see whether both pass.</p>
+
+            <h2>Divide the credit by the daily cost</h2>
+            <p>Suppose the test environment costs $12 a day. AWS's starting $100 covers 8 full days, $200 (Azure's credit, or the most AWS gives) covers 16, and Google's $300 covers 25. A six-week pilot is 42 days and needs $504. None of these credits covers that, and Azure's 30-day window is too short whatever the environment costs.</p>
+            <p>Price your own design with the provider's calculator, then add the weeks a security review or a missing data extract could cost. If the total does not fit, name who pays before the pilot starts. A paid account owned by the buyer, with a spending alert and an agreed ceiling, keeps the data under the buyer's control and removes the trial deadline. It also removes the protection against charges, so the plan needs an owner for deleting resources on the last day.</p>
+            <p>One AWS detail matters when the buyer's platform team gets involved. A free plan account <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html" target="_blank" rel="noopener">upgrades to a paid plan automatically</a> if it joins AWS Organizations (the service for managing many accounts together) or gets a landing zone, a preconfigured multi-account setup, through AWS Control Tower. An account that joins AWS Organizations also <a href="https://aws.amazon.com/free/terms" target="_blank" rel="noopener">can no longer use its Free Tier credits</a>, so charges can start that day. Tell the buyer before someone moves the pilot account under corporate management.</p>
+            <p>Finally, write the account terms into the pilot plan next to the success criteria: the account owner, the plan type, the date the credit or trial expires, the services that must be available, and the date results will be exported. Put that export date well before the account expires, so that a slipped review meeting does not cost you the evidence.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="caiq-answer-library-remap-v4-1.html">Remap your CAIQ answers before reusing them in version 4.1</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

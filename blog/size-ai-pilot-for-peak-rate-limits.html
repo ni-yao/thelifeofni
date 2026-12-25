@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The same AI traffic counts differently against each provider's limits | Ni Yao</title>
+    <meta name="description" content="How the Claude API, Amazon Bedrock and Azure OpenAI count one request against rate limits, with a worked peak-minute calculation for scoping a pilot.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/size-ai-pilot-for-peak-rate-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/size-ai-pilot-for-peak-rate-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="The same AI traffic counts differently against each provider's limits">
+    <meta property="og:description" content="How the Claude API, Amazon Bedrock and Azure OpenAI count one request against rate limits, with a worked peak-minute calculation for scoping a pilot.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>The same AI traffic counts differently against each provider's limits</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>A monthly token estimate tells a buyer roughly what an AI feature will cost, but not whether it will get through its busiest minute. Providers cap traffic per minute, and they count the same request differently, so scope the peak separately and name the platform when you do.</p>
+
+            <p>Suppose a support assistant peaks at 120 requests a minute. Each request sends 8,000 input tokens (the chunks of text a model reads), of which 6,000 are a repeated prompt served from the provider's prompt cache. The model writes 500 tokens on average, and the developer has set <code>max_tokens</code>, the ceiling on output, to 4,000. Cache writes are left at zero to keep the arithmetic short.</p>
+
+            <h2>Three counting rules for one request</h2>
+
+            <p>On Anthropic's Claude API, input and output have separate limits, and by default <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">cached input that is read back does not count</a>. Neither does the <code>max_tokens</code> setting, because only generated tokens count toward the output limit.</p>
+
+            <p>Amazon Bedrock works another way on its <code>bedrock-runtime</code> endpoint. AWS says it <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html" target="_blank" rel="noopener">deducts input tokens plus <code>max_tokens</code> when a request starts</a>, adjusts the figure while the answer is generated and settles it at the end. For some models, output also uses more quota than AWS bills. The rate for <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html" target="_blank" rel="noopener">Claude Sonnet 5.6 output is 10x</a>, so each output token takes ten tokens of quota. It varies by model, so check the model card. Cache reads are excluded, and models offered only on the <code>bedrock-mantle</code> endpoint have separate input and output quotas without this multiplier.</p>
+
+            <p>Microsoft says Azure OpenAI counts <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener">actual input and generated tokens, not the configured output maximum</a>. A <a href="https://devblogs.microsoft.com/all-things-azure/azure-openai-429-errors-why-they-happen-and-how-to-fix-them/" target="_blank" rel="noopener">Microsoft post from December 23, 2026</a> notes that older guidance does count <code>max_tokens</code>, and advises testing with real payloads. The quota page does not mention cached input, but OpenAI says <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">cached tokens still count</a> on its own API, so plan as if all 8,000 tokens count.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Platform</th><th scope="col">Counted per request after it finishes</th><th scope="col">Per peak minute</th></tr></thead>
+            <tbody>
+            <tr><td>Claude API</td><td data-label="Counted per request after it finishes">2,000 input; 500 output, counted separately</td><td data-label="Per peak minute">240,000 input; 60,000 output</td></tr>
+            <tr><td>Bedrock runtime, Claude Sonnet 5.6 at 10x</td><td data-label="Counted per request after it finishes">2,000 + (500 x 10) = 7,000</td><td data-label="Per peak minute">840,000</td></tr>
+            <tr><td>Azure OpenAI, if cached input counts</td><td data-label="Counted per request after it finishes">8,000 + 500 = 8,500</td><td data-label="Per peak minute">1,020,000</td></tr>
+            </tbody>
+            </table>
+
+            <p>The table applies the same token counts to each rule. Real counts differ between models, so measure them on the one you propose. A higher figure does not make a platform worse, because each sets its own quota.</p>
+
+            <p>The Bedrock row is the settled figure. Each request starts by taking 6,000 tokens of quota (2,000 plus 4,000). If someone raises <code>max_tokens</code> to 32,000, each one starts by taking 34,000. OpenAI's own API guide also warns that <a href="https://developers.openai.com/api/docs/guides/rate-limits" target="_blank" rel="noopener">an output limit set too high can cause rate limit errors</a>, so set it near the longest answer you expect, including any reasoning tokens.</p>
+
+            <h2>The per-minute limit is one of four checks</h2>
+
+            <p>The example fits easily inside the Claude API's Start tier, the lowest with published limits, which <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">lists 2,000,000 input and 400,000 output tokens a minute for Claude Sonnet 5.6</a>. The second check is the monthly spend cap, which is $500 on that tier.</p>
+
+            <p>At <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Sonnet 5.6 list prices</a> of $2 per million input tokens, $0.10 for cache reads and $10 for output, one request costs $0.0096. A peak minute costs about $1.15, so $500 covers a little over seven hours at peak. Usage then stops until the next month unless the tier is raised. A new organization may also start in an evaluation tier with lower limits, so check the customer's console and request more before launch.</p>
+
+            <p>The third check is bursts. A per-minute number can be enforced over shorter windows. Microsoft says Azure OpenAI evaluates request rates over short periods, <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener">typically 1 or 10 seconds</a>, and that failed requests still count, so immediate retries make a burst worse.</p>
+
+            <p>The fourth is how fast traffic grows. Anthropic applies <a href="https://platform.claude.com/docs/en/api/rate-limits" target="_blank" rel="noopener">ramp limits</a>, which can reject a sharp increase even below the per-minute limit. A launch that moves every user over at 9 a.m. may need a staged rollout.</p>
+
+            <h2>What to write into the scope</h2>
+
+            <p>Record requests per minute at peak, uncached and cached input per request, typical and maximum output, the platform and endpoint, and the tier, quota and spend cap the customer holds now. Then run a load test at that peak with the real <code>max_tokens</code> value, at a time when no live system shares the quota. These rules cover standard, shared capacity. Dedicated capacity, such as Azure's provisioned throughput, is <a href="https://learn.microsoft.com/azure/foundry/openai/how-to/quota" target="_blank" rel="noopener">measured differently</a> and needs its own sizing.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="ai-search-data-readiness-permissions.html">Fix document permissions before you add an AI assistant</a></li>
+                <li><a href="eu-ai-act-dates-buyers-after-omnibus.html">The EU AI Act delay did not move the chatbot notice</a></li>
+                <li><a href="ai-acceptance-criteria-survive-model-retirement.html">Acceptance tests for AI have to outlive the model</a></li>
+                <li><a href="ai-privacy-review-retention-by-feature.html">A no-training promise does not answer the retention question</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

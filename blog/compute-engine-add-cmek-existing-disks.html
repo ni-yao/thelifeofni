@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You can add your own key to an existing disk, but not remove it | Ni Yao</title>
+    <meta name="description" content="Compute Engine can now add Cloud KMS keys to existing disks and snapshots. Check the one-way limit, the exclusions and your Terraform version first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/compute-engine-add-cmek-existing-disks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/compute-engine-add-cmek-existing-disks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="You can add your own key to an existing disk, but not remove it">
+    <meta property="og:description" content="Compute Engine can now add Cloud KMS keys to existing disks and snapshots. Check the one-way limit, the exclusions and your Terraform version first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>You can add your own key to an existing disk, but not remove it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud.html">Google Cloud</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Compute Engine can now put a key that you control on a disk that already exists, but the change only goes one way, and some disks have to go offline first. As of December 17, 2026, adding a customer-managed encryption key (CMEK, a key you manage in Google's Cloud Key Management Service, or Cloud KMS) is <a href="https://docs.cloud.google.com/compute/docs/release-notes#December_17_2026" target="_blank" rel="noopener">generally available for existing disks, standard snapshots and archive snapshots</a> that are protected by a Google-owned key, the default.</p>
+
+            <p>Google says that adding one <a href="https://docs.cloud.google.com/compute/docs/disks/disk-encryption#add-cmek" target="_blank" rel="noopener">needs no downtime and does not re-encrypt the data</a>, only the data encryption key that protects it. Once it is added, you <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption" target="_blank" rel="noopener">cannot remove it or switch back</a> to the Google-owned key. The way back is a copy: <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption#remove_encryption" target="_blank" rel="noopener">a snapshot, then a new disk made from it</a>.</p>
+
+            <h2>Images and customer-supplied keys still need a copy</h2>
+
+            <p>Google's <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption" target="_blank" rel="noopener">documentation for Cloud KMS keys on Compute Engine</a> drew these lines as of December 18, 2026.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">What you have</th><th scope="col">Add a CMEK in place?</th></tr></thead>
+            <tbody>
+            <tr><td>Persistent Disk, or offline Hyperdisk (not Confidential)</td><td data-label="Add a CMEK in place?">Yes</td></tr>
+            <tr><td>Online Hyperdisk (not Confidential)</td><td data-label="Add a CMEK in place?">Yes on first- and second-generation machine types and some newer ones. C4, N4 and C3 virtual machines are among those left out</td></tr>
+            <tr><td>Confidential Hyperdisk</td><td data-label="Add a CMEK in place?">No</td></tr>
+            <tr><td>Standard and archive snapshots</td><td data-label="Add a CMEK in place?">Yes</td></tr>
+            <tr><td>Images, machine images, instant snapshots</td><td data-label="Add a CMEK in place?">No</td></tr>
+            <tr><td>Local SSD</td><td data-label="Add a CMEK in place?">No, customer-managed keys are not supported</td></tr>
+            </tbody>
+            </table>
+
+            <p>The machine types left out are therefore an exception to "no downtime": their Hyperdisk volumes must be offline first. For key changes, Google's <a href="https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-encryption" target="_blank" rel="noopener">troubleshooting page</a> says to detach the volume, update the key and attach it again.</p>
+
+            <p>Customer-supplied encryption keys (CSEK, where you manage the key outside Compute Engine and supply it yourself) are a separate and more urgent job. The new feature is for resources on Google-owned keys, and the <a href="https://docs.cloud.google.com/compute/docs/deprecations/csek-deprecation-in-compute-engine" target="_blank" rel="noopener">CSEK deprecation notice</a> says to move CSEK data by copying each resource and encrypting the copy with a CMEK. For a disk, that means a snapshot, a new disk and often a stopped instance. CSEK is due to be removed from Compute Engine on July 20, 2027.</p>
+
+            <h2>What to check before the first disk</h2>
+
+            <p>Start with the key's location, because a disk accepts only a key in <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption" target="_blank" rel="noopener">its own region, a multi-region that covers it, or the global location</a>. Then grant the Encrypter/Decrypter role on the key's project to the Compute Engine Service Agent, the Google-managed account that acts for the service, and <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption" target="_blank" rel="noopener">not to your user account</a>. The person making the change separately needs permission to update the key on disks or snapshots.</p>
+
+            <p>You can add a key with the gcloud command line, the REST API or Terraform, but <a href="https://docs.cloud.google.com/compute/docs/disks/customer-managed-encryption" target="_blank" rel="noopener">not in the console</a>. Rotating it later works through gcloud or REST only. With Terraform, check the provider version first. <a href="https://github.com/hashicorp/terraform-provider-google/releases/tag/v8.9.0" target="_blank" rel="noopener">Google provider 8.9.0</a>, released October 27, 2026, is the first that adds a key in place. Earlier versions <a href="https://github.com/GoogleCloudPlatform/magic-modules/pull/19261" target="_blank" rel="noopener">destroy and recreate the disk</a> instead, so stop if the plan shows a replacement.</p>
+
+            <p>Clones can block you too. A disk's key cannot be added or changed while clones of it exist, and a clone's key cannot until the source disk and all its other clones are deleted.</p>
+
+            <p>I would list disks and snapshots separately in the change plan and confirm the key on each one afterward, not assume that a disk's new key reaches its older snapshots.</p>
+
+            <h2>The disk now depends on the key</h2>
+
+            <p>With no way to take the key off, it needs an owner for as long as the data lives. Cloud KMS warns that <a href="https://docs.cloud.google.com/kms/docs/key-rotation" target="_blank" rel="noopener">destroying a key version that is still in use</a> can cause permanent data loss. Its rotation also <a href="https://docs.cloud.google.com/kms/docs/key-rotation" target="_blank" rel="noopener">does not re-encrypt existing data</a> by itself or disable old versions, so an automatic rotation schedule leaves you with a growing set of versions that may still matter. Decide who can disable or destroy them before you attach the first one.</p>
+
+            <p>The direct charge is usually small. A software-protected symmetric key version is <a href="https://cloud.google.com/kms/pricing" target="_blank" rel="noopener">about $0.06 a month while active, plus $0.03 per 10,000 cryptographic operations</a>, and "active" includes disabled versions and those scheduled for destruction. Suppose you keep 10 keys, rotate each every 90 days and destroy nothing. After two years you have roughly 90 versions, or about $5.40 a month before operations. Hardware-protected (HSM) and external keys cost more.</p>
+
+            <p>If nothing requires you to control the key, such as a policy, a contract or an auditor, leaving the disk on the Google-owned key avoids a dependency you cannot remove from that disk later.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud</h2>
+            <ul>
+                <li><a href="gke-new-clusters-dns-endpoint-default.html">New GKE 1.38 clusters turn off IP access to the API server by default</a></li>
+                <li><a href="topics/google-cloud.html">All articles in Google Cloud</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

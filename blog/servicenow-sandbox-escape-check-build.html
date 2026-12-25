@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A ServiceNow patch number alone does not prove you have the fix | Ni Yao</title>
+    <meta name="description" content="Self-hosted ServiceNow users should check full builds, including week labels like W46, against KB3241765 for CVE-2026-138442.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-sandbox-escape-check-build">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-sandbox-escape-check-build">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A ServiceNow patch number alone does not prove you have the fix">
+    <meta property="og:description" content="Self-hosted ServiceNow users should check full builds, including week labels like W46, against KB3241765 for CVE-2026-138442.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A ServiceNow patch number alone does not prove you have the fix</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run ServiceNow yourself, or a partner runs it for you, a patch number alone does not prove that an instance has the fix for CVE-2026-138442. You need the full build name, including week labels such as W46, because ServiceNow's advisory uses them and the public vulnerability record does not.</p>
+
+            <p>The flaw lets a user who has not signed in escape the <a href="https://www.servicenow.com/docs/r/api-reference/scripts/script-sandbox-environment.html" target="_blank" rel="noopener">script sandbox</a> (a restricted environment for untrusted scripts) and execute code. The <a href="https://cveawg.mitre.org/api/cve/CVE-2026-138442" target="_blank" rel="noopener">CVE record</a>, published December 17, 2026, scores it 9.3 out of 10 and says ServiceNow "detected limited exploitation of this vulnerability prior to remediation". The U.S. Cybersecurity and Infrastructure Security Agency added it to its list of exploited vulnerabilities on December 22 and <a href="https://thehackernews.com/2026/12/critical-servicenow-ai-platform-bug.html" target="_blank" rel="noopener">gave federal civilian agencies until December 25</a> to fix it.</p>
+
+            <p>ServiceNow says it updated the instances it hosts and <a href="https://cveawg.mitre.org/api/cve/CVE-2026-138442" target="_blank" rel="noopener">provided the update to partners and self-hosted customers</a>, who have to apply it themselves.</p>
+
+            <h2>The CVE record and the advisory list different builds</h2>
+
+            <p>For each release family, the CVE record names versions below which an instance is affected. ServiceNow's advisory, <a href="https://support.servicenow.com/kb?id=kb_article_view&amp;sysparm_article=KB3241765" target="_blank" rel="noopener">KB3241765</a>, lists builds that fix this flaw and two others. The right-hand column comes from the <a href="https://cyber.gc.ca/en/alerts-advisories/servicenow-security-advisory-av26-1285" target="_blank" rel="noopener">Canadian Centre for Cyber Security's bulletin</a> on it.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Release family</th><th scope="col">Cut-offs in the CVE record</th><th scope="col">Cut-offs in the Canadian bulletin</th></tr></thead>
+            <tbody>
+            <tr><td>Yokohama</td><td data-label="Cut-offs in the CVE record">Patch 13 Hot Fix 5a</td><td data-label="Cut-offs in the Canadian bulletin">None listed</td></tr>
+            <tr><td>Zurich</td><td data-label="Cut-offs in the CVE record">Patch 10 Hot Fix 4b, Patch 12, 12a, 13</td><td data-label="Cut-offs in the Canadian bulletin">Patch 12 W46, 12a W46, 12m W46, 13 W46</td></tr>
+            <tr><td>Australia</td><td data-label="Cut-offs in the CVE record">Patch 5, 5a, 6, 7, 8</td><td data-label="Cut-offs in the Canadian bulletin">Patch 5a W46, 5b W46, 5c, 6 W46, 6m W46, 7 W46, 8 W46, 9</td></tr>
+            <tr><td>Brazil</td><td data-label="Cut-offs in the CVE record">Patch 1, Patch 2</td><td data-label="Cut-offs in the Canadian bulletin">Patch 2 W46, Patch 2m</td></tr>
+            </tbody>
+            </table>
+
+            <p>Zurich shows the problem. ServiceNow <a href="https://www.servicenow.com/docs/r/zurich/release-notes/available-versions.html" target="_blank" rel="noopener">released Patch 12 on August 7</a> and weekly builds of it until December 3. The record's "Zurich Patch 12" does not tell them apart, and neither does a scanner rule or spreadsheet that compares only patch numbers. The bulletin's cut-off is the W46 build, from November 12. An older build may still fix this one flaw, since the advisory's list is for all three, but the record does not say which.</p>
+
+            <p>The advisory has also grown: <a href="https://forethreat.com/news/servicenow-ai-platform-cve-2026-138442-unauthenticated-sandbox-escape-rce/" target="_blank" rel="noopener">ForeThreat</a> says the version last modified on December 21 adds Zurich Patch 12b, Australia Patch 7m and Brazil Patch 3.</p>
+
+            <h2>Check in this order</h2>
+
+            <ol>
+            <li>List every instance, including development and test, with its release family, patch, hotfix and week label. A copy that nobody patches is still a way in if it is reachable.</li>
+            <li>Compare each one with KB3241765 itself, not with this table. On Yokohama, ask ServiceNow which build you need, because the advisory <a href="https://www.esecurityplanet.com/threats/news-servicenow-ai-platform-december-patch/" target="_blank" rel="noopener">lists none that covers all three flaws</a> and the record's Patch 13 Hot Fix 5a has had <a href="https://www.servicenow.com/docs/r/yokohama/release-notes/available-versions.html" target="_blank" rel="noopener">many builds since July 30</a>.</li>
+            <li>Pick a target from ServiceNow's lists for <a href="https://www.servicenow.com/docs/r/zurich/release-notes/available-versions.html" target="_blank" rel="noopener">Zurich</a>, <a href="https://www.servicenow.com/docs/r/australia/release-notes/available-versions.html" target="_blank" rel="noopener">Australia</a> or <a href="https://www.servicenow.com/docs/r/release-notes/available-versions.html" target="_blank" rel="noopener">Brazil</a>. The W46 builds are marked unavailable, so you need a newer one, such as Zurich Patch 14, Australia Patch 10 or Brazil Patch 4 from December 22. Confirm that it includes the fixes, and test it first.</li>
+            <li>If a partner operates the instance, ask for the build string and the date it was installed. "We patch regularly" does not answer the question.</li>
+            </ol>
+
+            <h2>Patching does not tell you whether someone got in</h2>
+
+            <p>ServiceNow says it <a href="https://cveawg.mitre.org/api/cve/CVE-2026-138442" target="_blank" rel="noopener">notified the customers it identified as affected</a>, but has <a href="https://thehackernews.com/2026/12/critical-servicenow-ai-platform-bug.html" target="_blank" rel="noopener">not said when the attacks began or how many organizations are affected</a>. That leaves no safe start date for a log review, so look back as far as your logs go.</p>
+
+            <p>A <a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-servicenow-cve-2026-138442-sandbox-escape/" target="_blank" rel="noopener">Cloud Security Alliance research note</a> suggests looking for unexpected script execution, changed scripts and scheduled jobs, altered access controls, unexplained administrator accounts or role grants, unusual table exports and odd outbound connections. Include <a href="https://www.servicenow.com/docs/r/servicenow-platform/mid-server/mid-server-landing.html" target="_blank" rel="noopener">MID Servers</a>, the ServiceNow programs that run on your own network. If you cannot rule out misuse, the note says stored credentials should be rotated, including integration accounts and OAuth client secrets (the passwords that applications use to authenticate).</p>
+
+            <p>Run that review on hosted instances too, since the reported exploitation came before the fix.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

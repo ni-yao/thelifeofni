@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salesforce SOAP logins can fail on January 31, before Summer '27 | Ni Yao</title>
+    <meta name="description" content="New permission, security token and inactivity rules can stop Salesforce SOAP API login() calls before the Summer '27 retirement. What to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/salesforce-soap-login-token-deadline">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/salesforce-soap-login-token-deadline">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Salesforce SOAP logins can fail on January 31, before Summer '27">
+    <meta property="og:description" content="New permission, security token and inactivity rules can stop Salesforce SOAP API login() calls before the Summer '27 retirement. What to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Salesforce SOAP logins can fail on January 31, before Summer '27</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/salesforce.html">Salesforce</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If anything you run signs in to Salesforce with the SOAP API <code>login()</code> call, a username-and-password request that returns a session, plan for January 31, 2027. The full retirement is in Summer '27, but Salesforce's <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">retirement notice</a> sets out three rules that can stop the call months earlier. By its schedule, one already applies everywhere, and the other two reach production on January 31 after starting in sandboxes on December 15.</p>
+
+            <h2>Three rules arrive before the retirement</h2>
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Rule</th><th scope="col">Sandboxes</th><th scope="col">Production</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>The user needs the Use Any API Auth permission</td><td data-label="Sandboxes">December 1, 2026</td><td data-label="Production">December 1, 2026</td></tr>
+            <tr><td>Logins under a broad IP range need a security token or mutual TLS</td><td data-label="Sandboxes">December 15, 2026</td><td data-label="Production">January 31, 2027</td></tr>
+            <tr><td><code>login()</code> is switched off in orgs that have not used it for six months</td><td data-label="Sandboxes">December 15, 2026</td><td data-label="Production">January 31, 2027</td></tr>
+            <tr><td><code>login()</code> is removed from API versions 31.0 to 64.0</td><td data-label="Sandboxes">Summer '27</td><td data-label="Production">Summer '27</td></tr>
+            </tbody>
+            </table>
+            <p>The dates come from the same <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">notice</a>, which adds that API versions 65.0 and later do not offer the call. Raising the version number in a client is therefore no fix.</p>
+
+            <h2>Check the permission first, then the token</h2>
+            <p>A user without Use Any API Auth, which an admin assigns through a profile or permission set, gets an <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">INSUFFICIENT_ACCESS error</a>. If an integration stopped on or after December 1, look there.</p>
+            <p>The token rule depends on your network settings. A security token is a per-user secret appended to the password, and mutual TLS means the client also proves its identity with a certificate. Salesforce <a href="https://help.salesforce.com/s/articleView?id=005462347&amp;type=1" target="_blank" rel="noopener">counts a login range as broad</a> when it covers more than 16,777,216 IPv4 addresses, which is larger than a /8, or more than 2^99 IPv6 addresses. Check both places where ranges live: Network Access in Setup for the whole org, and Login IP Ranges on each profile.</p>
+            <p>The failure is easy to misread. The caller gets a general message about an invalid username, password or token, while <a href="https://help.salesforce.com/s/articleView?id=005462347&amp;type=1" target="_blank" rel="noopener">Login History records code 1502, TOKEN_REQUIRED</a>. Someone who only sees the client log may reset a password that was never wrong. Appending the token or narrowing the range buys time until Summer '27 and no longer. Narrow a profile's range with care, because <a href="https://help.salesforce.com/s/articleView?id=platform.login_ip_ranges.htm&amp;type=5" target="_blank" rel="noopener">a login from any other address is denied</a>.</p>
+
+            <h2>Look for jobs that rarely run</h2>
+            <p>The six-month rule catches a different group. An annual export, a disaster recovery script or a seasonal load may not have called <code>login()</code> lately, and Salesforce <a href="https://help.salesforce.com/s/articleView?id=005462386&amp;type=1" target="_blank" rel="noopener">warns about these cases</a>. The check <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">runs once, during the rollout</a>: if no user in the org has made the call in the previous six months, it is switched off. An admin can turn on "Enable SOAP API login()" under User Interface in Setup, a <a href="https://help.salesforce.com/s/articleView?id=005462386&amp;type=1" target="_blank" rel="noopener">temporary setting that expires with the retirement</a>.</p>
+            <p>To find callers, <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">look in Login History</a> for the login type Other Apex API or Partner Product with the login subtype SOAP API, and note the usernames. The API Total Usage event log is a second source. Without the paid Event Monitoring add-on it <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">reaches back only 24 hours</a>, so it can miss a monthly job. Ask the owners of scheduled scripts as well as reading logs.</p>
+
+            <h2>Move to OAuth without tripping over February 20</h2>
+            <p>The recommended replacement is OAuth 2.0 through an external client app, <a href="https://help.salesforce.com/s/articleView?id=xcloud.connected_apps_and_external_client_apps_features.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">the new generation</a> of Salesforce's older app registration, the connected app. For jobs with no person present, the notice <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">recommends the JWT bearer or client credentials flow</a>, and for user-driven tools the web server flow.</p>
+            <p>Avoid the OAuth username-password flow, even if it looks like the smallest change. External client apps <a href="https://help.salesforce.com/s/articleView?id=xcloud.connected_apps_and_external_client_apps_features.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">do not offer it</a>, and Salesforce <a href="https://help.salesforce.com/s/articleView?id=005461279&amp;type=1" target="_blank" rel="noopener">stops supporting it for connected apps on February 20, 2027</a>. You can request one 90-day extension under Release Updates in Setup, but Salesforce says there is no opt-out after enforcement. For MuleSoft users, <a href="https://help.salesforce.com/s/articleView?id=005461857&amp;type=1" target="_blank" rel="noopener">upgrading the Salesforce connector alone will not help</a>, because the org enforces the rules, so the connection type itself has to change.</p>
+            <p>You can rehearse in a sandbox. Under Release Updates, the update for the SOAP <code>login()</code> retirement has a test run that <a href="https://help.salesforce.com/s/articleView?id=005132110&amp;type=1" target="_blank" rel="noopener">blocks every such call</a>. Turning it on in production breaks whatever you have not migrated. For the token rule alone, there is a <a href="https://help.salesforce.com/s/articleView?id=005462347&amp;type=1" target="_blank" rel="noopener">separate test run and an exception request</a> to file before enforcement reaches your org.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Salesforce</h2>
+            <ul>
+                <li><a href="topics/salesforce.html">All articles in Salesforce</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

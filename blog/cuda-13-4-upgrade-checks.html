@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin | Ni Yao</title>
+    <meta name="description" content="Checks for teams on CUDA 13.4: the cuBLAS patch for wrong Grouped GEMM results, driver branch R615, the unbundled driver and Python 3.10.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cuda-13-4-upgrade-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cuda-13-4-upgrade-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin">
+    <meta property="og:description" content="Checks for teams on CUDA 13.4: the cuBLAS patch for wrong Grouped GEMM results, driver branch R615, the unbundled driver and Python 3.10.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If a framework or base image keeps you on CUDA 13.4, first check the patch level of cuBLAS, Nvidia's linear algebra library. The release notes say that one of its operations can return wrong results on Blackwell and Rubin GPUs, and the fix is a separate patch that is easy to miss. CUDA is Nvidia's programming platform for its GPUs, so this reaches anyone who builds or runs GPU containers.</p>
+
+            <p>CUDA 13.4 is no longer the newest release. Nvidia's archive lists <a href="https://developer.nvidia.com/cuda-toolkit-archive" target="_blank" rel="noopener">13.5.1, from December 2026, as the latest</a>, and CUDA 13.5 brought <a href="https://developer.nvidia.com/blog/nvidia-cuda-13-5-brings-nvidia-vera-rubin-ga-support" target="_blank" rel="noopener">general availability for Vera Rubin</a> in November 2026. In 13.4, Rubin support is only a <a href="https://developer.nvidia.com/blog/cuda-toolkit-13-4-adds-windows-on-arm-support-and-greater-control-over-shared-gpus/" target="_blank" rel="noopener">functional preview</a>, so plan on 13.5 if you target Rubin. The checks below follow the 13.4 release notes for Update 1.</p>
+
+            <h2>The Grouped GEMM fix is on a separate patch page</h2>
+
+            <p>The bug is in cuBLASLt, the library for matrix multiplication with more control: <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">Grouped GEMM operations, which batch several multiplications into one call, can give incorrect results</a> on Blackwell and Rubin GPUs. The notes say it was introduced in 13.4 and list no workaround. Wrong numbers are worse than a crash because nothing alerts you.</p>
+
+            <p>Nvidia's list of cuBLAS patches names <a href="https://docs.nvidia.com/cuda/archive/13.4.3/cublas-patch-release-notes/index.html" target="_blank" rel="noopener">13.8.1, for CUDA 13.4 Update 1, as the fix</a> for this issue, number 6798616. Do not assume that a newer toolkit has it. The notes for 13.4 Update 2, which is <a href="https://developer.nvidia.com/cuda-toolkit-archive" target="_blank" rel="noopener">13.4.3 in the archive</a>, still listed the issue as open, with the same cuBLAS build as Update 1, and the patch list does not say whether 13.5 contains the fix. Search the release notes of your version for the issue number.</p>
+
+            <p>Patch 13.8.2 also fixes <a href="https://docs.nvidia.com/cuda/archive/13.4.3/cublas-patch-release-notes/index.html" target="_blank" rel="noopener">matrix multiplications that could be wrong under concurrent load</a> in some configurations. That problem dates back to CUDA 12.8, so an older toolkit is not automatically a clean reference when you compare outputs.</p>
+
+            <h2>Before you change a build image</h2>
+
+            <ol>
+            <li>Decide whether you need a 13.4 feature at all. Applications built with any 13.x toolkit keep running on <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">driver 580 or newer</a> through minor version compatibility, while the new 13.4 features and newly enabled platforms need driver branch R615 or later. If you need none of them, you avoid a fleet-wide driver rollout.</li>
+            <li>Check how your images get the driver. The toolkit <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">no longer bundles it</a>, on Windows since CUDA 13.1 and on Linux since 13.4, so a script that relied on the installer for both now needs a separate driver step.</li>
+            <li>Check your Python version. Support for Python 3.10 is <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">deprecated across the CUDA Python 13.4 packages</a>. Deprecated still works, but plan the move while it is cheap.</li>
+            <li>Note the Arm floor for the next major version. CUDA 14.0 will raise the minimum for Arm servers (ARM64-SBSA) to <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">Armv8.2-A</a>. Inventory older Arm hosts now.</li>
+            </ol>
+
+            <h2>Shared Hopper GPUs have an older bug</h2>
+
+            <p>A second entry matters if you use the Multi-Process Service (MPS), which lets several processes share a GPU. On Hopper, some half-precision and FP8 matrix multiplications can be wrong when the <a href="https://docs.nvidia.com/cuda/archive/13.4.2/cuda-toolkit-release-notes/index.html" target="_blank" rel="noopener">active thread percentage is set below 100</a>. It applies to one algorithm with clusters of four or more thread blocks (CTAs), and the workaround is to use clusters of one or two. It dates back to 12.6 Update 2, so an older 13.x toolkit does not protect you. Nvidia staff wrote on October 6, 2026 that a <a href="https://forums.developer.nvidia.com/t/cublaslt-returns-silently-wrong-fp16-bf16-fp8-gemm-results-on-hopper-under-cuda-mps-active-thread-percentage-algoid-66-cluster-kernels/384873" target="_blank" rel="noopener">fix would come in a later cuBLAS version</a>.</p>
+
+            <h2>The new feature that matters for shared GPUs</h2>
+
+            <p>If you do take the newer driver, the feature to look at is a third version of MPS with a scriptable command line, named server instances, TOML configuration files, control over how many streaming multiprocessors (the GPU's compute blocks) a client gets, and <a href="https://developer.nvidia.com/blog/cuda-toolkit-13-4-adds-windows-on-arm-support-and-greater-control-over-shared-gpus/" target="_blank" rel="noopener">GPU memory limits tied to Linux cgroups</a>. That is aimed at packing several containers onto one GPU with firmer boundaries. I would still test isolation against your own noisy-neighbor cases before promising it to tenants.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="nvidia-commitments-390-billion-schedule.html">Nvidia has $390 billion of supply commitments, mostly due by January 2028</a></li>
+                <li><a href="nvidia-december-open-models-download-status.html">Which of Nvidia's December open models you can download now</a></li>
+                <li><a href="ai-enterprise-per-gpu-license-math.html">Hourly Nvidia AI Enterprise is cheaper than yearly below 51% uptime</a></li>
+                <li><a href="dynamo-1-6-upgrade-order.html">Do not skip Dynamo 1.6 on the way to 1.8</a></li>
+                <li><a href="mlperf-training-vera-rubin-reading.html">Vera Rubin's 2x training claim comes from a single benchmark</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

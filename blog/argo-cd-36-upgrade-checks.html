@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check charts and diffs before upgrading to Argo CD 3.6 | Ni Yao</title>
+    <meta name="description" content="What to check before moving to Argo CD 3.6: two breaking changes that came in patch releases, the new server-side diff, and why to go to 3.6.7 or later.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/argo-cd-36-upgrade-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/argo-cd-36-upgrade-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check charts and diffs before upgrading to Argo CD 3.6">
+    <meta property="og:description" content="What to check before moving to Argo CD 3.6: two breaking changes that came in patch releases, the new server-side diff, and why to go to 3.6.7 or later.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check charts and diffs before upgrading to Argo CD 3.6</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>If you run Argo CD, the tool that keeps a Kubernetes cluster matching what is in Git, read <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/upgrading/3.5-3.6/" target="_blank" rel="noopener">the current 3.6 upgrade guide</a>, not <a href="https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.0/docs/operator-manual/upgrading/3.5-3.6.md" target="_blank" rel="noopener">the copy from launch</a>. It has gained two breaking changes since 3.6.0, from patch releases 3.6.4 and 3.6.6. The project's upgrade overview says <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/upgrading/overview/" target="_blank" rel="noopener">patch releases introduce no breaking changes</a>, so a team that takes patches without reading notes could miss them.</p>
+
+            <h2>Two breaking changes came in patch releases</h2>
+
+            <p><strong>3.6.6 rejects charts with external schema references.</strong> This can affect an upgrade from 3.5, which <a href="https://raw.githubusercontent.com/argoproj/argo-cd/v3.5.13/hack/tool-versions.sh" target="_blank" rel="noopener">bundles Helm 4.2.1</a>. Argo CD <a href="https://github.com/argoproj/argo-cd/releases/tag/v3.6.6" target="_blank" rel="noopener">3.6.6 moved to Helm 4.3.3</a>, a security release that <a href="https://helm.sh/blog/security-release-v4.3.3-v3.22.2" target="_blank" rel="noopener">no longer resolves a <code>$ref</code></a> to an HTTP, HTTPS or file location in <code>values.schema.json</code>, the file used to validate a chart's values. Applications that use such a chart or subchart fail with <code>external schema $ref resolution is not supported</code>.</p>
+
+            <p>To find them beforehand, render your charts with Helm 4.3.3, because <code>helm template</code> fails on them too. The lasting fix is a chart that contains the referenced definitions. Until then, <code>spec.source.helm.skipSchemaValidation: true</code> on the application works around the error, but the release notes warn that it turns off all schema validation of values.</p>
+
+            <p><strong>3.6.4 stops applying objects that fail a label selector.</strong> This matters only if you already run 3.6 and use <code>resource.selectors</code>, a setting <a href="https://github.com/argoproj/argo-cd/releases/tag/v3.6.0" target="_blank" rel="noopener">added in 3.6.0</a> that <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/declarative-setup/" target="_blank" rel="noopener">limits by label which objects Argo CD watches</a>. From <a href="https://github.com/argoproj/argo-cd/releases/tag/v3.6.4" target="_blank" rel="noopener">3.6.4</a>, according to the guide, Argo CD no longer creates or updates an object that fails the selector. It leaves an existing one in the cluster, without pruning (deleting) it, and reports it in an <code>ExcludedResourceWarning</code> condition. A change you merge for that object will not reach the cluster.</p>
+
+            <p>Versions 3.6.0 through 3.6.3 <a href="https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/controller/state.go" target="_blank" rel="noopener">already raise that condition</a> while still applying the objects, so you can list them before you patch.</p>
+
+            <pre class="code-block"><code>kubectl get applications.argoproj.io -A -o json | jq -r '.items[]
+  | .metadata.name as $app | .status.conditions[]?
+  | select(.type == "ExcludedResourceWarning"
+      and (.message | contains("resource selector")))
+  | "\($app): \(.message)"'
+</code></pre>
+
+            <h2>Server-side apply now brings server-side diff</h2>
+
+            <p>An application with the <code>ServerSideApply=true</code> sync option now calculates its diff by <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/upgrading/3.5-3.6/" target="_blank" rel="noopener">sending a dry run to the Kubernetes API server</a>, replacing a local approximation. The guide says to expect more API server load, and validating webhooks (admission checks that can reject an object) now run during the diff, so a rejection shows up as a diff error before any sync.</p>
+
+            <p>The guide lists no required action, but I would count the affected applications first.</p>
+
+            <pre class="code-block"><code>kubectl get applications.argoproj.io -A -o json | jq -r '.items[]
+  | select(.spec.syncPolicy.syncOptions // []
+      | index("ServerSideApply=true"))
+  | "\(.metadata.namespace)/\(.metadata.name)"'</code></pre>
+
+            <p>Results are cached, and a new dry run generally happens on a refresh, a new Git revision, or a change to the application spec or the live object. If the list is long, watch API server latency and webhook errors during a staged upgrade.</p>
+
+            <p>To opt one application out, set the annotation <code>argocd.argoproj.io/compare-options: ServerSideDiff=false</code>. It then uses the legacy client-side diff, not the approximation it had on 3.5, which has been removed.</p>
+
+            <h2>Rollouts, scripts and alerts that may notice</h2>
+
+            <p>The same guide has smaller changes that matter only if you use the feature.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">If you use</th><th scope="col">What changes in 3.6</th></tr></thead>
+            <tbody>
+            <tr><td>ApplicationSet progressive sync (staged rollout across many applications)</td><td data-label="What changes in 3.6">All owned applications refresh and reconcile before steps advance, which may be slower with many of them</td></tr>
+            <tr><td>GitOps Promoter (moves changes between environments)</td><td data-label="What changes in 3.6">An active promotion reports <code>Healthy</code>, not <code>Progressing</code>, even with failed commit statuses</td></tr>
+            <tr><td>A parser for health events</td><td data-label="What changes in 3.6">Messages gain a <code>(Caused by ...)</code> suffix</td></tr>
+            <tr><td><code>argocd app diff --local --server-side-generate</code></td><td data-label="What changes in 3.6">The default file list gains <code>*.tpl</code> and <code>Chart.lock</code>, but a custom <code>--local-include</code> list replaces the defaults</td></tr>
+            <tr><td><code>ARGOCD_REPO_OTLP_HEADERS</code> for tracing</td><td data-label="What changes in 3.6">No longer read; rename to <code>ARGOCD_REPO_SERVER_OTLP_HEADERS</code></td></tr>
+            <tr><td><code>OTEL_EXPORTER_OTLP_CERTIFICATE</code> to turn on TLS for tracing</td><td data-label="What changes in 3.6">Traces go out in plaintext unless you also set <code>otlp.insecure: "false"</code></td></tr>
+            </tbody>
+            </table>
+
+            <h2>Go to 3.6.7 or later</h2>
+
+            <p>Do not stop at an older patch to avoid these changes. Version 3.6.7, the newest 3.6 patch as of December 25, 2026, fixes two vulnerabilities that the project's advisories rate critical. One lets a repository <a href="https://github.com/argoproj/argo-cd/security/advisories/GHSA-32j2-vqvw-hj3m" target="_blank" rel="noopener">run commands on the repo-server</a>, the component that generates manifests, and the other allows the same through <a href="https://github.com/argoproj/argo-cd/security/advisories/GHSA-43vj-mr2c-f2gw" target="_blank" rel="noopener">a Kustomize Helm release name</a>.</p>
+
+            <p>If you are not ready for 3.6, versions 3.5.13 and 3.4.19 have the same fixes. The project <a href="https://argo-cd.readthedocs.io/en/release-3.6/developer-guide/release-process-and-cadence/" target="_blank" rel="noopener">patches only the three most recent minor versions</a>, so 3.4 drops out when 3.7 ships, planned for February 2, 2027.</p>
+
+            <p>Argo CD 3.6 is <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/installation/" target="_blank" rel="noopener">tested with Kubernetes 1.34 through 1.37</a>. That list does not include <a href="https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/" target="_blank" rel="noopener">1.38, released in December 2026</a>, so I would test that pair before moving a managed cluster to it.</p>
+
+            <p>For the upgrade itself, the overview advises <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/upgrading/overview/" target="_blank" rel="noopener">applying the whole manifest set</a>, not only changing the image, and using <code>--server-side --force-conflicts</code> because some Argo CD resource definitions are too large for a client-side apply.</p>
+
+            <p>Coming from 3.4, read the <a href="https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/upgrading/3.4-3.5/" target="_blank" rel="noopener">3.4 to 3.5 guide</a> first. It moves Argo CD to Helm 4, which renders some charts differently and needs the <code>insecureOCIForceHttp</code> setting for OCI chart registries (the kind that hold container images) without TLS.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="kubernetes-138-upgrade-checks.html">Check OIDC keys and node settings before Kubernetes 1.38</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cilium patches close a toServices gap that left egress ports open | Ni Yao</title>
+    <meta name="description" content="Cilium 1.18.17, 1.19.11 and 1.20.5 deny egress that a missing Service used to leave open. How to find affected network policies before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cilium-toservices-patch-closes-open-egress">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cilium-toservices-patch-closes-open-egress">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Cilium patches close a toServices gap that left egress ports open">
+    <meta property="og:description" content="Cilium 1.18.17, 1.19.11 and 1.20.5 deny egress that a missing Service used to leave open. How to find affected network policies before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Cilium patches close a toServices gap that left egress ports open</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>Cilium patch releases 1.18.17, 1.19.11 and 1.20.5 changed what some egress (outbound traffic) rules allow. A rule that names a Kubernetes Service and also lists ports could let pods reach <a href="https://raw.githubusercontent.com/cilium/cilium/v1.20/CHANGELOG.md" target="_blank" rel="noopener">any destination on those ports</a> when that Service was missing. After the patch, the same rule denies that traffic, so find these rules before you upgrade.</p>
+            <p>Cilium is a Kubernetes networking layer that enforces network policy, the rules for which pods may talk to what. Its <code>toServices</code> field lets a rule <a href="https://docs.cilium.io/en/stable/security/policy/layer3/" target="_blank" rel="noopener">allow traffic to a Service by name or label</a>, and <code>toPorts</code> narrows the rule to certain ports.</p>
+            <h2>A missing Service used to widen the rule</h2>
+            <p>Suppose a policy is meant to let a shop's pods call a payments Service on port 443, but the Service name in the rule has a typo. You would expect the rule to match nothing. Before the fix, according to the changelog, it allowed any destination on port 443.</p>
+            <p>The <a href="https://docs.cilium.io/en/stable/operations/upgrade/" target="_blank" rel="noopener">upgrade guide</a> describes two triggers: the Service does not exist, or it has no selector (the label query that picks its pods) and no backends behind it.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Referenced Service</th><th scope="col">Before the fix</th><th scope="col">With the fix</th></tr></thead>
+            <tbody>
+            <tr><td>Does not exist</td><td data-label="Before the fix">Any destination on the listed ports</td><td data-label="With the fix">Denied until the Service exists</td></tr>
+            <tr><td>No selector and no backends</td><td data-label="Before the fix">Any destination on the listed ports</td><td data-label="With the fix">Denied until it has backends</td></tr>
+            </tbody>
+            </table>
+            <p>A Service without a selector <a href="https://kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors" target="_blank" rel="noopener">can point at backends outside the cluster</a>. When it does have backends, Cilium <a href="https://docs.cilium.io/en/stable/security/policy/layer3/" target="_blank" rel="noopener">turns the addresses in its EndpointSlices</a> (Kubernetes objects that list a Service's backends) into IP-based rules.</p>
+            <h2>It arrives in a patch upgrade</h2>
+            <p>The 1.20.5 <a href="https://github.com/cilium/cilium/discussions/50070" target="_blank" rel="noopener">release announcement</a>, dated November 17, 2026, lists the change as a bugfix and does not describe it as a security fix. Cilium's <a href="https://github.com/cilium/cilium/security/advisories" target="_blank" rel="noopener">advisories page</a> had no entry for it as of December 23, 2026, so teams that scan only for advisories could miss it. The upgrade guide does flag it, under "Action Required". The same fix is in the changelogs for <a href="https://raw.githubusercontent.com/cilium/cilium/v1.19/CHANGELOG.md" target="_blank" rel="noopener">1.19.11</a> and <a href="https://raw.githubusercontent.com/cilium/cilium/v1.18/CHANGELOG.md" target="_blank" rel="noopener">1.18.17</a>.</p>
+            <p>The change cuts two ways. A cluster on an earlier patch may be allowing more than its policy authors intended. A cluster that upgrades may start dropping connections that only worked because of the gap, for example after a Service was renamed and the policy was not.</p>
+            <p>As of December 25, 2026, the latest patches in the <a href="https://raw.githubusercontent.com/cilium/cilium/main/README.rst" target="_blank" rel="noopener">three maintained branches</a> are 1.18.18, 1.19.12 and 1.20.6. Older releases are considered end of life there. The <a href="https://raw.githubusercontent.com/cilium/cilium/v1.17/CHANGELOG.md" target="_blank" rel="noopener">1.17 changelog</a> lists no such fix, and the <a href="https://raw.githubusercontent.com/cilium/cilium/v1.16/Documentation/security/policy/language.rst" target="_blank" rel="noopener">1.16 documentation</a> says that a policy with such a rule is rejected.</p>
+            <h2>List the rules, then check each Service</h2>
+            <p>This command prints every allow rule that combines the two fields, in both namespaced and cluster-wide Cilium policies. It needs <code>jq</code>, a command-line JSON filter.</p>
+            <pre class="code-block"><code>kubectl get cnp,ccnp -A -o json | jq -r '.items[]
+  | .metadata as $m | (.spec, .specs[]?) | .egress[]?
+  | select(.toServices and .toPorts)
+  | "\($m.namespace // "cluster-wide") \($m.name) \(.toServices|tojson)"'
+</code></pre>
+            <p>For each rule that names a Service, confirm that the Service exists in the namespace you expect. If the first command below prints no selector, the second must list at least one endpoint.</p>
+            <pre class="code-block"><code>kubectl -n NAMESPACE get service NAME -o jsonpath='{.spec.selector}'
+kubectl -n NAMESPACE get endpointslices \
+  -l kubernetes.io/service-name=NAME
+</code></pre>
+            <p>Rules that pick Services by label need the same check against whatever the label matches. The upgrade guide does not mention labels, but the <a href="https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/policy/utils/parserules.go" target="_blank" rel="noopener">1.20.5 source code</a> treats a label that matches nothing like a missing Service: the rule selects nothing.</p>
+            <p>Check each cluster, since a policy that is fine in production can point at nothing in staging. Cilium's documented <a href="https://docs.cilium.io/en/stable/operations/upgrade/" target="_blank" rel="noopener">pre-flight check</a> validates the format of each policy. It <a href="https://raw.githubusercontent.com/cilium/cilium/v1.20.5/cilium-dbg/cmd/preflight_k8s_valid_cnp.go" target="_blank" rel="noopener">does not look up</a> the Services that the policy names.</p>
+            <p>After patching, a policy applied before its Service exists denies that traffic until the Service appears, and deleting the Service later has the same effect. If such a rule guards a payment or login path, ship the Service and the policy together and alert on dropped connections from the client pods.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="set-kube-proxy-mode-before-kubernetes-1-40.html">Set your kube-proxy mode before the changes planned for Kubernetes 1.40</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

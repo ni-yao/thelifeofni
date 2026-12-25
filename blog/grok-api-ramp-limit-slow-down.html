@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok API can return 429 even when you are under your rate limit | Ni Yao</title>
+    <meta name="description" content="Sharp traffic ramps on the Grok API can draw a slow_down error. What it means, and why a documented Python retry example can send 15 requests per call.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/grok-api-ramp-limit-slow-down">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/grok-api-ramp-limit-slow-down">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Grok API can return 429 even when you are under your rate limit">
+    <meta property="og:description" content="Sharp traffic ramps on the Grok API can draw a slow_down error. What it means, and why a documented Python retry example can send 15 requests per call.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Grok API can return 429 even when you are under your rate limit</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/x-and-xai.html">X and xAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The Grok API can refuse requests with HTTP status <code>429</code> ("too many requests") while your team is still under its requests-per-second and tokens-per-minute limits, if usage of a model climbs too sharply. The <a href="https://docs.grok.com/developers/release-notes" target="_blank" rel="noopener">December 14, 2026 entry in the release notes</a> says such an error carries the code <code>slow_down</code>, so check what your client does when it receives one.</p>
+
+            <h2>A ramp limit applies to the rate of growth</h2>
+            <p>The documentation calls this a <a href="https://docs.grok.com/developers/rate-limits" target="_blank" rel="noopener">ramp limit</a>, a cap on how quickly a team's usage of a model can grow. The allowed level rises as usage grows, up to the ordinary rate limit, and the page says steadily climbing traffic is rarely affected. It publishes no figure for how fast is too fast.</p>
+            <p>The risky moments are therefore changes in traffic shape. The same page advises a gradual ramp especially when you launch a workload or move traffic to a different model, and says to spread scheduled and bulk jobs over time. A cutover that shifts all requests to a new model name at once, or a nightly job that starts thousands of calls together, deserves a second look even if your dashboard shows plenty of headroom.</p>
+            <p>A ramp refusal carries <code>"code": "slow_down"</code> in the JSON body and a <code>retry-after</code> header, and the <a href="https://docs.grok.com/developers/rate-limits" target="_blank" rel="noopener">stated rule</a> is to wait at least that many seconds. Other <code>429</code> responses mean you hit your team's rate limit or the model is temporarily at capacity. Log the body, because the status code alone does not separate these cases.</p>
+
+            <h2>The Python example sets its own delay</h2>
+            <p>The <a href="https://docs.grok.com/developers/rate-limits" target="_blank" rel="noopener">same page's Python example</a> for the OpenAI software development kit (SDK) makes up to five attempts and sleeps <code>2 ** attempt</code> seconds after a failure: 1, 2, 4 and 8. It does not read <code>retry-after</code>.</p>
+            <p>It also creates the client without changing <code>max_retries</code>. The OpenAI Python library <a href="https://github.com/openai/openai-python/blob/main/README.md" target="_blank" rel="noopener">retries a <code>429</code> twice by default</a>, so each pass through the example's loop can send three requests, and one call from your code can send up to 15.</p>
+            <p>The library's own retries do respect the header, within a cap. <a href="https://github.com/openai/openai-python/blob/main/README.md" target="_blank" rel="noopener">Since version 2.52.0</a> the library honors delays of up to 120 seconds and raises the error for longer ones, so check the version you have pinned.</p>
+            <p>Suppose every response asks for 30 seconds. The library waits 30 seconds, retries, waits 30 more and retries again. It then hands the error to the loop, which sends the next request after only 1, 2, 4 or 8 seconds, earlier than the server asked. If the server asks for more than two minutes, the library does not retry at all, and the loop sends again after one second.</p>
+
+            <h2>Keep one retry loop and make it read the header</h2>
+            <p>With the OpenAI library, either delete the outer loop and let <code>max_retries</code> do the work, or turn the library's retries off and own the delay. The second choice looks like this.</p>
+            <pre class="code-block"><code>import os, random, time
+from openai import OpenAI, RateLimitError
+
+client = OpenAI(base_url="https://api.grok.com/v1",
+                api_key=os.environ["XAI_API_KEY"], max_retries=0)
+
+def complete(**request):
+    for attempt in range(5):
+        try:
+            return client.chat.completions.create(**request)
+        except RateLimitError as err:
+            print(err.response.text)  # keeps the slow_down code visible
+            if attempt == 4:
+                raise
+            hint = err.response.headers.get("retry-after")
+            wait = float(hint) if hint else 2 ** attempt
+            time.sleep(wait + random.random())  # jitter spreads out clients</code></pre>
+            <p>Setting <code>max_retries=0</code> also switches off the library's <a href="https://github.com/openai/openai-python/blob/main/README.md" target="_blank" rel="noopener">retries for connection errors, timeouts and server errors</a>, so add those back if you rely on them.</p>
+            <p>If you use the official <code>xai_sdk</code> library, its <a href="https://raw.githubusercontent.com/xai-org/xai-sdk-python/main/README.md" target="_blank" rel="noopener">automatic retries cover <code>UNAVAILABLE</code> errors</a> by default, while the <a href="https://docs.grok.com/developers/rate-limits" target="_blank" rel="noopener">rate limit example</a> catches <code>RESOURCE_EXHAUSTED</code> and again uses <code>2 ** attempt</code>. That library talks gRPC, a remote procedure call protocol, and the example reads no server delay. Log what your client receives before assuming a <code>retry-after</code> value is there.</p>
+
+            <h2>Bulk work can skip the ramp limit</h2>
+            <p><a href="https://docs.grok.com/developers/rate-limits" target="_blank" rel="noopener">Ramp limits do not apply</a> to the Batch API, which takes queued requests and returns results later, and batch requests <a href="https://docs.grok.com/developers/advanced-api-usage/batch-api" target="_blank" rel="noopener">do not count toward per-minute limits</a>. Most batch requests finish within 24 hours, but completion time is best effort and not guaranteed, and not every model accepts batches. I would move backfills and evaluation runs there first, then give interactive traffic a staged rollout, raising the share sent to a new model in steps while you watch for <code>slow_down</code>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in X and xAI</h2>
+            <ul>
+                <li><a href="topics/x-and-xai.html">All articles in X and xAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

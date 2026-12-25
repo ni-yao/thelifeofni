@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An overload can outlast its trigger, so plan how to cut load | Ni Yao</title>
+    <meta name="description" content="Why retries and queues can keep a service down after the original fault is fixed, and which load-cutting steps to put in the incident runbook.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/overload-outlives-its-trigger">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/overload-outlives-its-trigger">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="An overload can outlast its trigger, so plan how to cut load">
+    <meta property="og:description" content="Why retries and queues can keep a service down after the original fault is fixed, and which load-cutting steps to put in the incident runbook.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>An overload can outlast its trigger, so plan how to cut load</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>Fixing whatever started an overload does not always end it. The system can keep itself overloaded, so an incident runbook needs steps that cut load, agreed before anyone has to argue for rejecting user requests at the peak of an outage.</p>
+
+            <p>GitHub described a case in its <a href="https://blog.github.com/news-insights/company-news/github-availability-report-november-2026/" target="_blank" rel="noopener">November 2026 availability report</a>. On the afternoon of November 25 (UTC), a pause in database writes lasted much longer than normal. Writes in flight held their connections, the database proxy (the layer that shares connections among clients) ran out of them, and it held new requests instead of failing them quickly. Tracking the waiting requests used up the proxy's processor, so it stayed overloaded after writes resumed. Pausing some background jobs and GitHub Enterprise Importer migrations reduced load but did not clear the problem. A database failover, which reset the proxy's connections, did.</p>
+
+            <h2>The loop that keeps an outage running</h2>
+
+            <p>Researchers call this pattern a metastable failure. A trigger pushes the system into overload, and then <a href="https://www.usenix.org/publications/loginonline/metastable-failures-wild" target="_blank" rel="noopener">a sustaining effect holds it there</a> after the trigger is gone. Their 2022 study of 21 such failures from public incident reports found that retry policy was the most common sustaining effect, involved in more than half.</p>
+
+            <p>Retries multiply across layers. In an <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter" target="_blank" rel="noopener">Amazon Builders' Library example</a>, five layers that each make three attempts independently can multiply the load on the database by 243. GitHub's report describes a related problem on November 9: services kept retrying rate-limited requests without backing off (waiting longer between attempts), adding load to a region already over its limits.</p>
+
+            <h2>Getting back under capacity may not be enough</h2>
+
+            <p>Google's <a href="https://sre.google/sre-book/addressing-cascading-failures/" target="_blank" rel="noopener">chapter on cascading failures</a> describes a service that is healthy at 10,000 requests a second and starts crashing at 11,000. Dropping back to 9,000 will almost certainly not save it, because most servers are down by then and the survivors take the whole load. If only 10% of servers are healthy, traffic has to fall to about 1,000 requests a second before the rest can come back.</p>
+
+            <p>So a cautious 10% cut can leave the loop intact. If an entire service keeps crashing, the chapter suggests letting through only about 1% of traffic, then raising it gradually so that caches can warm and connections can be rebuilt. It usually reserves this for a true cascading failure that nothing else fixes, and says to drop less important traffic first.</p>
+
+            <h2>What to write into the runbook</h2>
+
+            <p>Most of these steps draw on the sources above; the order and the details are my suggestions.</p>
+
+            <ol>
+            <li>Confirm whether the trigger is gone and whether load, errors and queues are falling. If the trigger has cleared and they are not, look for the loop.</li>
+            <li>Stop work that can wait, such as batch jobs, index updates and data copies. This alone may not be enough.</li>
+            <li>Cut retries at their source. Name the setting, who can change it and how long a change takes to reach clients.</li>
+            <li>Reject or degrade user requests, the least important first, with a stated starting percentage and a person allowed to order it without further approval.</li>
+            <li>Once the trigger is fixed, restore traffic in steps, with a signal that tells you to stop and hold.</li>
+            </ol>
+
+            <p>Restarting servers or failing over can work too, as GitHub's failover did, although operators shed load directly in over 55% of the cases in the 2022 study. The Google chapter says to identify the source of a cascade before restarting, and to go slowly, because a restart can make some failures worse. It also warns that adding capacity may not be enough once a service is in a death spiral.</p>
+
+            <h2>Build the controls before you need them</h2>
+
+            <p>Several of these steps need support that is already in the code, such as a degraded mode or a retry budget (a cap on how many retries a process may send). Google advises <a href="https://sre.google/sre-book/addressing-cascading-failures/" target="_blank" rel="noopener">randomized exponential backoff</a> for every scheduled retry, and Amazon says its best practice for low-cost operations is to <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter" target="_blank" rel="noopener">retry at only one point in the stack</a>.</p>
+
+            <p>Queues and proxies deserve the same review. Ask what each one does when the thing behind it stalls: wait, or refuse. GitHub says it has since shortened how long its proxies hold new requests when no connection is free, so that they can recover on their own. To check your own, load test a copy of the service past its breaking point, then reduce the load and see whether it recovers by itself. If it does not, you have found an incident that rolling back the trigger would not have ended.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="mttr-cannot-show-improvement.html">A falling MTTR does not show that incident response improved</a></li>
+                <li><a href="nist-incident-response-guide-rev-3.html">NIST's incident response guide no longer uses the four-phase cycle</a></li>
+                <li><a href="on-call-rotation-size.html">Size an on-call rotation with two sums before you schedule it</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

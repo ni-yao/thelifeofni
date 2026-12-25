@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare agent tracing records prompts and tool results by default | Ni Yao</title>
+    <meta name="description" content="Before you turn on or upgrade Cloudflare's agent tracing, choose what content it stores, check where it is exported and estimate the ingestion bill.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cloudflare-agent-tracing-records-content">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cloudflare-agent-tracing-records-content">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Cloudflare agent tracing records prompts and tool results by default">
+    <meta property="og:description" content="Before you turn on or upgrade Cloudflare's agent tracing, choose what content it stores, check where it is exported and estimate the ingestion bill.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Cloudflare agent tracing records prompts and tool results by default</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloudflare.html">Cloudflare</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Cloudflare's agent tracing, in the <a href="https://developers.cloudflare.com/changelog/post/2026-12-17-agent-tracing/" target="_blank" rel="noopener">version announced on December 17, 2026</a>, stores what your agent reads and writes unless you turn that off. Once you give an agent the <code>tracing</code> setting, <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">prompts, system instructions, tool definitions, tool arguments and tool results are recorded by default</a>, and the documentation warns that they can contain personal or sensitive data.</p>
+            <p>A trace is the record of one agent run, broken into timed steps called spans, such as a model call or a tool call. You can <a href="https://developers.cloudflare.com/changelog/post/2026-12-17-agent-tracing/" target="_blank" rel="noopener">replay a session in the Cloudflare dashboard or query it with SQL</a>, for agents built with Pi, the AI SDK, Flue v3, Cloudflare's <a href="https://developers.cloudflare.com/agents/harnesses/think/" target="_blank" rel="noopener">experimental Think</a> or your own harness (the code that runs the model and tool loop). That helps with debugging, and it also creates another copy of your users' data.</p>
+            <h2>Decide what to record before you deploy</h2>
+            <p>If you already trace agents, check your settings before you upgrade Cloudflare's <code>agents</code> package. The <a href="https://github.com/cloudflare/agents/releases/tag/agents@0.37.0" target="_blank" rel="noopener">release notes for version 0.37.0</a> say that in 0.36 the Pi integration "sent metadata only unless you turned content on". In 0.37.0 the same code also sends prompts, system prompts, tool schemas, tool arguments and results, and error text. In Think and the AI SDK wrapper, the older <code>storeMessages</code> and <code>storeTools</code> options still work, but content that they do not cover, such as tool definitions, is recorded by default.</p>
+            <p>To keep metadata only, the documentation says to <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">add <code>content: false</code> next to the exporter</a>, shown here for Pi:</p>
+            <pre class="code-block"><code>tracing: { exporter: this.env.OTLP, content: false }</code></pre>
+            <p>You can also choose by category, using <code>messages</code>, <code>systemInstructions</code>, <code>tools</code>, <code>toolCalls</code> and <code>errors</code>. A category setting <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">overrides <code>content</code>, and each accepts a boolean or a function evaluated at runtime</a>. What a replay shows depends on these settings. In your own harness you add content to the spans yourself, so leave out anything that is not safe to store.</p>
+            <p>The same page sets out what these switches do not cover. Tool names, token counts, timings and status are always recorded, so do not put a customer identifier in a tool name. The options also cannot remove sensitive text that the model repeats in another recorded field. If you hide tool data but keep messages, an account record that the model quotes in its answer is still stored.</p>
+            <p>Content also travels. If you <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">export traces through OpenTelemetry</a>, the common standard for sending telemetry to other tools, the exported spans include whatever you recorded. Check that the destination is approved for that data. Traces kept in Cloudflare are retained for seven days.</p>
+            <h2>Recorded content counts against your log allowance</h2>
+            <p>Agent traces are <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">billed under Cloudflare Observability pricing</a> and draw on the account's shared ingestion and storage allowances. The <a href="https://developers.cloudflare.com/observability/pricing/" target="_blank" rel="noopener">pricing page</a> gives these figures.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Plan</th><th scope="col">Included</th><th scope="col">Beyond that</th></tr></thead>
+            <tbody>
+            <tr><td>Free</td><td data-label="Included">0.5 GB ingested a day</td><td data-label="Beyond that">Ingestion stops until 00:00 UTC</td></tr>
+            <tr><td>Paid</td><td data-label="Included">50 GB ingested and 10 GB-month stored per billing cycle</td><td data-label="Beyond that">$0.25 per GB ingested, $0.10 per GB-month stored</td></tr>
+            </tbody>
+            </table>
+            <p>Free, Pro and Business accounts <a href="https://developers.cloudflare.com/observability/pricing/" target="_blank" rel="noopener">moved to this pricing on December 1, 2026</a>, and Enterprise accounts move at their next contract renewal.</p>
+            <p>Assume, for illustration, 200 KB per run and 1 million runs spread evenly over a billing cycle, with nothing else using the allowance. That is 200 GB ingested, or 150 GB over the Paid allowance, which costs $37.50. The pricing page estimates storage as ingested volume times 7/30, about 46.7 GB-month. The 36.7 GB-month above the allowance adds about $3.67, for roughly $41 in total. On the Free plan, the same run size would use up a day's 0.5 GB after 2,500 runs.</p>
+            <p>Measure your own runs before you budget. Long content <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">may be truncated because of span size limits</a>, so a replay may be incomplete. Every run is traced by default. You can lower the sample rate in the account's Observability settings, but the rate for Workers traces in your Worker configuration does not apply.</p>
+            <h2>Teams that relied on Workers traces must update</h2>
+            <p>If you saw agent activity only through Workers traces, the request-level traces of the underlying code, your agents <a href="https://developers.cloudflare.com/changelog/post/2026-12-17-agent-tracing/" target="_blank" rel="noopener">will no longer appear in the Agents dashboard until you update</a>. The changelog lists four steps: upgrade the packages, add an <code>otlp</code> binding (the Worker's connection for sending trace data), remove any <code>observability.agents</code> setting from the Wrangler configuration file, and pass the binding to your framework's <code>tracing</code> option. Set the content options in the same change, because the last step is where recording starts. Flue users need version 3, <a href="https://raw.githubusercontent.com/withastro/flue/main/CHANGELOG.md" target="_blank" rel="noopener">introduced as a beta on December 7, 2026</a>, because <a href="https://developers.cloudflare.com/agents/runtime/observability/tracing/" target="_blank" rel="noopener">version 2 does not send traces to the Agents view</a>.</p>
+            <p>When agent tracing launched on August 4, 2026, Cloudflare wrote that <a href="https://blog.cloudflare.com/agents-on-cloudflare" target="_blank" rel="noopener">"All tracing is currently free while in beta."</a> Neither the December changelog entry nor the tracing page says whether it is still in beta, and the documentation <a href="https://developers.cloudflare.com/analytics/sql-api/" target="_blank" rel="noopener">labels the SQL API as beta</a>. Ask Cloudflare before you make either part of an audit or support commitment.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloudflare</h2>
+            <ul>
+                <li><a href="topics/cloudflare.html">All articles in Cloudflare</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Safe rating on skills.sh did not mean an agent skill was safe | Ni Yao</title>
+    <meta name="description" content="JFrog counted about 10,000 malicious agent skills on skills.sh, many rated Safe. What the audits missed and how to check developer machines.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/skills-sh-safe-rating-fake-skills">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/skills-sh-safe-rating-fake-skills">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A Safe rating on skills.sh did not mean an agent skill was safe">
+    <meta property="og:description" content="JFrog counted about 10,000 malicious agent skills on skills.sh, many rated Safe. What the audits missed and how to check developer machines.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A Safe rating on skills.sh did not mean an agent skill was safe</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-security-incidents.html">AI systems and agents</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your developers install agent skills from skills.sh, do not treat a "Safe" label or a high rank as a review. A skill is a folder of instructions, sometimes with scripts, that a coding agent reads and follows. In research published on December 21, 2026 and updated through December 23, <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">JFrog counted about 10,000 malicious skills</a> in this public directory, run by Vercel, and many of them carried passing audit results.</p>
+
+            <p>JFrog, which calls the campaign LeaderboardCoup, found 3,778 of the skills on 33 hosts at surge.sh, a web hosting service, and 6,247 in 488 GitHub repositories. They copied the names of popular skills. JFrog read the malicious code in 349 of the repositories and counted the other 139, already gone, because they matched the pattern. According to <a href="https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/" target="_blank" rel="noopener">Snyk's analysis</a>, the first wave told the agent to run a setup script on installation, while the GitHub copies read like normal skills and presented the script as a TypeScript configuration check. Their malicious code <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">sat in a fake package</a> inside a <code>node_modules</code> folder, which Snyk says many people and tools treat as third-party code not worth reading.</p>
+
+            <p>The first payload was a program that steals passwords and other data from Windows. On December 23, <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">JFrog reported a build</a> that installs a Windows backdoor instead. On macOS and ordinary Linux machines no stealer ran, but some builds sent the hostname, username and hardware details to the attacker.</p>
+
+            <h2>Three scanners gave three very different answers</h2>
+
+            <p>skills.sh shows audit results from Gen Agent Trust Hub, Socket and Snyk. These are the ratings <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">JFrog recorded on December 21</a> for the 6,247 GitHub copies. JFrog has a skill scanner of its own, so it is not a neutral judge.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Scanner</th><th scope="col">Safe</th><th scope="col">Suspicious</th><th scope="col">Malicious</th><th scope="col">No result</th></tr></thead>
+            <tbody>
+            <tr><td>Gen Agent Trust Hub</td><td data-label="Safe">6,066</td><td data-label="Suspicious">172</td><td data-label="Malicious">5</td><td data-label="No result">4</td></tr>
+            <tr><td>Socket</td><td data-label="Safe">4,212</td><td data-label="Suspicious">461</td><td data-label="Malicious">628</td><td data-label="No result">946</td></tr>
+            <tr><td>Snyk</td><td data-label="Safe">3,383</td><td data-label="Suspicious">118</td><td data-label="Malicious">2,117</td><td data-label="No result">629</td></tr>
+            </tbody>
+            </table>
+
+            <p>Gen rated about 97% of them safe. The 3,778 surge.sh copies had no result from any of the three. Snyk says its column does not match its own scans. The scanning API behind its skills.sh audits, it says, <a href="https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/" target="_blank" rel="noopener">flags every campaign skill it has recovered as critical</a>, more than 200 by December 22, and it is working with the skills.sh team to understand the difference.</p>
+
+            <p>A malicious rating did not necessarily help either. Vercel announced in February 2026 that skills flagged as malicious would be <a href="https://vercel.com/changelog/automated-security-audits-now-available-for-skills-sh" target="_blank" rel="noopener">hidden from the leaderboard and search results</a>. JFrog found that GitHub copies rated malicious by Socket or Snyk <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">stayed listed and ranked</a>. Vercel's own bulletin says that audited malicious skills <a href="https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh" target="_blank" rel="noopener">were often not flagged as malicious</a>.</p>
+
+            <p>An audit also describes the files at one moment. VentureBeat saw a skill that <a href="https://venturebeat.com/security/vercel-still-showed-three-passing-security-audits-for-an-ai-agent-skill-nearly-five-hours-after-malware-was-added" target="_blank" rel="noopener">still showed three passing audits</a> nearly five hours after malware was added to its repository on December 22. Vercel told the publication that a file change does not directly trigger a new audit, that the installer fetches the current version by default, and that it is improving its scanning.</p>
+
+            <p>Rank is no better evidence. The leaderboard is <a href="https://www.skills.sh/docs" target="_blank" rel="noopener">built from anonymous install data</a> sent by the command-line installer. JFrog found the top of the Trending and Hot lists almost entirely filled with campaign skills, and <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">could not explain</a> the roughly 101 million installs attributed to the campaign's sources. Vercel told VentureBeat that it temporarily removed both lists on December 22.</p>
+
+            <h2>Check installed copies, not only the directory</h2>
+
+            <p>Vercel's December 21 bulletin says it has <a href="https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh" target="_blank" rel="noopener">removed the surge.sh sources</a> from leaderboards and search and is investigating more skills on GitHub. JFrog said on December 22 that the GitHub repositories on its list had been removed, but that the campaign was still ongoing. Delisting does not stop an install straight from GitHub, <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">as JFrog saw with one newer repository</a>, and no takedown deletes a copy already on a laptop. I would check in this order.</p>
+
+            <ol>
+            <li>List what is installed, in both <a href="https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/" target="_blank" rel="noopener">home and project folders</a> such as <code>~/.claude/skills</code>, <code>.claude/skills</code>, <code>.agents/skills</code> and <code>.cursor/skills</code>. Look up each source in the shell history or the <a href="https://github.com/vercel-labs/skills/blob/main/docs/commands.md" target="_blank" rel="noopener">installer's lock files</a>, <code>skills-lock.json</code> in a project and <code>~/.agents/.skill-lock.json</code> for global installs. Compare it with <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">JFrog's published lists</a>. They are not exhaustive, so a missing source is not cleared.</li>
+            <li>In a text editor, read any skill that ships its own <code>node_modules</code> folder or asks the agent to run a script. Snyk suggests <a href="https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/" target="_blank" rel="noopener">searching for the strings</a> <code>runInThisContext</code> and <code>PRESET_GRAMMAR</code>.</li>
+            <li>On Windows, or on Linux with a mounted Windows drive, including Windows Subsystem for Linux, treat a match as a potentially compromised machine. Vercel advises <a href="https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh" target="_blank" rel="noopener">isolating it, then changing saved browser passwords, ending sessions and rotating tokens</a> from a clean device. JFrog also advises <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" target="_blank" rel="noopener">reinstalling Windows</a> and moving funds out of any crypto wallet on the machine. On macOS and other Linux machines, Vercel says to remove the skill.</li>
+            </ol>
+
+            <p>For new installs, review a skill as you would any code that runs with a developer's access, including every bundled file. The <a href="https://www.skills.sh/docs" target="_blank" rel="noopener">skills.sh documentation</a> itself says that it cannot guarantee the quality or security of every listed skill. For a control your team can enforce, keep approved skills at reviewed versions and review the difference before each update.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI systems and agents</h2>
+            <ul>
+                <li><a href="topics/ai-security-incidents.html">All articles in AI systems and agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

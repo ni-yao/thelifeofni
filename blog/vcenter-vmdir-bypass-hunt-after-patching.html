@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patching vCenter will not remove an attacker's new admin account | Ni Yao</title>
+    <meta name="description" content="CVE-2026-123903 is being exploited. Which vCenter builds fix it, how to look for rogue SSO administrators, and when to replace the signing key.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/vcenter-vmdir-bypass-hunt-after-patching">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/vcenter-vmdir-bypass-hunt-after-patching">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Patching vCenter will not remove an attacker's new admin account">
+    <meta property="og:description" content="CVE-2026-123903 is being exploited. Which vCenter builds fix it, how to look for rogue SSO administrators, and when to replace the signing key.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Patching vCenter will not remove an attacker's new admin account</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your vCenter Server, the console that manages VMware hosts and virtual machines, ran an unfixed build after November 24, 2026, updating it is only the first job. The update closes an authentication bypass that attackers have used, but it <a href="https://ridgesecurity.ai/blog/cve-2026-123903-vmware-vcenter-authentication-bypass/" target="_blank" rel="noopener">does not remove an administrator account created through the bypass</a> or invalidate signing keys copied before you patched. You have to look for both.</p>
+            <p>The flaw is CVE-2026-123903, in the VMware Directory Service, which holds vCenter's single sign-on (SSO) users and groups. Broadcom <a href="https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626" target="_blank" rel="noopener">scores it 9.8 out of 10 and lists no workaround</a>: anyone who can reach vCenter over the network may get past authentication. The US Cybersecurity and Infrastructure Security Agency (CISA) <a href="https://content.govdelivery.com/accounts/USDHSCISA/bulletins/4367536" target="_blank" rel="noopener">added it to its Known Exploited Vulnerabilities catalog</a> on December 15, <a href="https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json" target="_blank" rel="noopener">gave federal agencies until December 18</a> and flagged it for forensic triage, a check for signs of compromise.</p>
+            <h2>Which build closes it</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">vCenter line</th><th scope="col">Fixed build in the November 24 advisory</th><th scope="col">Build to target now (December 17 advisory)</th></tr></thead>
+            <tbody>
+            <tr><td>9.1</td><td data-label="Fixed build in the November 24 advisory">9.1.2</td><td data-label="Build to target now (December 17 advisory)">9.1.2.0100</td></tr>
+            <tr><td>9.0</td><td data-label="Fixed build in the November 24 advisory">9.0.2.0300</td><td data-label="Build to target now (December 17 advisory)">9.0.2.0400</td></tr>
+            <tr><td>8.0</td><td data-label="Fixed build in the November 24 advisory">8.0 U3m</td><td data-label="Build to target now (December 17 advisory)">8.0 U3n</td></tr>
+            </tbody>
+            </table>
+            <p>The middle column comes from <a href="https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626" target="_blank" rel="noopener">the November advisory</a>, which sends 7.0 users with extended support to Broadcom and links separate instructions for Cloud Foundation 5.x and the telecom bundles. The right column fixes <a href="https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937" target="_blank" rel="noopener">three further vCenter flaws rated Important</a>, and Broadcom says those builds <a href="https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md" target="_blank" rel="noopener">also contain the November fixes</a>.</p>
+            <p>Check the build even if you patched for CVE-2026-123890, a bypass in the same service disclosed on November 19. An 8.0 system on U3m has both fixes, but on 9.0 and 9.1, the security vendor Lupovis notes, <a href="https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev" target="_blank" rel="noopener">the build that fixed the earlier flaw does not fix this one</a>. The November advisory also has critical fixes for the ESX hypervisor, so check hosts separately.</p>
+            <h2>Attacks began within days of disclosure</h2>
+            <p>Lupovis, which runs decoy systems, <a href="https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev" target="_blank" rel="noopener">logged its first exploitation attempt on November 27</a>. On December 16, three sources got into its decoys and added accounts named svc-vpx to the Administrators group.</p>
+            <p>Hive Pro, another vendor, <a href="https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903" target="_blank" rel="noopener">reports an attack that started on November 29</a> on an unpatched, internet-facing vCenter. The attacker created a user called "Service Monitor" (svcmon), added it to Administrators and logged in with its password, so further access no longer depended on the flaw. Within 69 seconds of first exploitation, the directory had been dumped. Hive Pro says the stolen data included the key that signs SSO login tokens, which could let an attacker forge logins, but that "no forgery was seen."</p>
+            <h2>What to check after the update</h2>
+            <p>Save logs and configuration evidence before you change anything, where you can.</p>
+            <ol>
+            <li>List SSO users and the members of Administrators and other privileged groups. Explain every new one, especially names that look like service accounts. Searching only for svcmon would miss svc-vpx.</li>
+            <li>Search the logs in <code>/var/log/vmware/vmdird/</code> for failed SASL SRP binds (a password-based LDAP login) followed by directory writes, group changes or large searches. Hive Pro <a href="https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903" target="_blank" rel="noopener">recommends alerting on that sequence</a>, but its log rule matches only svcmon.</li>
+            <li>Look for traffic to or from 23.95.245.183, the address in Hive Pro's report. No match does not clear you: Lupovis counted 13 sources by December 10.</li>
+            <li>Remove accounts that you cannot tie to an approved change. If the server was exposed before patching, Hive Pro says to assume that the signing key was stolen: replace it and its certificate, and reset SSO, service and machine account credentials and ESXi root passwords.</li>
+            </ol>
+            <p>Plan the key replacement with Broadcom support, as <a href="https://ridgesecurity.ai/blog/cve-2026-123903-vmware-vcenter-authentication-bypass/" target="_blank" rel="noopener">the vendor Ridge Security suggests</a>. A forced refresh <a href="https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/9-1/vsphere-authentication/vsphere-authentication-with-vcenter-single-sign-on/security-token-service-sts/refresh-an-sts-certificate-using-the-vsphere-client.html" target="_blank" rel="noopener">can leave vCenter inoperable until it is restarted</a>, and Site Recovery Manager <a href="https://knowledge.broadcom.com/external/article/429776/srmvrms-9x-ssoexception-signature-verifi.html" target="_blank" rel="noopener">can fail to authenticate until it is restarted and reconnected</a>. Then check with Broadcom's vCert script that the old certificate is gone: a rotation <a href="https://knowledge.broadcom.com/external/article/425548/multiple-security-token-service-sts-cert.html" target="_blank" rel="noopener">can leave it behind</a>.</p>
+            <p>Start the log search no later than November 24. Lupovis says of a server that was reachable and unpatched after that date: "treat it as compromised until shown otherwise." CVE-2026-123890 <a href="https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere" target="_blank" rel="noopener">was exploited in early September</a>, according to Google's Mandiant team, so go back that far for it. It uses RPC, not LDAP, so look for new administrators and <a href="https://rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890" target="_blank" rel="noopener">unexpected "Remote DB transfer" entries</a> in the same logs.</p>
+            <p>If you cannot patch yet, keep vCenter off the internet and broad user networks, and close ports 389, 636 and 2012 <a href="https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev" target="_blank" rel="noopener">to everything except vCenter nodes and management hosts</a>. That lowers the risk but does not replace the update.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

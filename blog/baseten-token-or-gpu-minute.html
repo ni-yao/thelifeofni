@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buy Baseten by the token until you can keep the right GPU busy | Ni Yao</title>
+    <meta name="description" content="Baseten's token and GPU-minute prices for GPT OSS 120B, the break-even volume on an H100 and a B200, and what rate limits and idle settings change.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/baseten-token-or-gpu-minute">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/baseten-token-or-gpu-minute">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Buy Baseten by the token until you can keep the right GPU busy">
+    <meta property="og:description" content="Baseten's token and GPU-minute prices for GPT OSS 120B, the break-even volume on an H100 and a B200, and what rate limits and idle settings change.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Buy Baseten by the token until you can keep the right GPU busy</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Baseten will sell you an open model by the token or rent you the GPU it runs on by the minute, and for steady traffic the answer depends on which GPU you rent. For OpenAI's GPT OSS 120B, at list prices and eight input tokens for each output token, an Nvidia H100 costs more than paying per token even at its top speed in a public benchmark. The newer B200 becomes cheaper at about 19,200 tokens a second around the clock, less than half of its speed in the same benchmark.</p>
+
+            <p>Baseten is an inference company: it runs trained models so that your application can call them. It <a href="https://www.baseten.co/blog/announcing-our-series-g/" target="_blank" rel="noopener">announced a $3 billion Series G</a> on December 3, 2026, and names Canva, Coinbase and Datadog among its customers.</p>
+
+            <h2>The same model has two meters</h2>
+
+            <p>The first product, Model APIs, is a shared service billed per token (a token is a piece of a word). The second, Dedicated Inference, gives your model its own GPUs. As of December 24, 2026, the <a href="https://www.baseten.co/pricing/" target="_blank" rel="noopener">price list</a> shows GPT OSS 120B at $0.10 per million input tokens and $0.50 per million output tokens, an H100 at $0.10833 a minute (about $6.50 an hour), and a B200 at $0.16633 (about $9.98 an hour).</p>
+
+            <p>OpenAI says that quantization (storing numbers at lower precision) lets the model <a href="https://huggingface.co/openai/gpt-oss-120b" target="_blank" rel="noopener">run on a single 80GB GPU</a> such as an H100. Baseten's <a href="https://docs.baseten.co/examples/models/llm/gpt-oss" target="_blank" rel="noopener">own setups</a> use four: B200s, or H100s where newer chips are not available. Multiply the figures below by four for those.</p>
+
+            <p>Divide the GPU price by the token price and you get the volume at which the two bills match, for one GPU that runs all the time.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Input to output tokens</th><th scope="col">Per million tokens, blended</th><th scope="col">H100 break-even, tokens per second</th><th scope="col">B200 break-even, tokens per second</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>All input</td><td data-label="Per million tokens, blended">$0.10</td><td data-label="H100 break-even, tokens per second">about 18,100</td><td data-label="B200 break-even, tokens per second">about 27,700</td></tr>
+            <tr><td>8 to 1</td><td data-label="Per million tokens, blended">$0.144</td><td data-label="H100 break-even, tokens per second">about 12,500</td><td data-label="B200 break-even, tokens per second">about 19,200</td></tr>
+            <tr><td>3 to 1</td><td data-label="Per million tokens, blended">$0.20</td><td data-label="H100 break-even, tokens per second">about 9,000</td><td data-label="B200 break-even, tokens per second">about 13,900</td></tr>
+            <tr><td>1 to 1</td><td data-label="Per million tokens, blended">$0.30</td><td data-label="H100 break-even, tokens per second">about 6,000</td><td data-label="B200 break-even, tokens per second">about 9,200</td></tr>
+            <tr><td>All output</td><td data-label="Per million tokens, blended">$0.50</td><td data-label="H100 break-even, tokens per second">about 3,600</td><td data-label="B200 break-even, tokens per second">about 5,500</td></tr>
+            </tbody>
+            </table>
+
+            <p>At 8 to 1, a 730-hour month on one H100 costs about $4,745, which buys about 33 billion tokens through the shared service. A GPU that stays on but is busy for only a third of the day needs three times the rate in the table.</p>
+
+            <p>At 8 to 1, with 8,000 input and 1,000 output tokens a request and 50 tokens a second for each user, SemiAnalysis's InferenceX benchmark lists <a href="https://inferencex.semianalysis.com/run/gptoss-120b-on-h100" target="_blank" rel="noopener">8,973 tokens a second per H100</a> and <a href="https://inferencex.semianalysis.com/run/gptoss-120b-on-b200" target="_blank" rel="noopener">44,489 per B200</a>. Both figures come from vLLM serving software, as in Baseten's H100 setup, in runs that ended in May 2026. The H100 misses its 12,500 even at its peak of 10,284, while the B200 clears its 19,200 easily. Your prompts, latency target and serving software will move these numbers, so run a load test before you commit.</p>
+
+            <h2>Rate limits can settle the question first</h2>
+
+            <p>The shared service has <a href="https://docs.baseten.co/inference/model-apis/pricing-and-limits" target="_blank" rel="noopener">default limits for each model</a>. A verified Basic account gets 120 requests and 500,000 tokens a minute, and Pro raises the tokens to 1 million. That averages about 8,300 and 16,700 tokens a second, so at 8 to 1 neither tier reaches the B200's break-even. Enterprise limits are custom, and Baseten says actual limits can differ from the defaults.</p>
+
+            <p>A dedicated deployment can still make sense below break-even, because you need capacity, a model of your own, or isolation from shared traffic. Price that as a reason of its own.</p>
+
+            <h2>Check the idle settings before the first invoice</h2>
+
+            <p>Dedicated deployments can scale to zero, which stops billing when there is no traffic. The <a href="https://docs.baseten.co/deployment/autoscaling/overview" target="_blank" rel="noopener">autoscaling defaults</a> are a minimum of zero replicas (running copies of the model), a maximum of one, and a 900-second wait after load drops, which costs about $1.62 per H100 after each isolated burst. Baseten's B200 setups run on its own engine, BIS-LLM, which waits 300 seconds and <a href="https://docs.baseten.co/engines/performance-concepts/autoscaling-engines" target="_blank" rel="noopener">scales to zero only for organizations enrolled in a rollout</a>. For everyone else, one replica of four B200s bills around the clock, about $29,100 a month.</p>
+
+            <p>The <a href="https://docs.baseten.co/organization/billing" target="_blank" rel="noopener">billing documentation</a>, as of October 27, 2026, says model loading at startup is billed, while image downloads and failed boots are not. A request that arrives with no replica ready <a href="https://docs.baseten.co/deployment/autoscaling/cold-starts" target="_blank" rel="noopener">waits for startup to finish</a>.</p>
+
+            <p>Compare other suppliers on the same two meters. Fireworks lists the same model at <a href="https://fireworks.ai/pricing" target="_blank" rel="noopener">$0.15 input and $0.60 output</a>, with a B200 at $13.00 an hour. Together AI lists a <a href="https://together.ai/pricing" target="_blank" rel="noopener">B200 for dedicated inference at $9.29 an hour</a>, as of December 24, 2026. The serving software differs, so compare cost per million tokens on your own traffic.</p>
+
+            <p>Before committing, I would ask Baseten four things. What throughput will it demonstrate for your model at your latency target? Will it contract for more uptime than its standard <a href="https://www.baseten.co/service-level-agreement/" target="_blank" rel="noopener">service level agreement</a>, which targets 99.9% a month with credits for misses? The funding post cites <a href="https://www.baseten.co/blog/announcing-our-series-g/" target="_blank" rel="noopener">99.99%</a>. What discount applies to reserved GPUs? How much notice comes with a price change? New prices for three GPU types <a href="https://www.baseten.co/resources/changelog/dedicated-inference-price-change-b300-gb300-rtx-pro-6000/" target="_blank" rel="noopener">took effect on December 15, 2026</a>, so get the answer in writing.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI infrastructure</h2>
+            <ul>
+                <li><a href="topics/ai-infrastructure-startups.html">All articles in AI infrastructure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

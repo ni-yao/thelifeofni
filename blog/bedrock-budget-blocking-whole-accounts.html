@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS's new AI budgets can block Bedrock, but only whole accounts | Ni Yao</title>
+    <meta name="description" content="AWS can now stop new Bedrock calls at a budget limit, by account. Per-user budgets only alert. Separate your accounts before turning it on.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/bedrock-budget-blocking-whole-accounts">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/bedrock-budget-blocking-whole-accounts">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="AWS's new AI budgets can block Bedrock, but only whole accounts">
+    <meta property="og:description" content="AWS can now stop new Bedrock calls at a budget limit, by account. Per-user budgets only alert. Separate your accounts before turning it on.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T21:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>AWS's new AI budgets can block Bedrock, but only whole accounts</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T21:58:00-05:00">December 24, 2026, <span class="clock">9:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The spending block that AWS added to its budgets on December 1, 2026 stops new model calls to Amazon Bedrock, its managed model service, for entire AWS accounts and not for a single user or application. If developer experiments and a production service call models from the same account, a block set off by the experiments stops production too.</p>
+            <p>The feature is part of <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/ai-cost-governance/" target="_blank" rel="noopener">AI cost governance</a>, a free addition to AWS billing that shows spend on Bedrock, AWS Quick and Kiro. Alerts can follow daily, weekly or monthly budgets, but AWS says blocking is available only for Bedrock at the account level. The service is offered in commercial Regions, and not in GovCloud or China.</p>
+            <h2>The block is a deny rule on whole accounts</h2>
+            <p>When a budget with blocking reaches its limit, AWS Budgets updates a <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html" target="_blank" rel="noopener">service control policy</a> (SCP), a rule in AWS Organizations that caps what member accounts may do. It denies new model calls and new batch jobs, whatever credentials the caller uses, including long-term Bedrock API keys.</p>
+            <p>The scope depends on one setting. With a linked account filter, the policy attaches to the accounts you select, up to 100. Without that filter it attaches to the organization root and applies to every member account. Make that choice on purpose.</p>
+            <p>The same page lists other conditions and gaps.</p>
+            <ul>
+            <li>You must create the budget from the organization's management account, so a standalone account cannot use it.</li>
+            <li>The budget must cover only Bedrock with all models selected. Choosing particular models, or adding any filter other than linked accounts, removes the blocking option.</li>
+            <li>Usage in the management account is never blocked, although it counts toward the spend.</li>
+            <li>Work already running continues, including started batch jobs and Provisioned Throughput, which is reserved model capacity.</li>
+            </ul>
+            <p>Access returns when the next budget period starts, or when someone raises the budget above current spend. Decide in advance who may raise it, and how to reach that person at night.</p>
+            <p>The limit can also be overshot. An AWS blog post says blocking <a href="https://aws.amazon.com/blogs/aws-cloud-financial-management/ai-cost-governance/" target="_blank" rel="noopener">"starts within minutes after spend reaches the limit, and usage during that window is billed as normal"</a>. For a runaway job that spends $600 an hour, a ten-minute delay costs $100. The budget also <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html" target="_blank" rel="noopener">does not track</a> Provisioned Throughput, or models that are not priced per token (by the amount of text processed). Set the limit below the amount you truly cannot exceed.</p>
+            <h2>Per-user limits are alerts or a gated preview</h2>
+            <p>AWS also offers budgets for individual users and groups, using identities from IAM Identity Center, its workforce sign-in service. These are in preview, and they <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html" target="_blank" rel="noopener">send alerts without blocking</a>.</p>
+            <p>Their count can also be incomplete. Bedrock accepts model calls at two endpoints, Runtime and Mantle. Account budgets count token-priced calls to both, but user and group budgets count only Runtime and leave out batch inference and bidirectional streaming. An engineer whose tool calls Mantle can spend money that never shows in that budget.</p>
+            <p>For a limit that stops one person, AWS points to <a href="https://aws.amazon.com/bedrock/gateway/" target="_blank" rel="noopener">Amazon Bedrock Gateway</a>, which applications send model requests through. AWS says requests stop at a dollar limit set per user, group or IAM role, before they reach a model. Its documentation adds that <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-spend.html" target="_blank" rel="noopener">spending can still go over the limit</a>, because the cost of a request is known only after it runs. The gateway is in <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-gateway-smart-routing-gated-preview/" target="_blank" rel="noopener">gated preview</a> for select customers, and the announcement gives no price or Region list. I would not build a production control plan around it yet.</p>
+            <h2>Separate the accounts before turning blocking on</h2>
+            <p>First, list which accounts call Bedrock and what runs in each. Move experiments and coding assistants into accounts that hold nothing customers depend on, and name only those in the blocking budget. Give production its own alert-only budget, so that money alone does not take it offline. Send its alerts to Amazon SNS, the AWS notification service, because <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html" target="_blank" rel="noopener">email goes out only as a daily summary</a> at 9:00 AM UTC.</p>
+            <p>Next, add user or group budgets as early warnings, after checking which endpoint your tools call. Blocking is the exception to the free price: under <a href="https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/" target="_blank" rel="noopener">AWS Budgets pricing</a>, the first two budgets that take actions are free each month, and each further one costs $0.10 a day.</p>
+            <p>Finally, test the failure with a very small blocking budget that names only a spare account. Check what your application shows when a model call is denied, and whether your on-call engineer can tell a budget block from a permissions mistake.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="agentcore-evaluations-price-cut-trace-size.html">AgentCore's 10x cheaper evaluations depend on your session size</a></li>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
