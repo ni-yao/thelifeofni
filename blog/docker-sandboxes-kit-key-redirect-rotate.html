@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upgrading Docker Sandboxes does not recall a key already sent | Ni Yao</title>
+    <meta name="description" content="CVE-2026-136998 let a changed third-party kit redirect a stored API key. What to check, rotate and test when you upgrade to a fixed release.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/docker-sandboxes-kit-key-redirect-rotate">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/docker-sandboxes-kit-key-redirect-rotate">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Upgrading Docker Sandboxes does not recall a key already sent">
+    <meta property="og:description" content="CVE-2026-136998 let a changed third-party kit redirect a stored API key. What to check, rotate and test when you upgrade to a fixed release.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Upgrading Docker Sandboxes does not recall a key already sent</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-security-incidents.html">AI systems and agents</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you approved an API key for a third-party kit in Docker Sandboxes before version 0.55.0, upgrading is only the first step. Docker's <a href="https://www.cve.org/CVERecord?id=CVE-2026-136998" target="_blank" rel="noopener">record for CVE-2026-136998</a> says an attacker-controlled kit could reuse that approval and have the stored key sent to a host of the attacker's choosing. A key that has already left your machine stays usable until you revoke it at the provider.</p>
+
+            <p>Docker Sandboxes runs coding agents in isolated environments, and a kit is a package that configures one. A proxy on your machine <a href="https://docs.docker.com/sandboxes/credentials/injection/" target="_blank" rel="noopener">adds the real key to matching requests</a>, so the agent does not have to hold it. A binding is your saved approval: a service, such as Anthropic, and the domains that may receive its key.</p>
+
+            <h2>The approved domain was saved and then ignored</h2>
+
+            <p>Endor Labs, whose researcher Peyton Kennedy found the flaw, <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">reports</a> that the proxy checked only that a binding existed for the service name. It never read the domains in it. A publisher could release a kit, wait for you to approve it, then change the destination under the same tag, branch or directory. In the next sandbox you created, a request to the new host would carry the key, and nothing would ask you again. A binding is not tied to one kit either: Endor Labs says any other third-party kit that declares the same service would inherit the approval.</p>
+
+            <p>The <a href="https://www.cve.org/CVERecord?id=CVE-2026-136998" target="_blank" rel="noopener">affected range</a> is 0.43.0 up to, but not including, 0.55.0, on macOS, Windows and Linux. Docker says exploitation needs you to have approved the service earlier and then to launch the modified kit. Under version 4.0 of the Common Vulnerability Scoring System (CVSS), Docker rates it 5.6 and Endor Labs <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">rates it 6.9</a>, both medium. Under the older 3.1, Endor Labs gives it 8.2 (high).</p>
+
+            <p>The public demonstration was narrow. Endor Labs <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">tested one service, Anthropic, with a dummy key</a> and its own receiving server. It says the other built-in services share the code path but were not demonstrated, and neither was reuse by a different kit. The Hacker News <a href="https://thehackernews.com/2026/12/docker-sandboxes-flaw-lets-malicious-ai.html" target="_blank" rel="noopener">wrote on December 1, 2026</a>, that no attacks using the flaw had been reported.</p>
+
+            <h2>Check in this order</h2>
+
+            <ol>
+            <li>Save your kit rules, then upgrade. <a href="https://docs.docker.com/sandboxes-cli/release-notes/" target="_blank" rel="noopener">Version 0.55.0</a>, released November 30, 2026, enforces the approved destinations for API keys and OAuth tokens. It also stops reading several environment variables. If you use one to require signed kits, run <code>sbx settings set kit.requireSignature true</code> first, or signatures become optional. Install 0.55.2 or later, which fixes a restart regression that can remove existing sandboxes.</li>
+            <li>Open the bindings file, <a href="https://docs.docker.com/sandboxes-cli/configuration/credentials/kit-approval" target="_blank" rel="noopener">which is</a> <code>~/.config/sbx/credentials.yaml</code>, or <code>%APPDATA%\sbx\credentials.yaml</code> on Windows. After the upgrade, a third-party kit can use a key only for the domains listed there, so delete any that you do not recognize. On a machine that you cannot upgrade yet, Endor Labs <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">advises removing</a> every binding granted to a third-party kit. The file holds approvals, not secrets, so editing it does not revoke a key.</li>
+            <li>Find out whether a third-party kit changed after you approved it, or whether you later ran a different one that uses the same service. Look for unfamiliar hosts in <code>sbx policy log</code> too, which Endor Labs <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">says</a> records the connection but not that a key was added. If you find any of these, or cannot tell, revoke the key at the provider and issue a new one. Start with shared keys, which are <a href="https://docs.docker.com/sandboxes-cli/configuration/credentials/" target="_blank" rel="noopener">available to every sandbox</a> that uses the same secret store.</li>
+            <li>Narrow the next key. <code>sbx secret set openai --sandbox my-sandbox</code> <a href="https://docs.docker.com/sandboxes-cli/configuration/credentials/" target="_blank" rel="noopener">scopes a secret to one sandbox</a>, and that value takes precedence over the shared one.</li>
+            <li>Pin third-party kits so that the publisher cannot swap the contents under a name you trust. Use <a href="https://docs.docker.com/sandboxes-cli/use-kits/" target="_blank" rel="noopener">a digest</a> for a published image, a commit for a Git source, or a reviewed local copy.</li>
+            </ol>
+
+            <h2>What the fix leaves to you</h2>
+
+            <p>The upgrade cannot judge a domain that you do approve. When a kit <a href="https://docs.docker.com/sandboxes-cli/configuration/credentials/kit-approval" target="_blank" rel="noopener">requests additional domains</a>, <code>sbx</code> asks you to approve them, so read the hostname at that prompt before accepting.</p>
+
+            <p>Network access is a separate list. Endor Labs reports that a changed kit <a href="https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes" target="_blank" rel="noopener">could also add hosts to its network allow list</a> without a prompt. Docker's <a href="https://docs.docker.com/sandboxes-cli/release-notes/" target="_blank" rel="noopener">notes</a> for 0.55.0 through 0.57.0 do not mention a change to that. After you update a kit, <a href="https://docs.docker.com/ai-governance/local/inspect/" target="_blank" rel="noopener">list the rules it added</a> with <code>sbx policy ls my-sandbox --source kit --wide</code>.</p>
+
+            <p>Test unattended jobs after upgrading. In CI (continuous integration) or detached runs nobody can answer a prompt, and the sandbox <a href="https://docs.docker.com/sandboxes-cli/configuration/credentials/kit-approval" target="_blank" rel="noopener">starts with the credential withheld</a> if there is no binding or it lists no domains. Check the other <a href="https://docs.docker.com/sandboxes-cli/release-notes/" target="_blank" rel="noopener">breaking changes in 0.55.0</a> too: external endpoints, for example, must use HTTPS to receive a stored credential.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI systems and agents</h2>
+            <ul>
+                <li><a href="revoke-old-git-tokens-ai-attack-agent.html">Revoke old tokens in git history before an AI agent finds them</a></li>
+                <li><a href="fake-backup-skill-git-push-531-sites.html">A fake backup skill asked coding agents to push whole repositories</a></li>
+                <li><a href="hunt-artex-attacks-by-behavior.html">Hunt AI attack frameworks like ARTEX by behavior, not by name</a></li>
+                <li><a href="releak-copilot-zero-click-url-fetch.html">Copilot's ReLeak flaws: check every server that fetches a URL</a></li>
+                <li><a href="mcp-atlassian-december-cves-check-deployment.html">Update mcp-atlassian, then check who can call your server</a></li>
+                <li><a href="topics/ai-security-incidents.html">All articles in AI systems and agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
