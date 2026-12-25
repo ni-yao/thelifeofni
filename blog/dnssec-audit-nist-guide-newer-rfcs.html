@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit DNSSEC with NIST's 2026 DNS guide and three RFCs | Ni Yao</title>
+    <meta name="description" content="SP 800-81r3 gives DNSSEC targets, but its algorithm reference is out of date. What to check on each signed zone, and which RFC to use.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/dnssec-audit-nist-guide-newer-rfcs">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/dnssec-audit-nist-guide-newer-rfcs">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Audit DNSSEC with NIST's 2026 DNS guide and three RFCs">
+    <meta property="og:description" content="SP 800-81r3 gives DNSSEC targets, but its algorithm reference is out of date. What to check on each signed zone, and which RFC to use.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Audit DNSSEC with NIST's 2026 DNS guide and three RFCs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>NIST's <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">Secure Domain Name System (DNS) Deployment Guide, SP 800-81r3</a>, published in March 2026, gives you numbers to audit a DNSSEC-signed zone against. (DNSSEC signs DNS records so that resolvers can detect forged answers.) Use it with three Internet standards documents (RFCs), because on algorithms the guide cites an RFC that had already been replaced.</p>
+            <p>The guide <a href="https://csrc.nist.gov/pubs/sp/800/81/r3/final" target="_blank" rel="noopener">supersedes the 2013 edition</a>, so an internal DNS standard built on the old one is worth reopening. The table shows what I would check on each signed zone, with NIST's values as published in March 2026. A note of July 10, 2026 on NIST's page links to <a href="https://csrc.nist.gov/pubs/sp/800/81/r3/final" target="_blank" rel="noopener">potential updates (errata)</a>, so look there before you copy a number.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setting</th><th scope="col">Target</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            <tr><td>Signing algorithm</td><td data-label="Target">ECDSA P-256 (number 13) or Ed25519 (15) for a new choice; never RSASHA1 (5 or 7)</td><td data-label="Source">RFC 9904, RFC 9905</td></tr>
+            <tr><td>RSA key size, if RSA stays</td><td data-label="Target">2048 bits or more, with a plan for 2030</td><td data-label="Source">NIST</td></tr>
+            <tr><td>Signing key lifetime</td><td data-label="Target">At most 1 to 3 years</td><td data-label="Source">NIST</td></tr>
+            <tr><td>Signature validity on the key set</td><td data-label="Target">Short, for example 5 to 7 days</td><td data-label="Source">NIST</td></tr>
+            <tr><td>Record TTL (cache time)</td><td data-label="Target">1,800 to 86,400 seconds</td><td data-label="Source">NIST</td></tr>
+            <tr><td>Proof that a name does not exist</td><td data-label="Target">NSEC, or NSEC3 with 0 extra iterations and no salt</td><td data-label="Source">NIST, RFC 9276</td></tr>
+            </tbody>
+            </table>
+            <h2>The algorithm list has moved to IANA</h2>
+            <p>Section 3.8.1 of the guide says the current set of algorithms <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">is defined in RFC 8624</a>. In November 2025, four months before the guide came out, <a href="https://www.rfc-editor.org/rfc/rfc9904.html" target="_blank" rel="noopener">RFC 9904 replaced RFC 8624</a> and moved the recommendations into registries kept by the Internet Assigned Numbers Authority (IANA), to make them easier to look up and update. The move itself changed no algorithm's status.</p>
+            <p>Use the registry when you pick an algorithm. NIST says <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">ECDSA and Ed448 are preferable to RSA</a> because keys and signatures are smaller. The <a href="https://www.iana.org/assignments/dns-sec-alg-numbers/dns-sec-alg-numbers.xhtml" target="_blank" rel="noopener">IANA list</a> of December 3, 2026 marks ECDSA P-256, Ed25519 and RSA with SHA-256 as recommended for signing, while Ed448 and ECDSA P-384 are only optional. I would start with ECDSA P-256. RSA with 2048-bit keys has an end date: it gives <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf" target="_blank" rel="noopener">an estimated 112 bits of strength</a>, which the guide <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">accepts until 2030</a>, when the minimum rises to 128.</p>
+            <p>Old SHA-1 algorithms need attention first. <a href="https://www.rfc-editor.org/rfc/rfc9905.html" target="_blank" rel="noopener">RFC 9905 forbids signing with RSASHA1 and RSASHA1-NSEC3-SHA1</a> (algorithm numbers 5 and 7), which <a href="https://www.rfc-editor.org/rfc/rfc8624.html" target="_blank" rel="noopener">RFC 8624 had only marked as not recommended</a>. RFC 9905 also tells operators of validating resolvers to treat DS records for those algorithms as insecure. A DS record is the pointer in the parent zone that links it to your key. A zone that still relies on algorithm 5 or 7 can therefore keep resolving while resolvers that follow the RFC give it no DNSSEC protection. The same RFC rules out the SHA-1 digest, type 1, for DS records; <a href="https://www.rfc-editor.org/rfc/rfc9904.html" target="_blank" rel="noopener">SHA-256, type 2, is recommended</a>.</p>
+            <p>Change algorithms in stages: <a href="https://www.rfc-editor.org/rfc/rfc6781" target="_blank" rel="noopener">RFC 6781 adds the new signatures before the new key</a>, and removes the old DS record before the old key.</p>
+            <h2>Short signatures need a working signer</h2>
+            <p>Each signature is stored in an RRSIG record with a start and an expiry time, and it <a href="https://www.rfc-editor.org/rfc/rfc4034" target="_blank" rel="noopener">must not be used after it expires</a>. NIST suggests a short validity, <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">for example 5 to 7 days</a>, for the signatures over the DNSKEY set, the zone's published public keys. That limits how long a stolen zone signing key can be used to forge answers. NIST also wants validity to be much longer than the TTL.</p>
+            <p>Short validity also shortens your repair window. Suppose signatures last 7 days and your signer renews them when 3 days remain. If signing stops just before a renewal, you have about 3 days before validation fails, which a long holiday weekend can use up. Alert on the time left on the live signatures, measured from outside, and set the threshold below the normal renewal point.</p>
+            <p>The guide also says very low TTLs, <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">30 seconds or less</a>, can cause problems for validating caches. Check names used for failover, where short TTLs are tempting.</p>
+            <h2>NSEC3 settings come from RFC 9276</h2>
+            <p>NSEC and NSEC3 are the signed records that prove a name is absent. NSEC lets outsiders list the names in a zone, and NSEC3 hashes them. Even so, NIST calls NSEC <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf" target="_blank" rel="noopener">the more prudent approach</a>, because NSEC3 adds computing load and brute force can still reveal the names. If you keep NSEC3, the guide points to RFC 9276, which <a href="https://datatracker.ietf.org/doc/html/rfc9276" target="_blank" rel="noopener">requires an iteration count of 0</a> and advises against a salt. That RFC also lets resolvers <a href="https://datatracker.ietf.org/doc/html/rfc9276" target="_blank" rel="noopener">treat higher counts as insecure or fail the query</a>.</p>
+            <p>Three queries, with your zone in place of the example name, show most of this:</p>
+            <pre class="code-block"><code>dig +dnssec example.com DNSKEY
+dig example.com DS
+dig +short example.com NSEC3PARAM</code></pre>
+            <p>In the first answer, read the algorithm numbers and the two times in each RRSIG, which <a href="https://www.rfc-editor.org/rfc/rfc4034" target="_blank" rel="noopener">lists expiry before start</a>. In the second, read the algorithm and digest type. For an NSEC3 zone, the third should show <a href="https://datatracker.ietf.org/doc/html/rfc9276" target="_blank" rel="noopener"><code>1 0 0 -</code></a>. Key age and renewal schedules are not fully visible from these queries, so get those from your signer's configuration, or from your DNS provider if it signs the zone for you.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="broken-dnssec-blocks-certificate-issuance.html">A broken DNSSEC signature can stop your certificate renewal</a></li>
+                <li><a href="dns-persist-record-formats.html">Check which draft your CA reads before using dns-persist-01</a></li>
+                <li><a href="lets-encrypt-64-day-renewal-timers.html">A 60-day renewal timer leaves 4 days on a 64-day certificate</a></li>
+                <li><a href="leap-seconds-stop-may-2027.html">Leap seconds stop in May 2027, but keep the code that handles them</a></li>
+                <li><a href="public-certs-drop-client-auth.html">Renewing a public certificate can break your mutual TLS client</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok's Responses API charges $0.05 for violations caught before generation | Ni Yao</title>
+    <meta name="description" content="Grok bills a flat fee when it catches a usage guideline violation before answering. What it costs, how safety_identifier helps, and what the docs leave out.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/grok-api-usage-violation-fee-per-blocked-request">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/grok-api-usage-violation-fee-per-blocked-request">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Grok's Responses API charges $0.05 for violations caught before generation">
+    <meta property="og:description" content="Grok bills a flat fee when it catches a usage guideline violation before answering. What it costs, how safety_identifier helps, and what the docs leave out.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Grok's Responses API charges $0.05 for violations caught before generation</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/x-and-xai.html">X and xAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A Grok API request that breaks the usage guidelines can cost money even when no answer is generated. SpaceXSI's <a href="https://docs.grok.com/developers/pricing" target="_blank" rel="noopener">pricing page</a> lists a $0.05 fee for each Responses API request caught before generation, so an app that forwards whatever its users type should treat such blocks as a cost to limit and to trace.</p>
+
+            <p>SpaceXSI (short for <a href="https://spacexsi.com/legal/acceptable-use-policy" target="_blank" rel="noopener">SpaceX Super Intelligence</a>) is the company name on the Grok documentation and terms. The Responses API is the interface it <a href="https://docs.grok.com/developers/model-capabilities/text/comparison" target="_blank" rel="noopener">recommends</a> for its models. If a violation is not caught before generation, the pricing page says that you are still charged for the generation.</p>
+
+            <h2>One block can cost as much as seven normal calls</h2>
+
+            <p>The fee is charged per request, so it is large next to the token price of a short call. Suppose a support bot sends 2,000 input tokens (the units of text that prices are based on) and is billed for 500 output tokens from grok-4.7. At the <a href="https://docs.grok.com/developers/pricing" target="_blank" rel="noopener">listed rates</a> of $2 per million input tokens and $6 per million output tokens, that call costs $0.007.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Made-up traffic</th><th scope="col">Calculation</th><th scope="col">Cost</th></tr></thead>
+            <tbody>
+            <tr><td>One normal call</td><td data-label="Calculation">2,000 × $2/1M + 500 × $6/1M</td><td data-label="Cost">$0.007</td></tr>
+            <tr><td>One request blocked before generation</td><td data-label="Calculation">flat fee</td><td data-label="Cost">$0.05</td></tr>
+            <tr><td>1,000 blocked requests</td><td data-label="Calculation">1,000 × $0.05</td><td data-label="Cost">$50</td></tr>
+            <tr><td>A script blocked once a second for an hour</td><td data-label="Calculation">3,600 × $0.05</td><td data-label="Cost">$180</td></tr>
+            </tbody>
+            </table>
+
+            <p>For most internal tools this will round to nothing. It deserves attention where strangers control the prompt, such as a public chat box, a free tier or a bot that reads inbound messages. A safety test suite that sends prompts meant to be refused can trigger the fee too, and it may need permission: the <a href="https://spacexsi.com/legal/acceptable-use-policy" target="_blank" rel="noopener">acceptable use policy</a> bars circumventing safeguards unless you are part of an official red team or have SpaceXSI's written consent.</p>
+
+            <h2>Tell SpaceXSI which user sent it</h2>
+
+            <p>The fee lands on your account, and by default so may the blame. The API accepts a <code>safety_identifier</code>, a stable string that stands for one of your end users. SpaceXSI's <a href="https://docs.grok.com/developers/faq/security" target="_blank" rel="noopener">security FAQ</a> says to send it with each request, so that a violation can be attributed to that identifier instead of to your whole API key. The value should be a hash (a one-way fingerprint) of your internal user ID or another opaque value, never an email address, phone number or display name.</p>
+
+            <p>The field appears in the <a href="https://docs.grok.com/developers/release-notes" target="_blank" rel="noopener">release notes</a> under September 25, 2026, which also say the older <code>user</code> field is still accepted. The official Python SDK gained a <code>safety_identifier</code> parameter on <code>chat.create</code> in <a href="https://github.com/xai-org/xai-sdk-python/blob/main/CHANGELOG.md" target="_blank" rel="noopener">version 1.21.0</a>. If a gateway shares one key across many users or customers, set the value there, per end user. This matters because the acceptable use policy says violations can lead to action against your account, up to suspension or termination. The identifier helps attribution, but the FAQ does not say that it prevents a fee, a block or a suspension.</p>
+
+            <h2>What to change, and what is not documented</h2>
+
+            <p>I would do three things for any app that exposes Grok to the public. Count blocked requests per end user and pause a user who passes a small threshold, so one person cannot run up fees without limit. Make sure your retry code does not resend a request that was rejected for its content, since the same text is likely to be blocked again. Then check the account's charges against your own request counts. Each response reports its cost in <code>cost_in_usd_ticks</code>, but the <a href="https://docs.grok.com/developers/cost-tracking" target="_blank" rel="noopener">cost tracking page</a> mentions only token and tool costs, not this fee.</p>
+
+            <p>Several details are missing. The pricing page does not say what a caught request returns, or how one is billed on the Chat Completions API, which the docs <a href="https://docs.grok.com/developers/model-capabilities/text/comparison" target="_blank" rel="noopener">label as deprecated</a>. The <a href="https://docs.grok.com/developers/debugging" target="_blank" rel="noopener">error guide</a> lists no status code or error code for a usage guideline block, so log unusual responses in full until you have seen one, then build your counter on what arrived.</p>
+
+            <p>Do not confuse this with <a href="https://docs.grok.com/developers/advanced-api-usage/custom-moderation-controls" target="_blank" rel="noopener">custom moderation controls</a>, announced on October 27, 2026. Those make Grok stricter about sexual, violent or profane content in its answers. Their page does not mention the fee or the usage guidelines, so do not count on them to prevent a charge.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in X and xAI</h2>
+            <ul>
+                <li><a href="x-api-oauth-1-retires-march-2027.html">Move your X users to OAuth 2.0 before March 31, 2027</a></li>
+                <li><a href="retired-grok-model-names-redirect-or-stop.html">Retired Grok model names can keep answering as another model</a></li>
+                <li><a href="x-chat-connected-app-keys-break-rotation.html">An app the other user authorized can break your X Chat bot</a></li>
+                <li><a href="grok-sdk-default-host-moves-to-api-grok-com.html">The renamed Grok TypeScript SDK now calls api.grok.com by default</a></li>
+                <li><a href="grok-api-ramp-limit-slow-down.html">Grok API can return 429 even when you are under your rate limit</a></li>
+                <li><a href="topics/x-and-xai.html">All articles in X and xAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

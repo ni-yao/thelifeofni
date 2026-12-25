@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP's SAML login bypass has no workaround, so patch and check logons | Ni Yao</title>
+    <meta name="description" content="CVE-2026-120017 is being exploited on SAP ABAP servers: affected releases, why path blocking falls short, and what to search in logs back to November 10.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/sap-saml-bypass-no-workaround-check-logons">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/sap-saml-bypass-no-workaround-check-logons">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="SAP's SAML login bypass has no workaround, so patch and check logons">
+    <meta property="og:description" content="CVE-2026-120017 is being exploited on SAP ABAP servers: affected releases, why path blocking falls short, and what to search in logs back to November 10.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>SAP's SAML login bypass has no workaround, so patch and check logons</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/exploited-vulnerabilities.html">Exploited vulnerabilities</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run SAP's ABAP application server (the runtime under many SAP business systems), apply SAP Security Note 3849308 and then check who has logged on. The flaw, CVE-2026-120017, lets an attacker without a password <a href="https://www.cve.org/CVERecord?id=CVE-2026-120017" target="_blank" rel="noopener">impersonate any user, including privileged accounts</a>. It sits in the server's handling of SAML (Security Assertion Markup Language), the single sign-on standard in which an identity provider vouches for a user with a signed message.</p>
+
+            <p>SAP <a href="https://support.sap.com/en/my-support/knowledge-base/security-notes-news/november-2026.html" target="_blank" rel="noopener">released the note on November 10, 2026</a> and rated the flaw 10.0, the top of the CVSS severity scale. The security firm Onapsis says it <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">saw automated exploitation in the second week of December</a>, with attackers posing as the built-in super users SAP* and DDIC. It <a href="https://www.helpnetsecurity.com/2026/12/16/exploiting-cve-2026-120017-sap-netweaver/" target="_blank" rel="noopener">did not say whether any attack succeeded</a>. The U.S. Cybersecurity and Infrastructure Security Agency added the flaw to its <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-120017" target="_blank" rel="noopener">Known Exploited Vulnerabilities catalog</a> on December 16.</p>
+
+            <h2>Blocking one path is not a complete stopgap</h2>
+
+            <p>SAP's <a href="https://support.sap.com/en/my-support/knowledge-base/security-notes-news/november-2026.html" target="_blank" rel="noopener">public list</a> names releases 702, 731, 740, 750 through 758, 816 and 920 through 922 of SAP_BASIS, the server's base component. The note itself also has entries for 804 and 918, according to <a href="https://pathlock.com/blog/security-alerts/sap-security-patch-day-november-2026-critical-vulnerabilities/" target="_blank" rel="noopener">Pathlock</a>, an SAP security vendor, and <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">Onapsis</a>, so check it for your exact release and support package level.</p>
+
+            <p>SAP counts <a href="https://userapps.support.sap.com/sap/support/knowledge/en/3849963" target="_blank" rel="noopener">any ABAP system configured to allow SAML logon</a> as potentially impacted, even if only one service relies on it. SAML setup on these systems is <a href="https://learn.microsoft.com/entra/identity/saas-apps/sap-netweaver-tutorial" target="_blank" rel="noopener">done in transaction SAML2, for a given client</a> (a separately administered partition of an SAP system), so look at every client of every system, including test and sandbox ones. The public CVE entry limits the flaw to <a href="https://www.cve.org/CVERecord?id=CVE-2026-120017" target="_blank" rel="noopener">certain configurations</a> without naming them, so I would use that inventory to decide which system goes first, and not to skip the patch.</p>
+
+            <p>SAP lists no workaround, according to <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">Onapsis</a> and <a href="https://pathlock.com/blog/security-alerts/sap-security-patch-day-november-2026-critical-vulnerabilities/" target="_blank" rel="noopener">Pathlock</a>. On systems that do not use SAML single sign-on, Onapsis advises <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">keeping the <code>/sap/saml2/</code> paths off the internet</a>, for example by blocking them at the Web Dispatcher (SAP's front-end web proxy) or another reverse proxy. Treat that as reducing exposure. The same report says attackers can use the standard SAML receiving address, called the Assertion Consumer Service (<code>/sap/saml2/sp/acs/</code>), or <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">any other web service enabled for SAML logon</a>. A rule that covers only the first can leave others open.</p>
+
+            <h2>Search the web logs back to November 10</h2>
+
+            <p>Patching closes the hole but <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">leaves in place any users or changes an attacker already made</a>. Onapsis recommends a compromise assessment for systems that were reachable and unpatched since November 10. Start with the access logs of the proxy, the Web Dispatcher or the server's web layer (ICM), and with the ABAP Security Audit Log. The firm's <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">published signs</a> translate into this order.</p>
+
+            <ol>
+            <li>Find a request for the SAML metadata page (<code>/sap/saml2/sp/metadata</code>) followed by a sign-on POST from the same source. Onapsis calls this a strong signal. Metadata describes the server's SAML setup, and a POST is how a browser submits data.</li>
+            <li>Look for sign-on POSTs without a visit to your identity provider before them. Onapsis singles out POSTs with a missing or unusual Referer (the header that names the previous page), sent seconds after the first request.</li>
+            <li>Look for several sign-on POSTs from one source within seconds, or SAML logons that resolve to many different users.</li>
+            <li>Review successful SAML logons by SAP*, DDIC and other privileged accounts, especially from unexpected networks.</li>
+            <li>For any suspicious account, check for new users, changed roles or authorizations, and unusual remote function or web service calls.</li>
+            </ol>
+
+            <p>Compare how far your logs go back with that November 10 start. If they cover only the last two weeks, a clean search says nothing about the weeks before, and the report to your management should say so. Also confirm that the audit log was actually recording logons on each system before you count its silence as evidence.</p>
+
+            <h2>Locking SAP* and DDIC helps less than the patch</h2>
+
+            <p>Onapsis advises <a href="https://onapsis.com/blog/cve-2026-120017-sap-netweaver-saml-auth-bypass/" target="_blank" rel="noopener">strong passwords for SAP* and DDIC, locking them where possible</a> and keeping them out of daily work. That is sound hygiene, but the flaw is not limited to those two names. An attacker <a href="https://www.helpnetsecurity.com/2026/12/16/exploiting-cve-2026-120017-sap-netweaver/" target="_blank" rel="noopener">needs the name of an existing user</a>, and these two are attractive because they are documented standard accounts. Widen the logon review to administrators, service users and anyone who can change roles or move money.</p>
+
+            <p>CISA gave U.S. federal civilian agencies until December 19 and <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-120017" target="_blank" rel="noopener">flagged the entry for forensic triage</a>, which <a href="https://www.tenable.com/blog/cisa-bod-26-04-FAQ-vulnerability-remediation-impact" target="_blank" rel="noopener">requires them to assess whether their systems were already compromised</a>. Other organizations are not bound by that date, but an unpatched system with SAML enabled and reachable from the internet should be handled as an incident now, with the logs preserved before anything rotates them away.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Exploited vulnerabilities</h2>
+            <ul>
+                <li><a href="barracuda-esg-check-patch-not-just-version.html">Check Barracuda ESG for patch BNSF-40690, not only its version</a></li>
+                <li><a href="micollab-november-patch-not-enough.html">November's MiCollab patch is not enough: move to 10.3 HF1</a></li>
+                <li><a href="movable-type-second-december-update-still-needed.html">Movable Type's December 1 update leaves two more attacked flaws open</a></li>
+                <li><a href="cisco-asa-hotfix-builds-above-fix-still-vulnerable.html">Some higher-numbered Cisco ASA builds still lack the VPN fix</a></li>
+                <li><a href="trellix-hx-exploited-but-not-in-kev.html">Trellix HX was exploited, but CISA's KEV list had no entry by December 23</a></li>
+                <li><a href="topics/exploited-vulnerabilities.html">All articles in Exploited vulnerabilities</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

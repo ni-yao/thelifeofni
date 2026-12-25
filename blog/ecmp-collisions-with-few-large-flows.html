@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eight large flows on eight uplinks rarely spread evenly under ECMP | Ni Yao</title>
+    <meta name="description" content="A worked calculation of ECMP hash collisions in AI fabrics, what extra queue pairs buy, and which NCCL and switch settings to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ecmp-collisions-with-few-large-flows">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ecmp-collisions-with-few-large-flows">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Eight large flows on eight uplinks rarely spread evenly under ECMP">
+    <meta property="og:description" content="A worked calculation of ECMP hash collisions in AI fabrics, what extra queue pairs buy, and which NCCL and switch settings to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Eight large flows on eight uplinks rarely spread evenly under ECMP</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>A network can have enough uplink capacity for every GPU server and still slow a training job, because equal-cost multipath (ECMP) routing picks a link for each flow by hashing its packet headers. With thousands of small flows the load nearly evens out. With about as many large flows as links, the hash usually puts two or more on one link while another sits idle.</p>
+            <p>Suppose a leaf switch has eight uplinks and eight flows, each able to fill one uplink. On paper nothing is oversubscribed. Assume the hash behaves like an independent random choice per flow. Of the 16,777,216 ways to place them (eight to the power of eight), only 40,320 give every flow its own link, about 0.24%. On average only 5.25 links carry traffic, since each stays empty with probability 7/8 to the power of eight, and the busiest carries about 2.6 flows.</p>
+            <h2>More queue pairs help, with diminishing returns</h2>
+            <p>RDMA over Converged Ethernet (RoCE), which lets one server read or write another's memory over Ethernet, sends traffic through queue pairs (send and receive queues on the network card). Splitting one transfer across several queue pairs gives the hash more items to place, provided something in the headers differs between them.</p>
+            <p>The table splits each flow evenly into 1, 4 or 16 pieces, places every piece at random, and gives the average load on the busiest link relative to a perfect spread. If a communication step ends with its slowest transfer, and links share bandwidth evenly, 2.60 means it takes about 2.6 times as long as with a perfect spread. This ignores congestion control, packet loss and everything above the first hop.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Queue pairs per flow</th><th scope="col">Busiest link, average (1.0 is perfect)</th></tr></thead>
+            <tbody>
+            <tr><td>1</td><td data-label="Busiest link, average (1.0 is perfect)">2.60</td></tr>
+            <tr><td>4</td><td data-label="Busiest link, average (1.0 is perfect)">1.76</td></tr>
+            <tr><td>16</td><td data-label="Busiest link, average (1.0 is perfect)">1.37</td></tr>
+            </tbody>
+            </table>
+            <p>Meta reports the same effect. Its <a href="https://engineering.fb.com/wp-content/uploads/2024/08/sigcomm24-final246.pdf" target="_blank" rel="noopener">SIGCOMM 2024 paper on RoCE for AI training</a> says plain ECMP performed poorly because of low flow entropy, meaning too little variety in the hashed fields. Hashing on the destination queue pair number as well, with more queue pairs, improved a benchmark of AllReduce, a common step that combines results across GPUs, by up to 40%. With that hash, link utilization still ranged from 40% to 90% in a 16-uplink benchmark, and central traffic engineering beat it on AllReduce by 5% to 10%. Meta nevertheless chose hashing for its data-center-scale clusters, because traffic engineering was more complex and prone to lower performance when several links failed.</p>
+            <h2>Check both ends before changing anything</h2>
+            <p>On the host side, NVIDIA's NCCL library, which moves data between GPUs, sets <a href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html" target="_blank" rel="noopener"><code>NCCL_IB_QPS_PER_CONNECTION</code> to 1 by default</a>. Raising it may not be enough, because <code>NCCL_IB_SPLIT_DATA_ON_QPS</code> has defaulted to 0 since version 2.20, which hands successive messages to queue pairs in turn instead of splitting each message. An operation that sends a single message then leaves most of them unused. The value 1 splits every message, as in the table, but NVIDIA says that can add latency with many queue pairs. Meta used 16 queue pairs for large language models and found that taking turns performed well at its message sizes. Measure your own job both ways.</p>
+            <p>On the switch side, confirm which fields are hashed. Meta found cases where the <a href="https://engineering.fb.com/wp-content/uploads/2024/08/sigcomm24-final246.pdf" target="_blank" rel="noopener">UDP source port did not change between queue pairs</a>, so a hash of addresses and ports saw no new variety. Some platforms can hash the queue pair number itself. Juniper's <a href="https://www.juniper.net/documentation/us/en/software/junos/ai-ml-evo/ai-ml-evo.pdf" target="_blank" rel="noopener">AI-ML guide for Junos OS Evolved</a> says this is on by default where the device and release support it, but off on link aggregation groups (bundled links) once dynamic load balancing is enabled. Other vendors and older releases may differ.</p>
+            <p>Then read transmit byte counters for every uplink separately while the job runs. An average across the group can look comfortable while one member is full. Look for congestion marks concentrated on that member.</p>
+            <h2>When hashing is not enough</h2>
+            <p>If the imbalance remains, the alternatives do not rely on one hash per flow. Switches can move a flow to another link between its bursts (flowlets) or choose a link for every packet, which Juniper advises <a href="https://www.juniper.net/documentation/us/en/software/junos/ai-ml-evo/topics/topic-map/dlb-selective.html" target="_blank" rel="noopener">only for servers that can handle out-of-order packets</a>. A central controller can also compute paths. All of these depend on specific hardware and software. NCCL, for example, <a href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html" target="_blank" rel="noopener">leaves its adaptive routing option off by default on RoCE</a>.</p>
+            <p>A fabric carrying many small, independent connections has much less of this problem. I would spend the effort where a few long transfers must all finish before anything else proceeds.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="vxlan-underlay-mtu-arithmetic.html">Size the VXLAN underlay MTU by adding headers, then test it</a></li>
+                <li><a href="pfc-watchdog-drops-lossless-traffic.html">Check what your PFC watchdog drops before a pause storm hits</a></li>
+                <li><a href="copper-reach-at-200g-per-lane.html">1.6 Tb/s Ethernet is approved, and its copper target is 1 meter</a></li>
+                <li><a href="mrc-moves-failure-handling-into-the-nic.html">MRC moves AI fabric failure handling from switches to the NIC</a></li>
+                <li><a href="pfc-headroom-grows-with-cable-length.html">Check the cable length behind your RoCE headroom settings</a></li>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

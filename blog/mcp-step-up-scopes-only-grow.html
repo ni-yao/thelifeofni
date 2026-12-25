@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP step-up authorization widens tokens, so plan how they narrow | Ni Yao</title>
+    <meta name="description" content="MCP's 2026-07-28 spec has clients add each new scope to the ones already requested. How to decide when an agent's token loses permissions again.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/mcp-step-up-scopes-only-grow">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/mcp-step-up-scopes-only-grow">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="MCP step-up authorization widens tokens, so plan how they narrow">
+    <meta property="og:description" content="MCP's 2026-07-28 spec has clients add each new scope to the ones already requested. How to decide when an agent's token loses permissions again.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>MCP step-up authorization widens tokens, so plan how they narrow</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>An agent that uses tools through the Model Context Protocol (MCP) can start with narrow permissions and ask for more when a tool call needs them, but the flow for doing that has no way back down. The 2026-07-28 specification says the client should request everything it asked for before plus what it is missing now, so decide separately when the token gets narrower again.</p>
+
+            <h2>The client now keeps the running total</h2>
+            <p>A scope is a named permission that an OAuth access token carries, such as <code>files:read</code>. When a token lacks one, the MCP server should answer with a challenge: HTTP 403, the error <code>insufficient_scope</code> and the scopes that the current operation needs. The client then runs authorization again, which the specification calls step-up, and it should <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" target="_blank" rel="noopener">compute the union of its previously requested scopes and the challenged ones</a>.</p>
+            <p>The <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization" target="_blank" rel="noopener">2025-11-25 version</a> handled this from the server side: it recommended putting existing and new scopes into the challenge so that clients would not lose permissions. Under the newer text, servers can name only what one operation needs, and the client does the adding.</p>
+            <p>Suppose an agent works with a file server that has three scopes, and the user approves every request.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">What the agent does</th><th scope="col">Server asks for</th><th scope="col">Client requests</th></tr></thead>
+            <tbody>
+            <tr><td>Lists a folder</td><td data-label="Server asks for"><code>files:read</code></td><td data-label="Client requests"><code>files:read</code></td></tr>
+            <tr><td>Saves a report</td><td data-label="Server asks for"><code>files:write</code></td><td data-label="Client requests"><code>files:read files:write</code></td></tr>
+            <tr><td>Removes a temporary file</td><td data-label="Server asks for"><code>files:delete</code></td><td data-label="Client requests"><code>files:read files:write files:delete</code></td></tr>
+            <tr><td>Goes back to listing folders</td><td data-label="Server asks for">nothing</td><td data-label="Client requests">nothing new; the token can still delete</td></tr>
+            </tbody>
+            </table>
+            <p>MCP's own security guidance says why this matters: a stolen broad token <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices" target="_blank" rel="noopener">opens unrelated tools and resources</a>. An agent that reads a hostile document late in a long session is a similar risk, because it still holds the write and delete rights it collected for earlier work.</p>
+
+            <h2>Narrowing is up to your client and authorization server</h2>
+            <p>In OAuth, a refresh request, which trades a refresh token for a new access token, <a href="https://www.rfc-editor.org/rfc/rfc6749" target="_blank" rel="noopener">cannot add scopes beyond the original grant, but it can ask for fewer</a>. That withdraws nothing: a later request that omits the scope parameter is treated as asking for the original set. An authorization server may also ignore some or all of the requested scope, and must then return the scope it granted.</p>
+            <p>To withdraw the permission, revoke the refresh token if your authorization server supports that. A server that can also revoke access tokens <a href="https://www.rfc-editor.org/rfc/rfc7009" target="_blank" rel="noopener">should then invalidate those from the same grant</a>, but the standard only recommends that ability, so an access token may keep working until it expires. Whether the grant itself is canceled depends on the server's policy. MCP says authorization servers <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations" target="_blank" rel="noopener">should issue short-lived access tokens</a>; check what lifetime yours sets.</p>
+            <p>Check too whether asking for less gets you less. Microsoft's documentation says that an access token from Entra ID contains <a href="https://learn.microsoft.com/entra/msal/javascript/browser/resources-and-scopes" target="_blank" rel="noopener">all the scopes previously consented to for the target resource</a>, "regardless of what scope was requested at the time". One exception is a scope that would need <a href="https://learn.microsoft.com/entra/identity-platform/reference-breaking-changes" target="_blank" rel="noopener">a Conditional Access prompt</a> the user has not yet passed. To narrow the token in Entra ID, <a href="https://learn.microsoft.com/entra/identity/enterprise-apps/manage-application-permissions" target="_blank" rel="noopener">revoke the granted permission itself</a>.</p>
+
+            <h2>Set the reset point before you ship</h2>
+            <p>I would treat one task as the life of an elevated token. Keep the scope set with the task instead of with the user or the installation, add to it while the task runs, and start the next task from the original narrow set. That last step is my advice and departs from the letter of the specification, which recommends the union and does not say when to start over.</p>
+            <p>Starting over means discarding the saved token too: the official TypeScript client, as of version 2.6.0, <a href="https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/client/src/client/streamableHttp.ts" target="_blank" rel="noopener">adds that token's scopes to the union</a>. If the old refresh token or stored consent still covers the wider set, the next token can be just as wide, and once you revoke them the user may be asked to approve again.</p>
+            <p>On the server, keep destructive actions in their own scope and name in each challenge only the scopes that the operation needs. MCP's guidance calls that the minimum approach; it recommends adding related scopes, which saves step-up rounds but widens tokens. It also asks servers to log each elevation, with the scopes requested and granted, and to accept tokens with reduced scope. Then run a test: have the agent write something, end the task, and check the scopes on the token used for the next one. The write scope should be gone.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="mcp-schema-vs-strict-tool-use.html">Check MCP tool schemas before you turn on strict mode</a></li>
+                <li><a href="mcp-client-id-metadata-documents.html">MCP's URL-based client IDs make your auth server fetch strangers' files</a></li>
+                <li><a href="mcp-url-elicitation-same-user.html">An MCP server must check who opens its sign-in link</a></li>
+                <li><a href="mcp-tool-annotations-hints.html">A wrong readOnlyHint can skip a prompt or repeat an MCP tool call</a></li>
+                <li><a href="nist-agent-identity-tenets-mcp-gap.html">NIST proposes that delegated agent access only narrows. Test yours</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

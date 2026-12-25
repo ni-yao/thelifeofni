@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheap cache reads make clearing old tool results slow to pay off | Ni Yao</title>
+    <meta name="description" content="A break-even formula for tool result clearing in the Claude API, with the prompt cache rewrite counted and advice on setting clear_at_least.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/tool-result-clearing-cache-break-even">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/tool-result-clearing-cache-break-even">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Cheap cache reads make clearing old tool results slow to pay off">
+    <meta property="og:description" content="A break-even formula for tool result clearing in the Claude API, with the prompt cache rewrite counted and advice on setting clear_at_least.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T10:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Cheap cache reads make clearing old tool results slow to pay off</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T10:57:00-05:00">December 25, 2026, <span class="clock">10:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-architecture.html">Agent architecture</a></span>
+            </div>
+
+            <p>Clearing old tool results from an agent's history shrinks every later request, but it also forces part of the prompt cache to be written again. With the Claude API's current cache prices, that one rewrite can take from a few requests to more than a hundred to earn back, so set a minimum amount to clear.</p>
+
+            <p>A tool result is what comes back when the model calls a tool, such as a file's contents or search hits. A prompt cache stores the start of a request so that the next one can reuse it at a lower price, which <a href="agent-loop-token-growth.html">keeps long agent loops affordable</a>. Anthropic's <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">context editing</a>, in beta, replaces older results with placeholder text once the input passes a trigger. Its documentation says that clearing invalidates cached prefixes.</p>
+
+            <h2>One rewrite against many small savings</h2>
+
+            <p>Let C be the tokens removed, and R the tokens that stay but sit after the first removed result. The request that clears has to write R to the cache at the write price. Without clearing, it would have read both C and R at the much lower read price. Every later request then saves only the cache read on C.</p>
+
+            <p>With the write and read prices, w and r, as multiples of the normal input price, the number of later requests that recovers the extra cost is:</p>
+
+            <pre class="code-block"><code>requests = ((w - r) / r) × (R / C) - 1</code></pre>
+
+            <p>Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">pricing page</a> puts a five-minute cache write at 1.25 times the input price. The read price depends on the model: 0.025 times for Claude Fable 5.2, 0.05 times for Opus 5.6 and Sonnet 5.6, and 0.1 times for most others. Rounded up, that gives:</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Cache read price</th><th scope="col">R is a quarter of C</th><th scope="col">R equals C</th><th scope="col">R is three times C</th></tr></thead>
+            <tbody>
+            <tr><td>0.1x</td><td data-label="R is a quarter of C">2</td><td data-label="R equals C">11</td><td data-label="R is three times C">34</td></tr>
+            <tr><td>0.05x</td><td data-label="R is a quarter of C">5</td><td data-label="R equals C">23</td><td data-label="R is three times C">71</td></tr>
+            <tr><td>0.025x</td><td data-label="R is a quarter of C">12</td><td data-label="R equals C">48</td><td data-label="R is three times C">146</td></tr>
+            </tbody>
+            </table>
+
+            <p>The cheaper a cache read is, the less each later request saves and the longer the payback.</p>
+
+            <p>Suppose a Sonnet 5.6 agent clears 30,000 tokens and leaves 60,000 after the first cleared result. At list prices, the clearing request costs about $0.14 more than leaving the history alone, and each later request saves $0.003. The task needs 47 more requests to break even.</p>
+
+            <p>Anthropic <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence" target="_blank" rel="noopener">measured no saving</a> in August 2026 when it tried the feature on an issue-triage agent that ran Claude Sonnet 5 (0.1x reads) with caching on. Clearing at least 2,000 tokens at a time raised the cost of a short job by 73%. With a minimum of 40,000, a longer job cost about the same, 4% more. Compaction, which replaces older turns with a summary, cut that job's cost by 32%.</p>
+
+            <h2>The default sets no minimum</h2>
+
+            <p>The setting is <code>clear_at_least</code>, and it is unset by default. If the API cannot remove at least that many tokens, it does not clear at all. The other defaults are a trigger of 100,000 input tokens and keeping the three most recent tool uses.</p>
+
+            <p>Watch for small, repeated clears. When the prompt stays over the trigger, as can happen with <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools-with-other-features" target="_blank" rel="noopener">asynchronous tools</a>, each new result can make the API clear an older one and invalidate the cache each time. If <code>cache_creation_input_tokens</code>, the tokens written to the cache, stays high after clearing starts, raise the minimum.</p>
+
+            <p>LangChain's <a href="https://reference.langchain.com/python/langchain/agents/middleware/context_editing/ClearToolUsesEdit" target="_blank" rel="noopener">ClearToolUsesEdit</a> has a setting of the same name, but there it marks where clearing stops. In version 1.7.1, <a href="https://github.com/langchain-ai/langchain/blob/langchain%3D%3D1.7.1/libs/langchain_v1/langchain/agents/middleware/context_editing.py" target="_blank" rel="noopener">the code</a> clears the oldest results until it has freed that many tokens, and it never skips a clear for being too small. It also changes earlier messages before they are sent, which on Fable 5.2, Opus 5.6 and Sonnet 5.6 <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks" target="_blank" rel="noopener">can end in a 400 error</a>.</p>
+
+            <h2>How to set the minimum</h2>
+
+            <p>Estimate how many requests usually remain when a task reaches the trigger, then work the formula backward. At a 0.05x read price with 25 requests left, C has to be at least about 0.92 times R. With 60,000 tokens in R, that means setting <code>clear_at_least</code> to about 56,000.</p>
+
+            <p>Anthropic's token counting endpoint can <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">preview an edit</a>, returning input tokens before and after, which gives you C. R is roughly the edited total minus the part before the first cleared result.</p>
+
+            <p>Keep that early part cached with a breakpoint, a marker for where a cache entry ends, on the first user message. The API looks back <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">at most 20 positions from a breakpoint</a>, so a marker only at the end of a long history may not find an earlier entry.</p>
+
+            <h2>When the arithmetic does not apply</h2>
+
+            <p>The table assumes a warm cache. An entry lasts <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">five minutes by default</a>, refreshed on each use. After a longer wait, such as a slow human approval, the history has to be written again anyway, so a shorter one is cheaper from the first request. One-hour writes cost twice the input price, so there the payback takes longer than the table shows.</p>
+
+            <p>Price is only one reason to clear. You may need the room in the context window, or find that the model works better without stale output. Other setups can save money: a <a href="https://arxiv.org/abs/2508.21433" target="_blank" rel="noopener">study of coding agents</a>, last revised in October 2025, found that hiding older observations halved cost relative to an unmanaged agent, with other models and prices. Test on your own tasks, and measure cost and success rate together.</p>
+
+            <p>Claude Haiku 5.5 is a separate case. A request over 100,000 prompt tokens, cached ones included, <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">pays five times the rates</a> of a shorter one, so a clear that brings requests back under that line can repay itself far sooner.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent architecture</h2>
+            <ul>
+                <li><a href="handoff-changes-which-checks-run.html">A handoff changes what an agent sees and which checks run</a></li>
+                <li><a href="langgraph-durability-modes.html">LangGraph's durability setting decides what a crash costs your agent</a></li>
+                <li><a href="compaction-drops-instructions.html">Keep your agent's rules out of the history it compacts</a></li>
+                <li><a href="hosted-agent-session-expiry.html">Save pending approvals outside your agent's hosted session</a></li>
+                <li><a href="agent-step-limit-defaults.html">Set your agent's step limit, because defaults run from 10 to none</a></li>
+                <li><a href="topics/agent-architecture.html">All articles in Agent architecture</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
