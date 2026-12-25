@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A disruption budget can block node drains when pods are already broken | Ni Yao</title>
+    <meta name="description" content="How unhealthyPodEvictionPolicy and percentage rounding decide whether a Kubernetes node drain finishes, and what to check before an upgrade.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/pdb-unhealthy-pods-block-node-drains">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/pdb-unhealthy-pods-block-node-drains">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A disruption budget can block node drains when pods are already broken">
+    <meta property="og:description" content="How unhealthyPodEvictionPolicy and percentage rounding decide whether a Kubernetes node drain finishes, and what to check before an upgrade.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A disruption budget can block node drains when pods are already broken</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>A PodDisruptionBudget (PDB), the object that limits how many of an application's pods can be deliberately taken down at once, can stop a node drain because the application is already broken. Before an upgrade, find the budgets that have no room, and for most stateless services set <code>unhealthyPodEvictionPolicy</code> to <code>AlwaysAllow</code>.</p>
+
+            <p>A drain removes pods through the <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/" target="_blank" rel="noopener">Eviction API</a>, which answers <code>429 Too Many Requests</code> when a budget does not allow the removal right now. A pod counts as healthy when its <code>Ready</code> condition is true, and the budget <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/#healthiness-of-a-pod" target="_blank" rel="noopener">compares the healthy count with the number it requires</a>.</p>
+
+            <h2>The default protects broken pods when the budget is short</h2>
+
+            <p>Under the default policy, <code>IfHealthyBudget</code>, a drain can evict a running but unready pod <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/#unhealthy-pod-eviction-policy" target="_blank" rel="noopener">only while enough other pods are healthy</a>. The intent is to give a struggling application the best chance to recover. The cost is that pods stuck in <code>CrashLoopBackOff</code>, the restart loop of a failing container, can hold a node indefinitely.</p>
+
+            <p>Suppose a service runs three replicas with <code>minAvailable: 2</code>. Under the documented rules, a drain behaves like this.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Ready pods</th><th scope="col">Evict a ready pod</th><th scope="col">Evict a running, unready pod (default)</th><th scope="col">Same, with AlwaysAllow</th></tr></thead>
+            <tbody>
+            <tr><td>3</td><td data-label="Evict a ready pod">Allowed</td><td data-label="Evict a running, unready pod (default)">None exists</td><td data-label="Same, with AlwaysAllow">None exists</td></tr>
+            <tr><td>2</td><td data-label="Evict a ready pod">Refused</td><td data-label="Evict a running, unready pod (default)">Allowed</td><td data-label="Same, with AlwaysAllow">Allowed</td></tr>
+            <tr><td>1</td><td data-label="Evict a ready pod">Refused</td><td data-label="Evict a running, unready pod (default)">Refused</td><td data-label="Same, with AlwaysAllow">Allowed</td></tr>
+            </tbody>
+            </table>
+
+            <p>The bottom row is the trap. If the two unready pods are crash looping on a bad configuration, waiting will not fix them, and the default still refuses to move them. The Kubernetes guide to draining nodes <a href="https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" target="_blank" rel="noopener">recommends <code>AlwaysAllow</code></a> for this reason. The field has been <a href="https://github.com/kubernetes/website/blob/main/content/en/docs/reference/command-line-tools-reference/feature-gates/PDBUnhealthyPodEvictionPolicy.md" target="_blank" rel="noopener">stable since Kubernetes 1.31</a>.</p>
+
+            <p>The trade-off is that a pod that is running but still starting up can be evicted before it ever becomes ready. I would keep the default where an unready pod may hold the only good copy of some data, or where repeating its startup work is very expensive.</p>
+
+            <h2>Some budgets block healthy applications too</h2>
+
+            <p><code>AlwaysAllow</code> changes nothing for ready pods. A budget with <code>maxUnavailable: 0</code> or <code>minAvailable: "100%"</code> permits no voluntary eviction of them, so a drain of a node running one <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/#specifying-a-poddisruptionbudget" target="_blank" rel="noopener">never completes</a>.</p>
+
+            <p>A <code>minAvailable</code> percentage can do the same without looking like it, because Kubernetes <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/#rounding-logic-when-specifying-percentages" target="_blank" rel="noopener">rounds it up to whole pods</a>. With five replicas, <code>minAvailable: "90%"</code> means 4.5 pods, which becomes five. The same setting leaves no room at any replica count below ten. Two budgets that select the same pod are another cause, and the Eviction API <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/" target="_blank" rel="noopener">answers that with a <code>500</code> error</a>.</p>
+
+            <h2>What to check before an upgrade</h2>
+
+            <p>This command lists every budget with its counts and policy.</p>
+
+            <pre class="code-block"><code>kubectl get pdb -A -o custom-columns=\
+NS:.metadata.namespace,NAME:.metadata.name,\
+ALLOWED:.status.disruptionsAllowed,\
+HEALTHY:.status.currentHealthy,\
+NEEDED:.status.desiredHealthy,\
+PODS:.status.expectedPods,\
+POLICY:.spec.unhealthyPodEvictionPolicy</code></pre>
+
+            <p>Start with rows where <code>ALLOWED</code> is zero. If <code>HEALTHY</code> is below <code>PODS</code>, repair the application first. If <code>NEEDED</code> equals or exceeds <code>PODS</code>, loosen the budget, or add replicas unless the budget is 0 or 100%. A <code>POLICY</code> of <code>&lt;none&gt;</code> means the default, which can still evict an unready pod when <code>HEALTHY</code> equals <code>NEEDED</code> and <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/registry/core/pod/storage/eviction.go#L254" target="_blank" rel="noopener">both are above zero</a>. Overlapping budgets do not show up in these counts, so compare selectors as well.</p>
+
+            <p>What happens to a blocked drain depends on who runs it, so read your provider's rule.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Upgrade path</th><th scope="col">Documented behavior when eviction stays blocked</th></tr></thead>
+            <tbody>
+            <tr><td>GKE surge upgrade</td><td data-label="Documented behavior when eviction stays blocked"><a href="https://docs.cloud.google.com/kubernetes-engine/docs/concepts/node-pool-upgrade-strategies" target="_blank" rel="noopener">Respects the budget for up to one hour</a>, then forcibly evicts the remaining pods</td></tr>
+            <tr><td>EKS managed node group</td><td data-label="Documented behavior when eviction stays blocked"><a href="https://docs.aws.amazon.com/eks/latest/userguide/managed-node-update-behavior.html" target="_blank" rel="noopener">Fails after 15 minutes</a> with <code>PodEvictionFailure</code> unless you use the force flag, which deletes the pods</td></tr>
+            <tr><td>AKS rolling upgrade</td><td data-label="Documented behavior when eviction stays blocked"><a href="https://learn.microsoft.com/azure/aks/upgrade-aks-node-pools-rolling" target="_blank" rel="noopener">Stops after a drain timeout</a>, 30 minutes by default, and <a href="https://learn.microsoft.com/troubleshoot/azure/azure-kubernetes/create-upgrade-delete/error-code-poddrainfailure" target="_blank" rel="noopener">can leave the cluster or node pool in a <code>Failed</code> state</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>These rows cover only the paths named, and other upgrade strategies can behave differently. A forced eviction gets the upgrade moving by giving up the protection the budget was written to provide, so agree with application owners beforehand on who may use it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="check-in-place-pod-resize-status.html">An accepted Kubernetes pod resize may not have happened yet</a></li>
+                <li><a href="argo-cd-36-upgrade-checks.html">Check charts and diffs before upgrading to Argo CD 3.6</a></li>
+                <li><a href="kubernetes-138-upgrade-checks.html">Check OIDC keys and node settings before Kubernetes 1.38</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

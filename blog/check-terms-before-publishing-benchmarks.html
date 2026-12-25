@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Read the vendor's terms before you publish a competitive benchmark | Ni Yao</title>
+    <meta name="description" content="AWS, Google Cloud, Microsoft and Oracle terms set different conditions on publishing benchmarks. What a sales engineer should check before quoting a number.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-terms-before-publishing-benchmarks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-terms-before-publishing-benchmarks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Read the vendor's terms before you publish a competitive benchmark">
+    <meta property="og:description" content="AWS, Google Cloud, Microsoft and Oracle terms set different conditions on publishing benchmarks. What a sales engineer should check before quoting a number.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Read the vendor's terms before you publish a competitive benchmark</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>Before a competitive comparison includes a speed or detection number that your team measured, read the license or service terms of the product you measured. Some terms bar publishing the result or require the vendor's consent first. Others set conditions that reach back to your own company's products.</p>
+            <p>Clauses that bar publication are often called DeWitt clauses. Databricks, which said in 2021 that it had removed its own, <a href="https://www.databricks.com/blog/2021/11/08/eliminating-the-dewitt-clause-for-database-benchmarking.html" target="_blank" rel="noopener">traces the name</a> to a 1982 benchmark by the researcher David DeWitt and Oracle's response to it.</p>
+            <h2>Three cloud providers attach strings to benchmarks</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Terms</th><th scope="col">If you publish a result</th><th scope="col">What the vendor gets in return</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://aws.amazon.com/service-terms/" target="_blank" rel="noopener">AWS Service Terms</a>, section 1.8</td><td data-label="If you publish a result">Include everything needed to replicate the test, and give it to AWS too</td><td data-label="What the vendor gets in return">May benchmark your products and disclose the results, whatever your own terms restrict</td></tr>
+            <tr><td><a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">Google Cloud Service Specific Terms</a>, Benchmarking</td><td data-label="If you publish a result">Include everything needed to replicate the test</td><td data-label="What the vendor gets in return">May benchmark your publicly available products and publicly disclose the results</td></tr>
+            <tr><td><a href="https://www.microsoft.com/licensing/terms/product/ForOnlineServices/all" target="_blank" rel="noopener">Microsoft Product Terms</a>, Competitive Benchmarking</td><td data-label="If you publish a result">Condition for companies with a competing product: on request, give Microsoft everything needed to replicate the test</td><td data-label="What the vendor gets in return">From such companies, a waiver of their own restrictions on competitive use and benchmark testing and, on request, access to the competing product so Microsoft can benchmark it and disclose the results</td></tr>
+            </tbody>
+            </table>
+            <p>This is a summary, so read the clause itself before relying on it. A sales engineer is unlikely to have authority to grant what is in the last column. Under Microsoft's wording, a company with a competing product makes the waiver <a href="https://www.microsoft.com/licensing/terms/product/ForOnlineServices/all" target="_blank" rel="noopener">by using the online service</a>, before anything is published, and one that will not waive may not use it. AWS's section also <a href="https://aws.amazon.com/service-terms/" target="_blank" rel="noopener">applies if you perform</a> a benchmark, not only if you disclose one. So ask your legal team before the test is run, not before the slide is shown.</p>
+            <p>A Google Cloud customer may test the services itself but <a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">may not permit a third party to</a>, and needs Google's prior written consent to run or disclose a test on behalf of a hyperscale public cloud provider.</p>
+            <h2>Some products bar publication or require consent</h2>
+            <p>A general permission can have exceptions further down the same page. Google's customers agree not to disclose or publish benchmark or comparison tests run on <a href="https://cloud.google.com/terms/service-terms" target="_blank" rel="noopener">Cloud NGFW Enterprise (an edition of its firewall service) or Cloud IDS</a> (its intrusion detection service). AWS customers who use <a href="https://aws.amazon.com/service-terms/" target="_blank" rel="noopener">Amazon RDS for Oracle</a>, a managed database, with the Oracle license included may not "publish any results of benchmark tests run on the Oracle Software."</p>
+            <p>Downloaded software can be stricter. Oracle says that <a href="https://www.oracle.com/downloads/" target="_blank" rel="noopener">most of its free downloads</a> come with a developer license, the <a href="https://www.oracle.com/downloads/licenses/standard-license.html" target="_blank" rel="noopener">Oracle Technology Network License Agreement</a>. Under it, you may not "disclose results of any Program benchmark tests without Oracle's prior consent." Microsoft's <a href="https://www.microsoft.com/content/dam/microsoft/usetm/documents/sql-server/sql-server-2025-developer,-express,-evaluation/retail/SQL_Server_2025_Developer_Express_and_Evaluation_Edition_English.pdf" target="_blank" rel="noopener">license for SQL Server 2025 Developer, Express and Evaluation</a> likewise requires "prior written approval" before you disclose a benchmark result to a third party. Other licenses have their own text, so check the one for the copy you ran.</p>
+            <p>A slide handed to one prospect may count as disclosure. Google's general clause is about results you "publicly disclose," but AWS's section 1.8 and the Oracle and SQL Server licenses just say "disclose."</p>
+            <h2>Permission to publish does not make the comparison fair</h2>
+            <p>Advertising law is a separate test. In the European Union, the <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex:32006L0114" target="_blank" rel="noopener">directive on comparative advertising</a> covers promotion "in any form" that identifies a competitor, even by implication. Among its conditions, the comparison must not mislead, must cover goods or services "meeting the same needs or intended for the same purpose," and must objectively compare one or more "material, relevant, verifiable and representative features." It also must not discredit or denigrate a competitor's brand, products or activities. National laws put the directive into effect, so ask legal which rules apply where you sell.</p>
+            <p>For each number in a comparison, keep a short record next to it:</p>
+            <ul>
+            <li>Which terms applied to the account or download used, and the date you read them, since these pages change.</li>
+            <li>Product versions, regions, sizes, settings, data and load, so that someone else can repeat the run.</li>
+            <li>Who approved any right the terms give the vendor to test your own products.</li>
+            <li>When the result expires and must be measured again.</li>
+            </ul>
+            <p>If a clause blocks publication, you can still compare documented features and limits, with a link to each vendor's page. The prospect can also run a test in its own account, but its agreement governs that test and whether it may share the results, even with you. AWS's section also covers a benchmark that you "direct or permit any third party to perform," so ask legal before you help design one.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="salesforce-demo-sandbox-preview-cutoff.html">Pick your Salesforce demo sandbox's release before January 7</a></li>
+                <li><a href="caiq-answer-library-remap-v4-1.html">Remap your CAIQ answers before reusing them in version 4.1</a></li>
+                <li><a href="free-cloud-trials-proof-of-concept.html">Check free trial limits before you promise a pilot date</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

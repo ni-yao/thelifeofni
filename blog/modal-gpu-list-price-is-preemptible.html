@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modal's GPU list price buys capacity that can be interrupted | Ni Yao</title>
+    <meta name="description" content="Modal GPU Functions can be preempted, region pinning costs up to 1.75x, and idle time is billed. What to check before you compare hourly rates.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/modal-gpu-list-price-is-preemptible">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/modal-gpu-list-price-is-preemptible">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Modal's GPU list price buys capacity that can be interrupted">
+    <meta property="og:description" content="Modal GPU Functions can be preempted, region pinning costs up to 1.75x, and idle time is billed. What to check before you compare hourly rates.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Modal's GPU list price buys capacity that can be interrupted</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Modal's list price for a GPU buys capacity that the company can interrupt and place where it likes. Its documentation says the switch that stops interruption <a href="https://modal.com/docs/guide/preemption" target="_blank" rel="noopener">is not supported for GPU Functions</a>, and choosing a region <a href="https://modal.com/pricing" target="_blank" rel="noopener">costs 1.15 to 1.75 times the base price</a>. Check both against your workload before you compare hourly rates.</p>
+
+            <p>Modal is a serverless cloud: you decorate a Python function to say which GPU it needs, and Modal runs containers for that "Function" on demand and bills by the second. It also sells Sandboxes, isolated environments for <a href="https://modal.com/docs/guide/sandboxes" target="_blank" rel="noopener">running untrusted code</a> such as an AI agent's output. On October 14, 2026, the company <a href="https://modal.com/blog/1-billion-annualized-run-rate-series-d" target="_blank" rel="noopener">announced a $750 million Series D led by Accel</a> at a $15.75 billion valuation. It said it drew capacity from more than 20 clouds and counted DoorDash, Ramp and Runway among its customers.</p>
+
+            <h2>A GPU job has to survive a restart</h2>
+            <p>Preemption means the provider stops your container before its work is done. Modal calls it rare but says <a href="https://modal.com/docs/guide/preemption" target="_blank" rel="noopener">all Functions are subject to it by default</a>, with the chance rising the longer they run. An exit handler, if you define one, gets <a href="https://modal.com/docs/guide/lifecycle-functions" target="_blank" rel="noopener">30 seconds to clean up</a>, and Modal then restarts the Function on the same input.</p>
+            <p>The <code>nonpreemptible=True</code> setting <a href="https://modal.com/docs/guide/preemption" target="_blank" rel="noopener">works only without a GPU</a>, at three times the CPU and memory price. A Sandbox that requests a GPU can also be preempted.</p>
+            <p>For inference that answers in seconds, a repeated request is usually tolerable if repeating it does no harm. Training and long batch jobs need regular checkpoints, meaning saved progress that the restarted job loads, since 30 seconds may be too short to write one. A single attempt <a href="https://modal.com/docs/guide/timeouts" target="_blank" rel="noopener">defaults to a 5 minute timeout and can be set as high as 24 hours</a>, so a longer job needs checkpoints for that reason too.</p>
+
+            <h2>Pinning a region changes the rate</h2>
+            <p>Teams with a nearby database or data residency rules may need to say where code runs. Modal charges <a href="https://modal.com/docs/guide/region-selection" target="_blank" rel="noopener">1.15 times base prices for a broad region</a> such as <code>us</code> or <code>eu</code>, and 1.75 times for a narrow one such as <code>us-west</code>. Applied to the <a href="https://modal.com/pricing" target="_blank" rel="noopener">per-second GPU prices listed on December 24, 2026</a>, an hour costs the following, before CPU and memory charges.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">GPU</th><th scope="col">No region set</th><th scope="col">Broad region</th><th scope="col">Narrow region</th></tr></thead>
+            <tbody>
+            <tr><td>Nvidia L4</td><td data-label="No region set">$0.74</td><td data-label="Broad region">$0.85</td><td data-label="Narrow region">$1.30</td></tr>
+            <tr><td>Nvidia H100</td><td data-label="No region set">$4.29</td><td data-label="Broad region">$4.93</td><td data-label="Narrow region">$7.51</td></tr>
+            <tr><td>Nvidia H200</td><td data-label="No region set">$4.99</td><td data-label="Broad region">$5.74</td><td data-label="Narrow region">$8.73</td></tr>
+            </tbody>
+            </table>
+            <p>Modal advises broader regions because a larger pool of machines <a href="https://modal.com/docs/guide/region-selection" target="_blank" rel="noopener">improves availability and shortens cold starts</a>, the delay while a new container gets ready.</p>
+            <p>Pinning a region does not settle data residency. Modal <a href="https://modal.com/docs/guide/data-residency" target="_blank" rel="noopener">stores Volumes (its file storage), logs, and Function payloads that are asynchronous or over 2 MiB in the United States</a>, and routes other payloads through Virginia unless you also set a routing region.</p>
+
+            <h2>Idle time can outweigh the work</h2>
+            <p>After its last request, a container waits a while for another. Modal calls this the scaledown window: it <a href="https://modal.com/docs/guide/cold-start" target="_blank" rel="noopener">defaults to 60 seconds, ranges from 2 seconds to 60 minutes, and the idle GPU is billed</a>, although a container can shut down sooner.</p>
+            <p>Suppose one 10 second request reaches an H100 every five minutes. With the default window, each visit can occupy the GPU for up to 70 seconds. That is up to 840 billed seconds an hour, about $1.00 of GPU time, for 120 seconds of work worth about $0.14. This ignores startup time, CPU and memory. Here a shorter window only saves money, because each request arrives after the window has closed anyway. With requests closer together, it means more cold starts.</p>
+            <p>Runpod, an alternative, gives its serverless product a <a href="https://docs.runpod.io/serverless/pricing" target="_blank" rel="noopener">default idle timeout of 5 seconds</a> and says it bills cold starts and that waiting time too. A lower default does not by itself make it cheaper, so run the same arithmetic with each vendor's rate and your own request gaps.</p>
+            <p>Before signing, ask Modal how often GPU containers of your type were preempted in the region you need, and whether a contract can offer GPU capacity that is not preempted. Ask for numbers or contract wording, since "rare" cannot go into a capacity plan. Also check your peak against the plan limits: <a href="https://modal.com/pricing" target="_blank" rel="noopener">10 concurrent GPUs on Starter, which has no monthly fee, and 50 on Team at $250 a month</a>, with custom limits for Enterprise.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI infrastructure</h2>
+            <ul>
+                <li><a href="turbopuffer-test-cold-queries-and-bulk-loads.html">Test turbopuffer cold and after bulk loads before you buy</a></li>
+                <li><a href="baseten-token-or-gpu-minute.html">Buy Baseten by the token until you can keep the right GPU busy</a></li>
+                <li><a href="topics/ai-infrastructure-startups.html">All articles in AI infrastructure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

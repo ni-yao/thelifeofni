@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pin the SPIFFE ID before AWS trusts Idira's workload certificates | Ni Yao</title>
+    <meta name="description" content="Idira now issues SPIFFE certificates that AWS IAM Roles Anywhere can accept. Restrict the role to one workload and plan root rotation.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idira-x509-svid-pin-spiffe-id-in-aws">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idira-x509-svid-pin-spiffe-id-in-aws">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Pin the SPIFFE ID before AWS trusts Idira's workload certificates">
+    <meta property="og:description" content="Idira now issues SPIFFE certificates that AWS IAM Roles Anywhere can accept. Restrict the role to one workload and plan root rotation.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Pin the SPIFFE ID before AWS trusts Idira's workload certificates</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Idira can now give a workload a certificate that AWS will exchange for temporary credentials, so the workload no longer needs a stored access key. Before you let AWS trust it, write a role trust policy that names the one workload allowed in. Without a condition there, <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/getting-started.html" target="_blank" rel="noopener">AWS warns</a>, any valid certificate from the trusted certificate authority may be used to assume the role.</p>
+            <p>Idira is the identity security platform that Palo Alto Networks <a href="https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-introduces-idira--the-next-generation-identity-security-platform-built-for-the-ai-enterprise" target="_blank" rel="noopener">introduced on May 12, 2026</a>, calling it an upgrade for existing CyberArk customers. Its <a href="https://www.paloaltonetworks.com/blog/identity-security/idira-machine-ai-agent-identity-updates-september-october-2026/" target="_blank" rel="noopener">summary of September and October releases</a> dates X.509 SVIDs in the Secure Workload Access service to October 27, 2026. An SVID is a workload's identity document under SPIFFE, an open standard that names each workload with a URI such as <code>spiffe://example.com/payments/api</code>. According to that summary, Idira's Secrets Manager SaaS (not AWS Secrets Manager) manages a built-in root certificate authority (CA) for each trust domain, meaning the set of workloads that share a root, and an agent renews certificates before they expire.</p>
+            <h2>The trust policy has to name the workload</h2>
+            <p>The AWS side is IAM Roles Anywhere, which lets software outside AWS trade a certificate for temporary credentials. You register the CA as a "trust anchor." A certificate <a href="https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md" target="_blank" rel="noopener">that follows the SPIFFE standard</a> carries exactly one URI in its Subject Alternative Name (SAN) field, and IAM Roles Anywhere <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/trust-model.html" target="_blank" rel="noopener">turns that URI into a session tag</a> named <code>x509SAN/URI</code> that a policy can test.</p>
+            <p>AWS also recommends limiting the role by the trust anchor's ARN, its AWS resource name. Use both conditions, because otherwise certificates from <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html" target="_blank" rel="noopener">any trust anchor in the account</a> can qualify. This sketch uses made-up account, anchor and workload values:</p>
+            <pre class="code-block"><code>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Service": "rolesanywhere.amazonaws.com"},
+    "Action": ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"],
+    "Condition": {
+      "StringEquals": {
+        "aws:PrincipalTag/x509SAN/URI": "spiffe://example.com/payments/api"
+      },
+      "ArnEquals": {
+        "aws:SourceArn":
+          "arn:aws:rolesanywhere:us-east-1:111122223333:trust-anchor/TA_ID"
+      }
+    }
+  }]
+}</code></pre>
+            <p>Use the anchor's ID in that ARN, not an alias, because AWS says a condition on an alias ARN never matches. Write the workload test as an allow on an exact value. AWS <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/attribute-mapping-and-trust-policy.html" target="_blank" rel="noopener">warns that a negative test</a> such as <code>StringNotEquals</code> evaluates to true when the profile's attribute mapping has dropped the tag it checks. A profile is the Roles Anywhere object that lists which roles a session may use.</p>
+            <h2>AWS will not pick up a new root for you</h2>
+            <p>Idira's summary says to update the trust anchor before you activate a new root, because AWS does not refresh it, and not to start a manual rotation while the previous root is still being phased out. I would give that anchor update a named owner and an alert, because a workload holding a certificate from a root that AWS has not been given cannot get credentials.</p>
+            <p>The summary also says an anchor holds at most two root certificates, and AWS's <a href="https://docs.aws.amazon.com/general/latest/gr/rolesanywhere.html" target="_blank" rel="noopener">general reference</a> still listed that limit on December 8. AWS's <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/quotas.html" target="_blank" rel="noopener">user guide</a>, as of December 20, instead caps the certificate bundle at 25 KB per anchor, which you can ask to raise. Assume two until AWS confirms more for your account.</p>
+            <h2>Check expiry and revocation separately</h2>
+            <p>A short certificate lifetime does not by itself give you short AWS sessions. A session can be set <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/authentication-create-session.html" target="_blank" rel="noopener">from 15 minutes to 12 hours</a>, within the role's own maximum, and the expiration formula AWS publishes uses the current time, the profile's duration and the requested duration. The certificate's end date is not in it, so choose the profile duration deliberately.</p>
+            <p>For revocation, IAM Roles Anywhere cannot query a certificate status service (OCSP) and relies on revocation lists. You can <a href="https://docs.aws.amazon.com/rolesanywhere/latest/userguide/trust-model.html" target="_blank" rel="noopener">import a list yourself</a>, but AWS keeps using it after its next update date has passed. Since November 2026 you can also turn on <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/iam-roles-anywhere-cdp/" target="_blank" rel="noopener">automatic checking</a>. AWS then downloads the list from the address in each certificate and refuses credentials if it cannot get a valid one. Ask whether Idira's certificates carry such an address, and how you would cut off one workload if they do not.</p>
+            <p>By default the role session is named after the certificate's serial number, so do not search the logs for a service name. Idira's summary adds Montreal and Frankfurt as Secure Workload Access regions but gives no price for the certificate feature, so confirm licensing and your tenant's region before you design around it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="idira-mcp-registration-relies-on-deprecated-dcr.html">Idira's automatic MCP registration relies on a method MCP has deprecated</a></li>
+                <li><a href="trust-protection-foundation-upgrade-deletions.html">Trust Protection Foundation 26.2 deletes older composite certificates</a></li>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

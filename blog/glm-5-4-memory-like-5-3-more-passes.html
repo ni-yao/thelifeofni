@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token | Ni Yao</title>
+    <meta name="description" content="Before swapping GLM-5.3 for GLM-5.4, check the looped layers, the MXFP8 default checkpoint, software versions and a $1 billion license threshold.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/glm-5-4-memory-like-5-3-more-passes">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/glm-5-4-memory-like-5-3-more-passes">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token">
+    <meta property="og:description" content="Before swapping GLM-5.3 for GLM-5.4, check the looped layers, the MXFP8 default checkpoint, software versions and a $1 billion license threshold.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>GLM-5.4, the open-weight model from Z.ai, needs about as much memory for its weights as GLM-5.3, but it does more work for every token. If you already run GLM-5.3, check three things before swapping: the speed, the checkpoint format your GPUs can read, and a revenue threshold in the license that is now ten times lower.</p>
+
+            <p>Z.ai <a href="https://www.vktr.com/ai-platforms/zais-glm54-runs-its-layers-twice-to-rival-2t-3t-parameter-models/" target="_blank" rel="noopener">announced the model on November 23, 2026</a>, and the weights <a href="https://huggingface.co/zai-org/GLM-5.4/tree/main" target="_blank" rel="noopener">reached Hugging Face on December 23</a>. It is a mixture-of-experts model, which means only part of it works on any one token. Z.ai lists both GLM-5.3 and GLM-5.4 at <a href="https://github.com/zai-org/GLM-5" target="_blank" rel="noopener">744 billion parameters with 40 billion active</a>.</p>
+
+            <h2>28 layers run twice</h2>
+
+            <p>Z.ai calls the design a Loop Transformer: some layers are reused, so the output of the first pass goes through them again. The <a href="https://recipes.vllm.ai/zai-org/GLM-5.4" target="_blank" rel="noopener">vLLM serving recipe</a> describes 78 stored layers, split into 26 at the start, 28 that run twice and 24 at the end. That is 26 + 56 + 24 = 106 layer passes, about 36% more than the <a href="https://huggingface.co/zai-org/GLM-5.3/blob/main/config.json" target="_blank" rel="noopener">78 layers of GLM-5.3</a>. Layers can differ in cost, so do not read 36% as a measured slowdown.</p>
+
+            <p>The second pass adds little to the KV cache, the stored attention state that grows with the length of a conversation. <a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">SGLang's guide</a> says the second pass keeps its own cache only for a sliding window of 128 tokens and reuses the first pass's choice of which earlier tokens to attend to. Z.ai says the small extra cache keeps the increase in deployment cost over GLM-5.3 <a href="https://letsdatascience.com/news/zai-launches-glm-54-its-first-loop-transformer-flagship-7b50e4c7" target="_blank" rel="noopener">well under control at 1 million tokens of context</a>, according to a launch report.</p>
+
+            <p>Neither the vLLM recipe nor SGLang's guide compares the speed of the two models, so run your own prompts through both on the same hardware. Z.ai says the loop brings GLM-5.4 to <a href="https://github.com/zai-org/GLM-5" target="_blank" rel="noopener">the level of models with 2 to 3 trillion parameters</a>. That is the maker's claim, and the <a href="https://huggingface.co/zai-org/GLM-5.4" target="_blank" rel="noopener">model card</a> listed no benchmark scores as of December 24, 2026.</p>
+
+            <h2>The default download is a different format</h2>
+
+            <p>The GLM-5.3 repository without a suffix holds FP8 weights, a common 8-bit number format. The GLM-5.4 repository without a suffix holds <a href="https://github.com/zai-org/GLM-5" target="_blank" rel="noopener">MXFP8</a>, another 8-bit format in which each group of 32 values shares a scale. The vLLM recipe says MXFP8 runs on <a href="https://recipes.vllm.ai/zai-org/GLM-5.4" target="_blank" rel="noopener">NVIDIA Blackwell and AMD MI350X or MI355X</a> GPUs, and as of December 24, 2026, it had no setup for older H200 cards. For those, SGLang's guide lists <a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">a verified setup with the separate GLM-5.4-FP8 repository</a>. A deployment script that only changes 5.3 to 5.4 in the model name can therefore fetch the wrong files.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Checkpoint</th><th scope="col">Listed size</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            <tr><td>GLM-5.3 (FP8)</td><td data-label="Listed size">704 GiB</td><td data-label="Source"><a href="https://recipes.vllm.ai/zai-org/GLM-5.3" target="_blank" rel="noopener">vLLM</a></td></tr>
+            <tr><td>GLM-5.4-FP8</td><td data-label="Listed size">about 705 GiB</td><td data-label="Source"><a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">SGLang</a></td></tr>
+            <tr><td>GLM-5.4 (MXFP8)</td><td data-label="Listed size">about 727 GiB</td><td data-label="Source"><a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">SGLang</a></td></tr>
+            </tbody>
+            </table>
+
+            <p>Leave room for context, too. SGLang's guide says eight H200 cards with the FP8 weights support <a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">about 256,000 to 320,000 tokens of active context</a>. Prompts that fill the model's 1-million-token window need hardware with more memory, such as eight B300 cards.</p>
+
+            <p>Check software versions too. The vLLM recipe asks for <a href="https://recipes.vllm.ai/zai-org/GLM-5.4" target="_blank" rel="noopener">version 0.37.0 or later</a>, but the newest release on PyPI was <a href="https://pypi.org/project/vllm/" target="_blank" rel="noopener">0.35.0 as of December 25, 2026</a>, so the recipe points to a nightly build or a special container image. SGLang's guide also relies on <a href="https://docs.sglang.io/cookbook/autoregressive/GLM/GLM-5.4" target="_blank" rel="noopener">model-specific images</a>, and its H200 tests ran on a pre-release build. If your platform only allows tagged releases, plan for that wait.</p>
+
+            <h2>The review threshold fell to $1 billion</h2>
+
+            <p>The <a href="https://huggingface.co/zai-org/GLM-5.3/blob/main/LICENSE" target="_blank" rel="noopener">GLM-5.3 license</a> requires a Z.ai security review before commercial use if you or an affiliate run a model-as-a-service business and combined revenue exceeds $10 billion over any 12 consecutive months. The <a href="https://huggingface.co/zai-org/GLM-5.4/blob/main/LICENSE" target="_blank" rel="noopener">GLM-5.4 license</a> sets that figure at $1 billion.</p>
+
+            <p>Model as a service here means giving third parties access to inference or fine-tuning, for example through an API, with meaningful control over inputs, parameters or training data. The license excludes end-user products that merely embed model features, and simple relaying of requests to models that others host. A company with revenue between $1 billion and $10 billion that hosts models for customers could use GLM-5.3 commercially without a review and still need one for GLM-5.4. Ask your legal team about that before the GPU test, because Z.ai sets the scope and method of the review.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="mistral-5-license-revenue-gate.html">Check group revenue before you self-host Mistral 5</a></li>
+                <li><a href="qwen4-35b-a3b-memory-budget.html">Qwen4-35B-A3B needs room for 57 billion parameters, not 35</a></li>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

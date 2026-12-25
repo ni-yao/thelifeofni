@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Falcon AI Gateway only inspects the AI traffic you send to it | Ni Yao</title>
+    <meta name="description" content="CrowdStrike's AI gateway is generally available. Block direct model access, plan for outages and check what your clients need before relying on it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/falcon-ai-gateway-only-sees-routed-traffic">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/falcon-ai-gateway-only-sees-routed-traffic">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Falcon AI Gateway only inspects the AI traffic you send to it">
+    <meta property="og:description" content="CrowdStrike's AI gateway is generally available. Block direct model access, plan for outages and check what your clients need before relying on it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Falcon AI Gateway only inspects the AI traffic you send to it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/crowdstrike.html">CrowdStrike</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>CrowdStrike's Falcon AI Gateway inspects only the AI requests that you route through it, so buying it is half the job. The other half is closing the direct paths from your applications and developer tools to model providers. CrowdStrike's own <a href="https://www.crowdstrike.com/en-us/blog/falcon-ai-gateway-one-control-point-for-ai-traffic/" target="_blank" rel="noopener">product post</a> says the gateway "doesn't discover or redirect AI traffic automatically".</p>
+
+            <p>An AI gateway is a proxy between your software and a model provider. CrowdStrike <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-delivers-ai-security-and-safety-enterprise" target="_blank" rel="noopener">announced on November 3, 2026</a>, that its gateway is generally available and included with Falcon Guardian, its product for securing AI agents. The gateway <a href="https://www.crowdstrike.com/en-us/blog/falcon-ai-gateway-one-control-point-for-ai-traffic/" target="_blank" rel="noopener">applies Guardian policy</a> to prompts and responses, enforces usage limits, keeps the provider credentials, and connects to providers including Anthropic, Amazon Bedrock, Microsoft Foundry and Google Vertex AI.</p>
+
+            <h2>Move the clients, then close the direct route</h2>
+
+            <p>Each application or coding tool has to be <a href="https://www.crowdstrike.com/en-us/blog/falcon-ai-gateway-one-control-point-for-ai-traffic/" target="_blank" rel="noopener">pointed at the gateway</a> by changing its base URL (the address it sends requests to) and giving it a gateway key. CrowdStrike says to block direct provider connections with the network controls you already run. One firewall rule may not cover every path.</p>
+
+            <p>Start with an inventory of who calls which provider, including build runners and scheduled scripts. Then set the base URL centrally where the tool allows it. Anthropic's Claude Code, for example, <a href="https://code.claude.com/docs/en/llm-gateway-rollout" target="_blank" rel="noopener">accepts it in managed settings</a>, a configuration file that administrators push to developer machines. Claude's desktop app needs the address separately.</p>
+
+            <p>Cloud-hosted models need an identity rule as well, since a workload with its own cloud permissions can call the provider without your gateway. On Amazon Bedrock, AWS documents <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html#model-access-prevent-usage" target="_blank" rel="noopener">a deny policy</a> that can also be applied as a service control policy, a guardrail for the member accounts of an AWS organization. Deny inference on both Bedrock endpoints, <code>bedrock-runtime</code> and <code>bedrock-mantle</code>, and for every model, because AWS's example blocks only one. <a href="https://aws.amazon.com/blogs/security/how-to-use-service-control-policies-to-set-permission-guardrails-across-accounts-in-your-aws-organization/" target="_blank" rel="noopener">Exempt the role</a> or user behind the gateway's own credentials, or the deny will stop the gateway too, and <a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html" target="_blank" rel="noopener">test on one account</a> first.</p>
+
+            <h2>Plan for the gateway to say no, or nothing</h2>
+
+            <p>Once direct access is blocked, your applications and tools depend on the gateway for every model request. CrowdStrike's post does not say what happens to traffic if the gateway or its policy check is unavailable, and it gives no latency figure. Before production, ask whether requests fail or pass uninspected, what availability is committed, and how much delay inspection adds to a streamed response.</p>
+
+            <p>Test how your clients behave, too. Claude Code <a href="https://code.claude.com/docs/en/llm-gateway-rollout" target="_blank" rel="noopener">can sit with no output for several minutes</a> when its gateway address is unreachable. It also retries rate limit errors (HTTP 429) up to 10 times, so allow for that when you set the gateway's request, token or spending limits.</p>
+
+            <p>Check features as well as connectivity. Anthropic's <a href="https://code.claude.com/docs/en/llm-gateway-rollout" target="_blank" rel="noopener">guide</a> says a gateway must pass certain headers and the request body through unchanged, stream responses and return upstream errors unmodified, or features break. CrowdStrike's post says applications keep the API formats they already use but does not list them, so ask for the list. Blocking <code>api.anthropic.com</code> also makes Claude Code's web fetch tool <a href="https://code.claude.com/docs/en/data-usage#webfetch-domain-safety-check" target="_blank" rel="noopener">fail until you allow that host</a> or turn off a domain safety check.</p>
+
+            <h2>Ask about your existing gateway and your endpoints</h2>
+
+            <p>If you already run a gateway, ask whether Falcon can still plug into it. In June 2026 CrowdStrike <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrikes-open-gateway-ecosystem-makes-falcon-ais-control" target="_blank" rel="noopener">announced integrations</a> between Falcon AI Detection and Response, which inspects prompts and responses, and gateways from companies including Kong, LiteLLM, TrueFoundry, Google Cloud and Microsoft Azure. CrowdStrike's <a href="https://aidr-docs.crowdstrike.com/docs/aidr/collectors/gateway" target="_blank" rel="noopener">documentation for those connections</a> says that product "is discontinued on November 30, 2026, and is not available after that date", and that its capabilities continue in Falcon Guardian. It does not say whether the gateway connections moved too, so ask about yours.</p>
+
+            <p>Falcon AI Gateway is only one layer. CrowdStrike's post says it <a href="https://www.crowdstrike.com/en-us/blog/falcon-ai-gateway-one-control-point-for-ai-traffic/" target="_blank" rel="noopener">"can't stop local processes"</a>, which are left to the Falcon sensor on the endpoint. Guardian also has <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-delivers-ai-security-and-safety-enterprise" target="_blank" rel="noopener">hooks inside agents</a> such as Claude Code, OpenAI Codex and GitHub Copilot, and network inspection that was generally available for Windows, but not yet for Mac, on November 3. Ask which of your agents and operating systems each layer covers, and write down the paths that none of them sees.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CrowdStrike</h2>
+            <ul>
+                <li><a href="falcon-windows-endpoint-security-platform.html">Keep your Falcon update rings as Windows adds new security APIs</a></li>
+                <li><a href="zscaler-deal-nothing-changes-until-close.html">Until CrowdStrike closes on Zscaler, your contract is what counts</a></li>
+                <li><a href="topics/crowdstrike.html">All articles in CrowdStrike</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swapping gpt-5.1 for gpt-6.2-sol can break tool calls | Ni Yao</title>
+    <meta name="description" content="OpenAI retires gpt-5.1 on April 1, 2027. Its replacement needs the Responses API for tool calls, rejects the old reasoning default and changes the price.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gpt-5-1-april-shutdown-sol-price">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gpt-5-1-april-shutdown-sol-price">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Swapping gpt-5.1 for gpt-6.2-sol can break tool calls">
+    <meta property="og:description" content="OpenAI retires gpt-5.1 on April 1, 2027. Its replacement needs the Responses API for tool calls, rejects the old reasoning default and changes the price.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Swapping gpt-5.1 for gpt-6.2-sol can break tool calls</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your application calls <code>gpt-5.1</code> with function tools through Chat Completions, changing the model name to the recommended replacement will not be enough. OpenAI <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">announced on October 1, 2026</a> that <code>gpt-5.1</code>, <code>gpt-5.3-codex</code> and <code>gpt-5.4-nano</code> will shut down on April 1, 2027, and the replacement for <code>gpt-5.1</code> rejects the reasoning setting that model uses by default.</p>
+
+            <p>The same page now lists <code>gpt-6.2-sol</code> as the replacement for both <code>gpt-5.1</code> and <code>gpt-5.3-codex</code>, and <code>gpt-6-luna</code> as the replacement for <code>gpt-5.4-nano</code>. <code>gpt-5.3-codex</code> is <a href="https://developers.openai.com/api/docs/models/compare?model=gpt-5.3-codex" target="_blank" rel="noopener">not offered in Chat Completions</a>, so the tool-call change below does not affect it.</p>
+
+            <h2>Tool calls have to move to the Responses API</h2>
+
+            <p>Reasoning effort is the API setting for how much a model thinks before it answers. On <code>gpt-5.1</code> it <a href="https://developers.openai.com/api/docs/models/gpt-5.1" target="_blank" rel="noopener">defaults to <code>none</code></a>. The <code>gpt-6.2-sol</code> page says the API <a href="https://developers.openai.com/api/docs/models/gpt-6.2-sol" target="_blank" rel="noopener">rejects requests that set it to <code>none</code></a>.</p>
+
+            <p>That matters for tools. OpenAI's migration guide says that, starting with GPT-5.4, Chat Completions <a href="https://developers.openai.com/api/docs/guides/migrate-to-responses" target="_blank" rel="noopener">supports tool calling only at <code>none</code></a>. OpenAI's <a href="https://developers.openai.com/api/docs/changelog" target="_blank" rel="noopener">November 17, 2026 changelog entry</a> for GPT-6.2 Sol is explicit: "Tool calling requires the Responses API." Plan to move those calls to the Responses API, OpenAI's newer interface.</p>
+
+            <p>The move changes code as well as the address. In Chat Completions a function's fields sit inside a nested <code>function</code> object, while Responses puts <code>name</code>, <code>description</code> and <code>parameters</code> at the top level. Responses also <a href="https://developers.openai.com/api/docs/guides/migrate-to-responses" target="_blank" rel="noopener">tries strict schema checking when you do not specify it</a>, and falls back if your schema is not compatible. Test each tool definition after the move.</p>
+
+            <p>Users of <code>gpt-5.4-nano</code> have an easier path with one trap. Its <a href="https://developers.openai.com/api/docs/models/gpt-5.4-nano" target="_blank" rel="noopener">default is also <code>none</code></a>, but <code>gpt-6-luna</code> <a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">defaults to <code>medium</code></a> and allows function calling in Chat Completions only at <code>none</code>. Luna does accept <code>none</code>, so set it explicitly if your function calls stay in Chat Completions.</p>
+
+            <h2>The new price can be higher or lower</h2>
+
+            <p>These are standard prices per million tokens for requests of up to 272,000 input tokens. Old model prices come from their model pages (<code>gpt-5.4-nano</code> as of December 16, 2026) and new ones from <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">OpenAI's pricing page</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Cached input</th><th scope="col">Output</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://developers.openai.com/api/docs/models/gpt-5.1" target="_blank" rel="noopener">gpt-5.1</a></td><td data-label="Input">$1.25</td><td data-label="Cached input">$0.125</td><td data-label="Output">$10.00</td></tr>
+            <tr><td><a href="https://developers.openai.com/api/docs/models/gpt-5.3-codex" target="_blank" rel="noopener">gpt-5.3-codex</a></td><td data-label="Input">$1.75</td><td data-label="Cached input">$0.175</td><td data-label="Output">$14.00</td></tr>
+            <tr><td>gpt-6.2-sol</td><td data-label="Input">$2.00</td><td data-label="Cached input">$0.10</td><td data-label="Output">$10.00</td></tr>
+            <tr><td><a href="https://developers.openai.com/api/docs/models/gpt-5.4-nano" target="_blank" rel="noopener">gpt-5.4-nano</a></td><td data-label="Input">$0.20</td><td data-label="Cached input">$0.02</td><td data-label="Output">$1.25</td></tr>
+            <tr><td>gpt-6-luna</td><td data-label="Input">$0.10</td><td data-label="Cached input">$0.01</td><td data-label="Output">$0.50</td></tr>
+            </tbody>
+            </table>
+
+            <p>Suppose a month of traffic is 100 million uncached input tokens and 20 million output tokens. It costs $325 on <code>gpt-5.1</code> and $400 on <code>gpt-6.2-sol</code>, about 23% more. The same volume costs $455 on <code>gpt-5.3-codex</code>, so Codex users would pay about 12% less.</p>
+
+            <p>That estimate leaves out two things. The first is the prompt cache, which stores repeated input so that later reads are cheaper. It is <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">on by default</a> for prompts of 1,024 tokens or more, and GPT-6.2 Sol bills input written to it for 30 minutes at <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">$2.50 per million tokens</a> instead of $2.00. If all 100 million input tokens were written, the total would be $450: 38% more than <code>gpt-5.1</code> and only 1% less than <code>gpt-5.3-codex</code>. Check <code>cache_write_tokens</code> in the usage data of your test requests.</p>
+
+            <p>The second is reasoning. Reasoning tokens are <a href="https://developers.openai.com/api/docs/guides/reasoning" target="_blank" rel="noopener">billed as output tokens</a>, even though they are not your visible answer. A workload that ran at <code>none</code> on <code>gpt-5.1</code> will pay $10 for every extra million of them.</p>
+
+            <h2>What to run before April</h2>
+
+            <ol>
+            <li>Search code and configuration for all three model names, including dated snapshots such as <code>gpt-5.1-2025-11-13</code>.</li>
+            <li>Separate the calls that use tools through Chat Completions, since those need code changes on <code>gpt-6.2-sol</code>.</li>
+            <li>Replay a sample of real requests on the replacement with reasoning effort set explicitly, starting low. Do not execute the tool calls it returns.</li>
+            <li>Check any tight output limit. Reasoning uses that budget too, and OpenAI suggests <a href="https://developers.openai.com/api/docs/guides/reasoning" target="_blank" rel="noopener">reserving at least 25,000 tokens</a> for reasoning and output while you experiment.</li>
+            <li>Compare answer quality, tool arguments, response time and the billed token counts, then price a month from those counts.</li>
+            </ol>
+
+            <p>The published limits do not show how the replacement will behave on your task. <code>gpt-6.2-sol</code> offers a larger context window (the total input and output a request can hold), <a href="https://developers.openai.com/api/docs/models/gpt-6.2-sol" target="_blank" rel="noopener">1,050,000 tokens</a> against 400,000 for <code>gpt-5.1</code>, but that says nothing about whether your prompts will produce the same results. Keep the comparison set from step 3, because it is also your evidence for when to switch.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-live-1-2-video-minutes.html">GPT-Live-1.2 can see video, but only speech wakes it from standby</a></li>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-independent-benchmarks.html">GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</a></li>
+                <li><a href="gpt-6-3-astra-long-context-price.html">GPT-6.3 Astra doubles the input price above 272,000 tokens</a></li>
+                <li><a href="gpt-image-2-6-sunburst-flare.html">Set complexity when you replace gpt-image-2</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

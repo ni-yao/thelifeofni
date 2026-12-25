@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenTelemetry Go 1.48 drops the variable that lifted the metric cap | Ni Yao</title>
+    <meta name="description" content="Go services that disabled the metric cardinality limit by environment variable get the default 2,000 cap in 1.48.0. What to check before upgrading.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/otel-metric-cardinality-limit-overflow">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/otel-metric-cardinality-limit-overflow">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="OpenTelemetry Go 1.48 drops the variable that lifted the metric cap">
+    <meta property="og:description" content="Go services that disabled the metric cardinality limit by environment variable get the default 2,000 cap in 1.48.0. What to check before upgrading.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>OpenTelemetry Go 1.48 drops the variable that lifted the metric cap</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>OpenTelemetry Go 1.48.0, released December 3, 2026, <a href="https://github.com/open-telemetry/opentelemetry-go/blob/main/CHANGELOG.md" target="_blank" rel="noopener">no longer reads <code>OTEL_GO_X_CARDINALITY_LIMIT</code></a>, the environment variable that could switch off the metric cardinality limit. If a deployment sets it to <code>0</code> and nothing in the code sets a limit, upgrading applies the default cap of 2,000, and some dashboards and alerts may start counting less than they should.</p>
+
+            <p>Cardinality here means the number of distinct attribute combinations one metric holds, such as each mix of route, method and status code. OpenTelemetry Go <a href="https://github.com/open-telemetry/opentelemetry-go/blob/main/CHANGELOG.md" target="_blank" rel="noopener">turned the 2,000 default on in version 1.44.0</a>, on May 27, 2026. The cap also arrives if you jump from 1.43.0 or earlier, where <a href="https://raw.githubusercontent.com/open-telemetry/opentelemetry-go/v1.43.0/sdk/metric/config.go" target="_blank" rel="noopener">the default was no limit</a>.</p>
+
+            <h2>Totals stay right while filtered queries can undercount</h2>
+
+            <p>A counter or histogram measurement that arrives with a new combination after the limit is reached is still counted, but in a single overflow series whose only attribute is <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/" target="_blank" rel="noopener"><code>otel.metric.overflow=true</code></a>. Its original attributes are removed. The OpenTelemetry project's guide says <a href="https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry/" target="_blank" rel="noopener">the total stays correct, while queries that filter or group by attributes can undercount</a>.</p>
+
+            <p>Suppose a service records request duration with 50 route and method pairs, 8 status codes and 6 customer tiers. That is 2,400 possible combinations. Go's limit <a href="https://raw.githubusercontent.com/open-telemetry/opentelemetry-go/v1.48.0/sdk/metric/internal/aggregate/atomic.go" target="_blank" rel="noopener">includes the overflow series</a>, so 1,999 combinations keep their attributes and as many as 401 share the overflow.</p>
+
+            <p>Which ones lose out depends on arrival order. With cumulative temporality, where each export reports totals since the process started, the specification says synchronous instruments (those your code records into directly) <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/" target="_blank" rel="noopener">keep exporting the combinations seen before overflow began</a>. In the example, an error status that first appears during an incident, after the cap has filled, would be folded into the overflow, and an alert filtering on that status code <a href="https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry/" target="_blank" rel="noopener">would miss it</a>. Delta temporality, which reports each interval separately, <a href="https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry/" target="_blank" rel="noopener">can keep high-cardinality attributes practical</a> if the number active per interval stays bounded.</p>
+
+            <h2>Check these before upgrading</h2>
+
+            <p>First, search deployment manifests and startup scripts for <code>OTEL_GO_X_CARDINALITY_LIMIT</code>. Any value there stops having an effect in 1.48.0.</p>
+
+            <p>Second, on services already capped, look for overflow. The project's guide <a href="https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry/" target="_blank" rel="noopener">gives this query</a> for Prometheus-style backends:</p>
+
+            <pre class="code-block"><code>count by (__name__, job) (
+  last_over_time({otel_metric_overflow="true"}[1d])
+)</code></pre>
+
+            <p>A service that still runs without a limit has no overflow series to find, so estimate instead. For cumulative temporality, the guide says to <a href="https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry/" target="_blank" rel="noopener">size for the combinations seen over the life of the process</a>, with headroom.</p>
+
+            <p>Third, drop attributes that no query uses, with a View (an SDK rule that reshapes a metric before export). The limit is meant to apply <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/" target="_blank" rel="noopener">after attribute filtering</a>, so this frees room under the cap.</p>
+
+            <p>Fourth, if you still need more, set the limit in code with <code>WithCardinalityLimit</code>, an option <a href="https://github.com/open-telemetry/opentelemetry-go/blob/main/CHANGELOG.md" target="_blank" rel="noopener">available since 1.38.0</a>, which lets you make the change before the upgrade:</p>
+
+            <pre class="code-block"><code>provider := sdkmetric.NewMeterProvider(
+    sdkmetric.WithReader(reader),
+    sdkmetric.WithCardinalityLimit(5000),
+)</code></pre>
+
+            <p>Zero <a href="https://raw.githubusercontent.com/open-telemetry/opentelemetry-go/v1.48.0/sdk/metric/config.go" target="_blank" rel="noopener">still means no limit</a>, but then memory grows with every new combination. A reader (the component that collects metrics for export) can also <a href="https://github.com/open-telemetry/opentelemetry-go/blob/main/CHANGELOG.md" target="_blank" rel="noopener">override the limit by instrument type</a>, so check for that too.</p>
+
+            <p>Python teams have a related check. The Python SDK's changelog shows that release 1.45.2, dated October 29, 2026, began to <a href="https://github.com/open-telemetry/opentelemetry-python/blob/main/CHANGELOG.md" target="_blank" rel="noopener">enforce the same 2,000 default</a> with the same overflow attribute, adjustable per View through <code>aggregation_cardinality_limit</code>.</p>
+
+            <h2>A higher limit is paid for in series</h2>
+
+            <p>Histograms multiply the cost. The specification's <a href="https://opentelemetry.io/docs/specs/otel/metrics/sdk/" target="_blank" rel="noopener">default histogram has 15 boundaries</a>, which makes 16 buckets. A Prometheus classic histogram stores <a href="https://prometheus.io/docs/concepts/metric_types/" target="_blank" rel="noopener">one series per bucket, plus a sum and a count</a>, or 18 series per combination here. A full 2,000 limit is therefore up to 36,000 series from one metric in one process. At 5,000 it is 90,000, and across 20 replicas 1.8 million. Your boundaries and storage format may differ, so redo the multiplication with your own.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="aws-restore-test-completed-not-validated.html">A completed AWS restore test has not checked your data</a></li>
+                <li><a href="prometheus-query-limits-alerting-rules.html">Prometheus query limits also apply to your alerting rules</a></li>
+                <li><a href="collector-batch-processor-queue-capacity.html">Recheck your queue size before dropping the Collector batch processor</a></li>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

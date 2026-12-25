@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A scoped AI Gateway token does not lock down the gateway | Ni Yao</title>
+    <meta name="description" content="Cloudflare added per-gateway API tokens, but account-wide tokens, Workers AI tokens and Worker bindings still reach your gateways. What to check.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cloudflare-scoped-gateway-tokens-leave-old-access">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cloudflare-scoped-gateway-tokens-leave-old-access">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A scoped AI Gateway token does not lock down the gateway">
+    <meta property="og:description" content="Cloudflare added per-gateway API tokens, but account-wide tokens, Workers AI tokens and Worker bindings still reach your gateways. What to check.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A scoped AI Gateway token does not lock down the gateway</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloudflare.html">Cloudflare</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>On December 18, 2026, Cloudflare announced <a href="https://developers.cloudflare.com/changelog/post/2026-12-18-gateway-scoped-tokens/" target="_blank" rel="noopener">API tokens that work only on the AI Gateways you name</a>. Creating one does not keep anyone else out of those gateways, so if you want one team or application isolated, you also have to deal with the other ways in.</p>
+
+            <p>AI Gateway is Cloudflare's proxy between your applications and AI model providers, and one account can hold several gateways. An API token is the secret a program presents to prove what it may do. The new permissions come in three kinds for a chosen gateway: Run sends model requests, Read views the gateway including its logs and provider keys, and Write can also edit and delete it. Write does not include Run, so a program that both calls models and manages its gateway needs both.</p>
+
+            <h2>Account-wide tokens still open every gateway</h2>
+
+            <p>Cloudflare's authentication page says a token with AI Gateway Run, Read or Edit across the account <a href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/" target="_blank" rel="noopener">works on every gateway in the account</a>. The same page notes that this includes gateways holding your own provider keys (a feature called Bring Your Own Keys), "whose keys any such token can spend." A carefully scoped token for the production gateway therefore changes little while a broad token issued for a prototype can still send requests through it.</p>
+
+            <p>List what already exists. The <a href="https://developers.cloudflare.com/api/accounts/tokens/methods/list/" target="_blank" rel="noopener">account token list endpoint</a>, <code>GET /accounts/{account_id}/tokens</code>, returns each token's permission groups, the resources they apply to, its status and, where recorded, the time it was last used. Have a Super Administrator run it, because <a href="https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/" target="_blank" rel="noopener">other members see only the tokens they created</a>. Use it to find every token with an account-wide AI Gateway permission, give its owner a scoped replacement, then remove the old one. The last-used time tells you a token is alive, but not which gateway it called, so ask the owner before cutting it off.</p>
+
+            <p>That list covers account-owned tokens, which belong to the account and not to a person. Cloudflare also has <a href="https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/" target="_blank" rel="noopener">user tokens that act on behalf of an individual</a>, so check those separately. Gateway scoping is offered <a href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/" target="_blank" rel="noopener">only on account-owned tokens</a>.</p>
+
+            <h2>Workers AI tokens and Workers are separate paths</h2>
+
+            <p>Workers AI is Cloudflare's own model service, and its Read permission also matters here. According to the REST API documentation, a Workers AI Read token <a href="https://developers.cloudflare.com/ai-gateway/usage/rest-api/" target="_blank" rel="noopener">works on every AI endpoint under the account, with or without a gateway</a>. A request picks a gateway with the <code>cf-aig-gateway-id</code> header. On paths such as <code>/ai/v1/chat/completions</code>, a gateway uses the <a href="https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/" target="_blank" rel="noopener">stored provider key named <code>default</code></a> if one exists. Together, these pages imply that a Workers AI token can spend that key, so I would include such tokens in the same inventory.</p>
+
+            <p>Code running in Cloudflare Workers, the company's serverless platform, needs no token when it reaches AI Gateway through a binding, a connection declared in the Worker's configuration. Cloudflare says such requests are <a href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/" target="_blank" rel="noopener">pre-authenticated within the account</a>, and a binding can name <a href="https://developers.cloudflare.com/ai-gateway/usage/worker-binding-methods/" target="_blank" rel="noopener">any gateway in the same account</a>. If people who can deploy a Worker must not reach a given gateway, I would put it in a separate Cloudflare account.</p>
+
+            <h2>Check these before you hand out a scoped token</h2>
+
+            <ol>
+            <li>Confirm that authentication is on for each gateway. New gateways require it, but <a href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/" target="_blank" rel="noopener">older ones with it turned off can stay that way</a>, and they accept requests without a token. Once on, it cannot be turned off, so update callers first.</li>
+            <li>Review custom domains. One protected by Access, Cloudflare's login service, <a href="https://developers.cloudflare.com/ai-gateway/configuration/cloudflare-access/" target="_blank" rel="noopener">accepts that login in place of a gateway token</a>, so check who its policies let in.</li>
+            <li>Have REST callers send the gateway header. A token holding only AI Gateway permissions <a href="https://developers.cloudflare.com/ai-gateway/usage/rest-api/" target="_blank" rel="noopener">gets a 401 error if the request names no gateway</a>, although the documentation says third-party model requests otherwise go to the account's default gateway.</li>
+            <li>Look for features a scoped token lacks. It <a href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/" target="_blank" rel="noopener">cannot use web search or <code>/ai/run/proxy</code></a>, create gateways, view account-wide analytics or manage billing.</li>
+            <li>Test the negative case. Send a request with the new token to a gateway it does not name and confirm that it is refused.</li>
+            </ol>
+
+            <p>Before this change, inference on the REST API needed a Workers AI permission. Now a Run token, scoped or account-wide, <a href="https://developers.cloudflare.com/changelog/post/2026-12-18-gateway-scoped-tokens/" target="_blank" rel="noopener">is enough when the request names a gateway</a>. A client that only calls models through one gateway can drop Workers AI Read and hold Run for that gateway alone.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloudflare</h2>
+            <ul>
+                <li><a href="cloudflare-spending-limits-do-not-cap-the-bill.html">Cloudflare spending limits stop apps but do not cap the invoice</a></li>
+                <li><a href="cloudflare-agent-tracing-records-content.html">Cloudflare agent tracing records prompts and tool results by default</a></li>
+                <li><a href="topics/cloudflare.html">All articles in Cloudflare</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

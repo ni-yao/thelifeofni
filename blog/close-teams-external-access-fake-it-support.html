@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restrict Teams external access before a fake IT caller uses it | Ni Yao</title>
+    <meta name="description" content="Australia warns that fake IT support calls can reach data theft in under 10 minutes. Which Teams and remote access settings to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/close-teams-external-access-fake-it-support">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/close-teams-external-access-fake-it-support">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Restrict Teams external access before a fake IT caller uses it">
+    <meta property="og:description" content="Australia warns that fake IT support calls can reach data theft in under 10 minutes. Which Teams and remote access settings to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Restrict Teams external access before a fake IT caller uses it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/identity-and-data-theft.html">Identity and data theft</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If anyone outside your company can message your staff on Microsoft Teams, restrict that before you schedule more awareness training. On December 10, 2026, the Australian Cyber Security Centre (ACSC) issued a <a href="https://www.cyber.gov.au/alert/australian-businesses-targeted-with-fake-it-support-calls" target="_blank" rel="noopener">critical alert</a> about callers posing as IT support, and said that <a href="https://www.cyberdaily.au/security/14567-act-now-aussie-cyber-agency-issues-critical-alert-warning-of-fake-it-support-calls" target="_blank" rel="noopener">a number of incidents went from first contact to data theft in under 10 minutes</a>. A security team that starts reading the first alert a quarter of an hour later is too late for those cases, so the controls that count are the ones already in place when the message arrives.</p>
+
+            <h2>The attacker is invited in</h2>
+            <p>The ACSC says the callers usually reach people on Teams and <a href="https://www.cyberdaily.au/security/14567-act-now-aussie-cyber-agency-issues-critical-alert-warning-of-fake-it-support-calls" target="_blank" rel="noopener">persuade them to install legitimate remote access tools</a>. No software flaw is needed. The agency also says other messaging platforms, phone calls and video meetings can be used, and that the language, pacing and response timing of the interaction indicate it may be AI-generated or AI-assisted.</p>
+            <p>Microsoft described a closely similar pattern in an <a href="https://www.microsoft.com/en-us/security/blog/2026/04/18/crosstenant-helpdesk-impersonation-data-exfiltration-human-operated-intrusion-playbook/" target="_blank" rel="noopener">April 2026 report on a human-operated intrusion</a>. A caller from another tenant (a separate organization's Microsoft 365 account space) talks the user into opening Quick Assist, the remote assistance tool in Windows, and approving the prompts, often in under a minute. The intruder then looks around, targets other machines, including domain controllers, over Windows Remote Management (WinRM), and copies internal files to outside cloud storage with Rclone, a common file transfer program.</p>
+
+            <h2>Teams allows every external domain by default</h2>
+            <p>Microsoft's documentation says that <a href="https://learn.microsoft.com/microsoftteams/manage-external-access" target="_blank" rel="noopener">by default, all external domains are allowed</a>, apart from tenants that only have trial licenses. The company's <a href="https://www.microsoft.com/en-us/security/blog/2026/09/02/impersonating-it-support-threat-actors-turn-remote-session-into-enterprise-wide-access/" target="_blank" rel="noopener">September 2026 report on the same kind of lure</a> says to restrict external access to trusted domains. An allow list does that: only the domains you name can communicate, and all others are blocked. A block list is weaker here, because an attacker can come from a domain you have never heard of. Blocking a domain also leaves its subdomains open unless you change a separate setting. The cost of an allow list is that partners and customers you forget to name lose contact, so collect the domains your teams use before you switch.</p>
+            <p>Two gaps remain. In group chats, Teams by default checks only the person who starts the chat against each person added, so <a href="https://learn.microsoft.com/powershell/module/teams/set-cstenantfederationconfiguration" target="_blank" rel="noopener">a partner's chat can include people from domains you did not name</a>. Setting <code>EnableMutualFederationForChatParticipants</code> to true in Teams PowerShell applies the check to every participant, but it also removes people who fail it from active group chats. Accounts that no organization manages have a separate setting, and by default they can contact your users. Turn that off unless a team depends on it.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Control</th><th scope="col">What it stops</th><th scope="col">What it misses</th></tr></thead>
+            <tbody>
+            <tr><td>Teams allow list</td><td data-label="What it stops">Direct contact from domains you did not name</td><td data-label="What it misses">The two gaps above, phone calls, other apps, a hijacked account at a trusted partner</td></tr>
+            <tr><td>Quick Assist removed or blocked</td><td data-label="What it stops">That tool as the way in</td><td data-label="What it misses">Other remote access tools</td></tr>
+            <tr><td>Only approved remote tools can run</td><td data-label="What it stops">Unapproved tools, including a second one installed as backup</td><td data-label="What it misses">Misuse of the tool you approved</td></tr>
+            <tr><td>WinRM limited to admin workstations</td><td data-label="What it stops">The route to servers that Microsoft described</td><td data-label="What it misses">Files the first user can already open</td></tr>
+            </tbody>
+            </table>
+            <p>To remove Quick Assist from a Windows machine, Microsoft documents this command, run as administrator:</p>
+            <pre class="code-block"><code>Get-AppxPackage -Name MicrosoftCorporationII.QuickAssist |
+  Remove-AppxPackage -AllUsers</code></pre>
+            <p>You can also block <code>remoteassistance.support.services.microsoft.com</code>, but Microsoft warns that this <a href="https://learn.microsoft.com/windows/client-management/client-tools/quick-assist" target="_blank" rel="noopener">also disrupts Remote Help</a>, its Intune support tool, which relies on the same address. Check which one your own help desk uses first.</p>
+
+            <h2>Give staff one rule, then check your logs</h2>
+            <p>The ACSC's rule is short: <a href="https://www.cyberdaily.au/security/14567-act-now-aussie-cyber-agency-issues-critical-alert-warning-of-fake-it-support-calls" target="_blank" rel="noopener">"Staff should never install software, grant remote access or run commands following an unsolicited message or call."</a> Pair it with a way to verify a real technician, such as calling the help desk back on the number in your own directory.</p>
+            <p>Then look backward. Search for new chats started by external users and, soon after them, remote sessions, unfamiliar installers, WinRM connections from ordinary user machines, and Rclone. The two Microsoft reports include hunting queries for most of these, and the September one describes a variant that runs a JavaScript implant. The ACSC also advises monitoring for unusual downloads from Microsoft 365, SharePoint and OneDrive, and keeping identity provider and Microsoft 365 audit logs. If a machine was taken over, the September report says to prioritize replacing the credentials accessible from it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Identity and data theft</h2>
+            <ul>
+                <li><a href="scylla-cloud-breach-rotate-build-server-secrets.html">The Scylla Cloud breach reached customer AWS accounts. Check your logs</a></li>
+                <li><a href="ivanti-itsm-stored-secrets-rotate-and-check-entra.html">If Ivanti's cloud ITSM held your secrets, rotate them and check every app</a></li>
+                <li><a href="topics/identity-and-data-theft.html">All articles in Identity and data theft</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

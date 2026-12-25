@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceNow's CSP can prove a craft is intact, not that it is safe | Ni Yao</title>
+    <meta name="description" content="What ServiceNow's open Craft Sharing Protocol leaves to your team: review, store access, revocation and the pieces that are still on the roadmap.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-craft-sharing-protocol">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-craft-sharing-protocol">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="ServiceNow's CSP can prove a craft is intact, not that it is safe">
+    <meta property="og:description" content="What ServiceNow's open Craft Sharing Protocol leaves to your team: review, store access, revocation and the pieces that are still on the roadmap.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>ServiceNow's CSP can prove a craft is intact, not that it is safe</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>ServiceNow's new protocol for sharing what AI agents learn can prove that a lesson arrived unaltered. It cannot prove that the lesson is safe or right, so before a team turns it on, someone has to own who can read the shared store, who reviews what goes in and how a bad entry gets pulled.</p>
+
+            <p>The Craft Sharing Protocol (CSP) <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-releases-open-source-Craft-Sharing-Protocol-that-enables-enterprises-to-get-smarter-as-their-people-and-AI-agents-solve-problems/default.aspx" target="_blank" rel="noopener">was announced on December 9, 2026</a>. Its unit is a "craft", a written record of what worked, why and when it applies, which a colleague's agent can find in a later session. The code is <a href="https://github.com/craftsharingprotocol/craftsharingprotocol" target="_blank" rel="noopener">public under the Apache 2.0 license</a>, with a command-line client and a plugin for Claude Code, Anthropic's coding agent. ServiceNow calls version 0.19 <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-releases-open-source-Craft-Sharing-Protocol-that-enables-enterprises-to-get-smarter-as-their-people-and-AI-agents-solve-problems/default.aspx" target="_blank" rel="noopener">"an early specification"</a> and says 29 launch partners will pilot it. The announcement does not tie it to any ServiceNow product.</p>
+
+            <h2>A matching hash is not a safety review</h2>
+
+            <p>Each revision of a craft is identified by <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/data-model.md" target="_blank" rel="noopener">a SHA-256 hash</a>, a fingerprint of its exact content. The specification is direct about the limit: a verified hash identifies the bytes, and <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/client-requirements.md" target="_blank" rel="noopener">"Safety requires separate review."</a> A client must audit a revision before an agent adopts it.</p>
+
+            <p>The reference tooling ships a default security auditor that uses a model, and <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/implementations/clients/cli/docs/workspace/set-up-your-auditor.md" target="_blank" rel="noopener">lets you add your own checking programs</a>, all of which must pass. I would add one for your own rules, such as internal host names and customer identifiers, and test it on a craft that it should block. For now, crafts that already have a saved result <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/implementations/clients/cli/docs/workspace/audit-records.md" target="_blank" rel="noopener">are not rechecked when you add a program</a>, so rerun the audit on them.</p>
+
+            <p>The audit also comes late: an agent reads names and descriptions to choose a craft before anything has audited it, and the project's <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/docs/LIMITATIONS.md" target="_blank" rel="noopener">list of known risks</a> says a hostile description is prompt injection (text that steers the model) at selection time. Clients must present that text as quoted data, but the project accepts that an agent may still follow it, and suggests keeping a person in the loop for adoption. ServiceNow says importing <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-releases-open-source-Craft-Sharing-Protocol-that-enables-enterprises-to-get-smarter-as-their-people-and-AI-agents-solve-problems/default.aspx" target="_blank" rel="noopener">needs a named person's approval</a>; check that your client asks for it.</p>
+
+            <h2>Access and recall depend on where the store lives</h2>
+
+            <p>A store is where published crafts are kept. The reference code has two kinds, <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/implementations/docs/backends.md" target="_blank" rel="noopener">a local directory and a GitHub repository</a>. CSP leaves access control to that host, and the client <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/docs/LIMITATIONS.md" target="_blank" rel="noopener">may not be able to tell who can read a store</a>. Check the repository's permissions yourself before the first publish.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Question</th><th scope="col">What the documents say</th><th scope="col">What to settle</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Does a revoked revision stop being used?</td><td data-label="What the documents say"><a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/client-requirements.md" target="_blank" rel="noopener">Clients must disable it</a>, but an offline client only knows about revocations it has already seen.</td><td data-label="What to settle">How often clients refresh.</td></tr>
+            <tr><td>What about edited copies?</td><td data-label="What the documents say"><a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/client-requirements.md" target="_blank" rel="noopener">An upstream revocation does not reach a derived revision</a> with a different hash.</td><td data-label="What to settle">Who tracks and revokes copies.</td></tr>
+            <tr><td>Can a leaked detail be deleted from GitHub?</td><td data-label="What the documents say">Deleting a craft <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/implementations/backends/github/README.md" target="_blank" rel="noopener">needs repository admin rights and a history rewrite</a>, which branch rules must allow. Even then, <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/implementations/backends/github/docs/LIMITATIONS.md" target="_blank" rel="noopener">GitHub, forks and clones can keep copies</a>.</td><td data-label="What to settle">Who does it, and which secrets to rotate first.</td></tr>
+            <tr><td>Who wrote it?</td><td data-label="What the documents say">Each revision names its publisher, but <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/data-model.md" target="_blank" rel="noopener">that is not proof of authorship</a>. Signatures are still <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/docs/ROADMAP.md" target="_blank" rel="noopener">an open roadmap question</a>.</td><td data-label="What to settle">Which stores and publishers you trust.</td></tr>
+            </tbody>
+            </table>
+
+            <h2>What is still missing</h2>
+
+            <p>The specification <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/spec/protocol.md" target="_blank" rel="noopener">defines only a local transport</a>: the client starts the store software on the same machine, even when the crafts are on GitHub. HTTP transport and authentication for shared services <a href="https://github.com/craftsharingprotocol/craftsharingprotocol/blob/main/specification/docs/ROADMAP.md" target="_blank" rel="noopener">are only under consideration</a>, as is a way to manage store permissions through CSP.</p>
+
+            <p>Evidence that agents find the right lesson is also thin. ServiceNow's developer post says the reference implementation is in daily use by a few dozen of its forward-deployed engineers, who work on customer projects, and that <a href="https://www.servicenow.com/community/developer-blog/introducing-the-craft-sharing-protocol-an-open-protocol-for/ba-p/3628415" target="_blank" rel="noopener">"We have not yet measured how often an agent finds the right craft"</a> when one exists. The New Stack reports that <a href="https://thenewstack.io/servicenow-craft-sharing-protocol/" target="_blank" rel="noopener">deciding which old crafts to retire</a> may be harder than pulling them.</p>
+
+            <p>A sensible pilot is one team, one private repository and a named reviewer. Before widening it, publish a harmless test craft, revoke it, and confirm that a second machine stops using it once it refreshes.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="servicenow-brazil-catalog-role-acls.html">Check catalog role users before upgrading to ServiceNow Brazil</a></li>
+                <li><a href="servicenow-sandbox-escape-check-build.html">A ServiceNow patch number alone does not prove you have the fix</a></li>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

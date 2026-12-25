@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check public Slate forms before you plan a move off Slate | Ni Yao</title>
+    <meta name="description" content="Palantir's Slate is now legacy but still supported. Check public forms that take files first, because Public Applications do not support file uploads.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/palantir-slate-legacy-phase">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/palantir-slate-legacy-phase">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check public Slate forms before you plan a move off Slate">
+    <meta property="og:description" content="Palantir's Slate is now legacy but still supported. Check public forms that take files first, because Public Applications do not support file uploads.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check public Slate forms before you plan a move off Slate</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palantir.html">Palantir</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>On December 10, 2026, Palantir <a href="https://www.palantir.com/docs/foundry/announcements/2026-12" target="_blank" rel="noopener">announced</a> that Slate, its drag-and-drop application builder in Foundry, is moving to the legacy phase. Existing apps stay fully supported and nothing forces a migration, but if you run a public Slate form that accepts files, do not assume that a Foundry Public Application can replace it.</p>
+
+            <p>Legacy has a specific meaning in Palantir's <a href="https://www.palantir.com/docs/foundry/platform-overview/development-life-cycle/" target="_blank" rel="noopener">product life cycle</a>: critical fixes only, full support, and no deprecation date planned. It is a milder status than sunset, where Palantir discourages use and plans deprecation without a date yet. The December announcement says existing customers can still create new Slate apps. For new work, though, Palantir <a href="https://www.palantir.com/docs/foundry/slate/overview" target="_blank" rel="noopener">points builders elsewhere</a>.</p>
+
+            <h2>The replacement depends on what each app does</h2>
+
+            <p>Palantir's <a href="https://www.palantir.com/docs/foundry/slate/slate-alternatives/" target="_blank" rel="noopener">page of Slate alternatives</a> sorts them by use case and warns that "none is a one-to-one replacement." The <a href="https://www.palantir.com/docs/foundry/ontology-sdk/overview" target="_blank" rel="noopener">OSDK</a> in the table is the software development kit for the Ontology, Foundry's model of an organization as objects, links and actions.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">If you need</th><th scope="col">Palantir suggests</th></tr></thead>
+            <tbody>
+            <tr><td>An operational application</td><td data-label="Palantir suggests">Workshop, another Foundry application builder</td></tr>
+            <tr><td>An interactive dashboard</td><td data-label="Palantir suggests">Workshop, Quiver or Contour</td></tr>
+            <tr><td>A custom interface built with code</td><td data-label="Palantir suggests">An OSDK React application, or a custom widget inside Workshop</td></tr>
+            <tr><td>An app generated from a written description</td><td data-label="Palantir suggests">Pilot, an AI application builder</td></tr>
+            <tr><td>A Python or R app</td><td data-label="Palantir suggests">Code Workspaces with Streamlit, Dash or Shiny</td></tr>
+            <tr><td>An app for people without Foundry accounts</td><td data-label="Palantir suggests">Consumer mode</td></tr>
+            </tbody>
+            </table>
+
+            <p>Two limits are easy to miss. A custom widget runs your own frontend code, and it is <a href="https://www.palantir.com/docs/foundry/custom-widgets/overview" target="_blank" rel="noopener">currently supported only in Workshop</a>. Pilot requires an enrollment (your instance of Foundry) <a href="https://www.palantir.com/docs/foundry/pilot/overview" target="_blank" rel="noopener">where it is enabled</a>, permission to create repositories, and either existing Ontology entities or permission to write new ones.</p>
+
+            <h2>Public apps change the most</h2>
+
+            <p>A <a href="https://www.palantir.com/docs/foundry/slate/applications-types/" target="_blank" rel="noopener">public Slate application</a> lets people without accounts submit information and upload data or files. It cannot read objects, datasets or other resources outside the app itself.</p>
+
+            <p><a href="https://www.palantir.com/docs/foundry/consumer-mode/overview" target="_blank" rel="noopener">Consumer mode</a> covers several kinds of application. The one that Foundry hosts and that needs no login is called a Public Application, which Palantir <a href="https://www.palantir.com/docs/foundry/consumer-mode/public-application-overview" target="_blank" rel="noopener">describes</a> as a website with an allow-listed, unauthenticated Ontology API. It can read some Ontology data, so whatever you expose is open to anyone who can reach the site.</p>
+
+            <p>Its <a href="https://www.palantir.com/docs/foundry/consumer-mode/public-application-supported-features/" target="_blank" rel="noopener">supported features</a> are narrow. Anonymous visitors can load Ontology metadata, load sets of objects and apply actions. Search, aggregation and every function call are blocked, including actions backed by a function. Attachments and media cannot be uploaded or downloaded, so a Slate form that collects documents cannot move there as it is. Palantir says the list will expand, and that Support evaluates exceptions case by case.</p>
+
+            <p>As of December 15, 2026, a Public Application also runs as a Foundry-managed service user, so Foundry <a href="https://www.palantir.com/docs/foundry/consumer-mode/public-application-overview" target="_blank" rel="noopener">cannot attribute a write</a> to an individual visitor. An Information Security Officer in your enrollment has to <a href="https://www.palantir.com/docs/foundry/consumer-mode/public-application-setup" target="_blank" rel="noopener">approve the use case</a> and the subdomain, and Palantir says to contact support if you are unsure your enrollment supports the feature.</p>
+
+            <p>Another Consumer mode route without individual logins is a <a href="https://www.palantir.com/docs/foundry/consumer-mode/client-credentials-setup" target="_blank" rel="noopener">client credentials application</a>, which you host outside Foundry. Palantir lists public-facing apps among its uses, and Foundry's API has an <a href="https://www.palantir.com/docs/foundry/api/ontologies-v2-resources/attachments/upload-attachment" target="_blank" rel="noopener">attachment upload endpoint</a>. You have to write the authorization logic yourself and keep the client secret out of public code.</p>
+
+            <h2>What to check before moving anything</h2>
+
+            <p>Since no migration is required, I would move an app only when it needs a feature Slate will not get, and work in this order.</p>
+
+            <ol>
+            <li>List the public apps first, and note which ones accept files. For those, the options are staying on Slate, asking Palantir for an exception, or hosting the replacement yourself.</li>
+            <li>For each remaining public app, plan where submissions will go. In <a href="https://www.palantir.com/docs/foundry/slate/public-applications-data-upload" target="_blank" rel="noopener">Palantir's guide</a>, a public Slate app sends them to a dataset, while a Public Application writes them to the Ontology through an action that is not backed by a function.</li>
+            <li>For internal apps, check the data source. The alternatives page maps SQL, HTTP and Postgres sync sources separately, and one SQL option it names, Ontology SQL functions, is in beta.</li>
+            <li>Note custom styling. Slate lets builders <a href="https://www.palantir.com/docs/foundry/slate/overview" target="_blank" rel="noopener">restyle pages with CSS</a>, so confirm that users can accept the replacement's look or budget for a coded interface.</li>
+            <li>Where nothing fits, keep the app on Slate. The alternatives page says to contact Palantir Support with a feature request.</li>
+            <li>When you do retire a public Slate app, delete its upload token as well as unpublishing it. Otherwise, the same guide warns, unauthenticated users could still call the upload source.</li>
+            </ol>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palantir</h2>
+            <ul>
+                <li><a href="palantir-user-scoped-ontology-mcp.html">User-scoped Ontology MCP lets an agent use your Foundry permissions</a></li>
+                <li><a href="palantir-agent-sdk-scope-before-actions.html">Palantir's Agent SDK is GA, but actions need scoped mode first</a></li>
+                <li><a href="topics/palantir.html">All articles in Palantir</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

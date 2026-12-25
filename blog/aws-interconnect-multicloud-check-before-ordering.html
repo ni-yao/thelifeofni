@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The AWS to Azure interconnect goes down past 250 prefixes per gateway | Ni Yao</title>
+    <meta name="description" content="Azure Multicloud Interconnect allows 250 prefixes per gateway connection. How to count and summarize hub and spoke routes before linking Azure to AWS.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aws-interconnect-multicloud-check-before-ordering">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aws-interconnect-multicloud-check-before-ordering">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="The AWS to Azure interconnect goes down past 250 prefixes per gateway">
+    <meta property="og:description" content="Azure Multicloud Interconnect allows 250 prefixes per gateway connection. How to count and summarize hub and spoke routes before linking Azure to AWS.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T23:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>The AWS to Azure interconnect goes down past 250 prefixes per gateway</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T23:58:00-05:00">December 24, 2026, <span class="clock">11:58 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>Before you connect Azure to AWS over the new managed interconnect, count the address blocks your Azure network will announce across it. Microsoft documents <a href="https://learn.microsoft.com/en-us/azure/multicloud-interconnect/availability-limits" target="_blank" rel="noopener">a maximum of 250 prefixes for each gateway connection</a>, and past that number the connection goes down rather than dropping only the extra routes.</p>
+
+            <p>The link is sold as AWS Interconnect multicloud on one side and Azure Multicloud Interconnect on the other. AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/aws-announces-AWS-interconnect-multicloud-azure-ga/" target="_blank" rel="noopener">announced general availability on November 17, 2026</a>. A prefix is one block of IP addresses, such as <code>10.20.0.0/16</code>, advertised as a route to the other side.</p>
+
+            <h2>Hub and spoke networks use up prefixes quickly</h2>
+
+            <p>Traffic from the link enters Azure through an ExpressRoute gateway, the Azure component that normally connects virtual networks to on-premises networks. One interconnect accepts <a href="https://learn.microsoft.com/en-us/azure/multicloud-interconnect/availability-limits" target="_blank" rel="noopener">up to 10 gateway connections</a>, and the 250 limit applies to each. In a hub and spoke design, where a central virtual network shares its gateway with peered networks, that gateway <a href="https://learn.microsoft.com/en-us/azure/expressroute/expressroute-connection-manage-advertised-routes" target="_blank" rel="noopener">advertises the hub's address spaces and those of the spokes using it</a> by default.</p>
+
+            <p>Suppose a hub with one address block serves 90 spokes with three blocks each. That is 271 prefixes, which is over the limit. The same network would fit comfortably on an ordinary ExpressRoute connection, where the documented ceiling from Azure toward your premises is <a href="https://learn.microsoft.com/en-us/azure/expressroute/expressroute-connection-manage-advertised-routes" target="_blank" rel="noopener">1,000 IPv4 prefixes</a>. Do not assume that a routing design proven on ExpressRoute will carry over.</p>
+
+            <p>The count can also grow after launch. A team that peers a new spoke, or adds an address block to an existing one, changes what the gateway announces. I would alert well below 250 and make the route count part of the review for new networks.</p>
+
+            <h2>Summarize on the hub before connecting</h2>
+
+            <p>The fix in a standard hub network is a property called <code>summarizedGatewayPrefixes</code>. You set it on the hub, and the gateway then <a href="https://learn.microsoft.com/en-us/azure/expressroute/expressroute-connection-manage-advertised-routes" target="_blank" rel="noopener">advertises your summary blocks in place of the hub and spoke blocks they cover</a>. If all 90 spokes sit inside <code>10.10.0.0/16</code>, that one entry can stand for their 270 blocks.</p>
+
+            <p>Three details matter. Any block that no summary covers is still advertised on its own, and Azure ignores the property on spokes. The setting belongs to <a href="https://learn.microsoft.com/en-us/azure/virtual-network/advertised-gateway-prefixes-overview" target="_blank" rel="noopener">the hub, not to one connection</a>, so on-premises networks behind the same gateway receive the summary too. A summary also claims the whole range, including addresses you have not assigned, so check that none of it belongs in AWS or on premises. Virtual WAN, Microsoft's managed hub service, uses a different tool, route maps, which <a href="https://learn.microsoft.com/en-us/azure/expressroute/expressroute-connection-manage-advertised-routes" target="_blank" rel="noopener">carry an additional charge</a>.</p>
+
+            <p>Check the AWS side too. Microsoft says to stay within the route limits on both sides. The link attaches to an AWS <a href="https://docs.aws.amazon.com/interconnect/latest/userguide/what-is-interconnect.html" target="_blank" rel="noopener">Direct Connect gateway</a>, and AWS says <a href="https://docs.aws.amazon.com/directconnect/latest/UserGuide/prefix-controls.html" target="_blank" rel="noopener">Interconnect connections consume 2,000</a> of the 10,000 inbound prefixes that such a gateway can allocate, a pool shared with any on-premises links on it. For outbound routes, Direct Connect documents <a href="https://docs.aws.amazon.com/directconnect/latest/UserGuide/limits.html" target="_blank" rel="noopener">200 prefixes per Transit Gateway</a> (AWS's regional router) toward on-premises networks over a transit virtual interface. Neither that page nor AWS's <a href="https://docs.aws.amazon.com/interconnect/latest/userguide/quotas_for_aws_interconnect.html" target="_blank" rel="noopener">Interconnect quotas page</a> says whether the figure applies to this link, so ask AWS before relying on a larger number.</p>
+
+            <h2>Regions and price narrow the choice</h2>
+
+            <p>AWS lists <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/aws-announces-AWS-interconnect-multicloud-azure-ga/" target="_blank" rel="noopener">three AWS regions for Azure connections</a>, which <a href="https://docs.aws.amazon.com/interconnect/latest/userguide/region-availability.html" target="_blank" rel="noopener">pair with Azure regions</a> as follows.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">AWS region</th><th scope="col">Azure region</th></tr></thead>
+            <tbody>
+            <tr><td>us-east-1 (N. Virginia)</td><td data-label="Azure region">East US</td></tr>
+            <tr><td>eu-central-1 (Frankfurt)</td><td data-label="Azure region">Germany West Central</td></tr>
+            <tr><td>ap-southeast-2 (Sydney)</td><td data-label="Azure region">Australia East</td></tr>
+            </tbody>
+            </table>
+
+            <p>On the Azure side, <a href="https://learn.microsoft.com/en-us/azure/multicloud-interconnect/availability-limits" target="_blank" rel="noopener">paid sizes for AWS connections</a> run from 1 to 100 Gbps. The Local option serves only the Azure region local to the link, and the costlier Premium option reaches all Azure regions. Both companies also have <a href="https://aws.amazon.com/interconnect/multicloud/pricing" target="_blank" rel="noopener">a free 500 Mbps option</a>, which Microsoft <a href="https://azure.microsoft.com/pricing/details/multicloud-interconnect/" target="_blank" rel="noopener">supports for up to 90 days with no service-level agreement</a>.</p>
+
+            <p>Above 500 Mbps you pay both companies. AWS charges by the hour according to bandwidth and geographic reach, with <a href="https://aws.amazon.com/interconnect/multicloud/pricing" target="_blank" rel="noopener">no per-gigabyte transfer fee</a> on the interconnect. <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSInterconnect/current/index.json" target="_blank" rel="noopener">AWS's price list</a> puts 10 Gbps to Azure, used only from the local AWS region, at $12.33 an hour, or $9,000.90 over 730 hours. For the Azure side, <a href="https://dev.classmethod.jp/en/articles/aws-interconnect-multicloud-azure-ga/" target="_blank" rel="noopener">a November 18 example on Classmethod's developer site</a>, priced from Microsoft's price API, gives $9,490 a month for Local. Together that is $18,490.90 before surrounding services. Confirm the Azure figure on <a href="https://azure.microsoft.com/pricing/details/multicloud-interconnect/" target="_blank" rel="noopener">Microsoft's pricing page</a>.</p>
+
+            <p>Two other checks belong in the design. Address ranges in the two clouds <a href="https://learn.microsoft.com/en-us/azure/multicloud-interconnect/availability-limits" target="_blank" rel="noopener">must not overlap</a>. Encryption with MACsec, which protects traffic on a physical link, is on by default between the providers, but Microsoft says <a href="https://learn.microsoft.com/azure/multicloud-interconnect/faq" target="_blank" rel="noopener">workload encryption remains your job</a> where your requirements call for it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="istio-ambient-patch-enforces-ignored-policies.html">Istio's December patch turns on ambient policies it had ignored</a></li>
+                <li><a href="cilium-toservices-patch-closes-open-egress.html">Cilium patches close a toServices gap that left egress ports open</a></li>
+                <li><a href="set-kube-proxy-mode-before-kubernetes-1-40.html">Set your kube-proxy mode before the changes planned for Kubernetes 1.40</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
