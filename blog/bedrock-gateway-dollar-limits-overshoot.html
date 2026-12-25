@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bedrock Gateway's dollar limits can be overshot, so leave a margin | Ni Yao</title>
+    <meta name="description" content="Amazon Bedrock Gateway's preview spend caps admit requests before cost is known. How overdraft, model prices, identity and direct calls change what they cap.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/bedrock-gateway-dollar-limits-overshoot">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/bedrock-gateway-dollar-limits-overshoot">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Bedrock Gateway's dollar limits can be overshot, so leave a margin">
+    <meta property="og:description" content="Amazon Bedrock Gateway's preview spend caps admit requests before cost is known. How overdraft, model prices, identity and direct calls change what they cap.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Bedrock Gateway's dollar limits can be overshot, so leave a margin</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>The dollar limits in Amazon Bedrock Gateway, a preview service that sits between your applications and the models they call, can be overshot. Set them below the number you cannot exceed. Before relying on them, check how each model is priced, how each user is identified and who can bypass the gateway.</p>
+
+            <p>AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-gateway-smart-routing-gated-preview/" target="_blank" rel="noopener">announced the gateway on December 1, 2026</a> as a preview for select customers. It offers daily, weekly and monthly spending limits, and the <a href="https://aws.amazon.com/bedrock/gateway/" target="_blank" rel="noopener">product page</a> says requests stop when a limit is reached, before they reach a model. The <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-gateway-guide.html" target="_blank" rel="noopener">gateway guide</a> adds that requests already in progress can take spending over the limit.</p>
+
+            <h2>A request is admitted before its cost is known</h2>
+
+            <p>According to the <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-spend.html" target="_blank" rel="noopener">spend limit documentation</a>, a request is charged $0 against a dollar limit when it arrives. It is let through unless the balance, less a short-lived estimate of very recent use, is already overdrawn. Cost is added while the response streams and corrected when the request ends. A request that costs more than what is left is still served, the balance goes negative, and requests admitted at the same time can each add to the overdraft. Later requests are refused until the balance refills to zero or above. With the default kind of limit, which refills at the start of each period, the overdraft is paid from the next period's allowance.</p>
+
+            <p>Suppose each developer has a $25 daily limit, and one has $1 left when a script starts 20 long requests at once. The estimate of recent use may hold back part of such a burst. If all 20 are admitted and each ends up costing $2, the balance finishes at minus $39. The next day's $25 goes entirely to the debt and leaves minus $14, so that developer is refused for that whole day too, unless an administrator credits the balance.</p>
+
+            <p>AWS advises allowing for this when you set amounts, especially for long-running or high-output requests. A second kind of limit refills steadily, such as $1 a minute, to stop a burst from using a whole day's budget at once. It can sit beside a monthly limit and slows the next wave of requests, though requests already admitted can still overdraw it.</p>
+
+            <h2>Some models count at a default rate, or at nothing</h2>
+
+            <p>The limit is only as accurate as the price the gateway applies. The same documentation describes four cases.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">What counts against the limit</th></tr></thead>
+            <tbody>
+            <tr><td>Amazon Bedrock model on the gateway's price list</td><td data-label="What counts against the limit">Its published on-demand price for the service tier used</td></tr>
+            <tr><td>Amazon Bedrock model missing from the list</td><td data-label="What counts against the limit">A default rate, which can be higher or lower than the real price</td></tr>
+            <tr><td>Third-party endpoint model with a price in your rate card</td><td data-label="What counts against the limit">That price</td></tr>
+            <tr><td>Third-party endpoint model with no price in your rate card</td><td data-label="What counts against the limit">$0, so dollar limits do not cap it</td></tr>
+            </tbody>
+            </table>
+
+            <p>Activating a policy warns about unpriced third-party models, but nothing in the response headers or gateway logs marks the default rate. For a newly released model, AWS advises sending one request and comparing <code>bedrock.request.priced_cost</code> in your gateway logs with the <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener">Bedrock pricing page</a>. Turn logging on first.</p>
+
+            <h2>Check which balance each request lands in</h2>
+
+            <p>Limits are off by default, so a gateway caps nothing until its policy sets one. Each balance also belongs to one AWS Region, and traffic through a gateway in another Region is counted separately.</p>
+
+            <p>If a limit is keyed on the session name of an IAM role, a person who assumes the role directly chooses that name, and a new name starts a new balance. The <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-spend.html" target="_blank" rel="noopener">documented fixes</a> are a role per person with the limit keyed on the role's identifier (<code>aws:PrincipalArn</code>), or sign-in tokens from your identity provider with a claim that names the user.</p>
+
+            <p>A policy can also declare one Bedrock provider for US routing and another for global routing. A cap that matches only the first does not stop a model alias, such as <code>claude-latest</code>, that can use both from being served by the second, so name both in one limit.</p>
+
+            <h2>Close the direct route, then ask about the price</h2>
+
+            <p>The gateway guide says applications using the Anthropic Messages, OpenAI Responses or Chat Completions APIs change only their address and credentials. Code that calls Bedrock's <code>InvokeModel</code> or <code>Converse</code> operations has to move to one of those APIs first. Until then it bypasses the limits, as does <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/gateway.html" target="_blank" rel="noopener">anyone who can still call a model directly</a>. To close that route, AWS says to attach <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/gateway-iam.html" target="_blank" rel="noopener">two IAM deny statements</a>, and to test them first because they also block existing direct calls.</p>
+
+            <p>The guide also says the preview can change, and that the spending limits do not establish what the gateway itself will cost at general availability. I would ask AWS for that price before building a chargeback process on the gateway.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="bedrock-model-notice-period-45-days.html">Some new Bedrock models can be retired on 45 days' notice</a></li>
+                <li><a href="agentcore-v2-default-startup-state.html">AgentCore's new default runtime repeats startup values across sessions</a></li>
+                <li><a href="aws-context-free-graph-metered-calls.html">AWS Context graphs can be free, but agent calls on them are metered</a></li>
+                <li><a href="bedrock-budget-blocking-whole-accounts.html">AWS's new AI budgets can block Bedrock, but only whole accounts</a></li>
+                <li><a href="agentcore-evaluations-price-cut-trace-size.html">AgentCore's 10x cheaper evaluations depend on your session size</a></li>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settle data residency before you quote an AI project | Ni Yao</title>
+    <meta name="description" content="Regional AI processing often costs at least 10% more and limits choices. What Claude, OpenAI, Bedrock, Foundry and Google document, and what to ask.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/price-data-residency-into-ai-quote">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/price-data-residency-into-ai-quote">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Settle data residency before you quote an AI project">
+    <meta property="og:description" content="Regional AI processing often costs at least 10% more and limits choices. What Claude, OpenAI, Bedrock, Foundry and Google document, and what to ask.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Settle data residency before you quote an AI project</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>A data residency requirement, meaning a rule about which country or region may hold and process the data, changes an AI quote in two places. It often raises the token price by about 10%, sometimes 20%, and it can remove models, features or whole providers from the shortlist. I would ask where the model may run before naming a model or a price.</p>
+
+            <p>Ask it as two questions, because providers answer them separately. Where is data stored, and where is inference (the model processing the prompt and writing the answer) allowed to happen? A buyer who says "it has to stay in our region" may mean either or both.</p>
+
+            <h2>Providers sell the same requirement differently</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Where you buy</th><th scope="col">How processing is pinned</th><th scope="col">Price against global</th><th scope="col">What to check</th></tr></thead>
+            <tbody>
+            <tr><td>Claude API</td><td data-label="How processing is pinned"><a href="https://platform.claude.com/docs/en/manage-claude/data-residency" target="_blank" rel="noopener"><code>inference_geo: "us"</code></a></td><td data-label="Price against global">1.1 times</td><td data-label="What to check">No EU option</td></tr>
+            <tr><td>OpenAI API</td><td data-label="How processing is pinned"><a href="https://developers.openai.com/api/docs/guides/data-residency" target="_blank" rel="noopener">Regional endpoint</a></td><td data-label="Price against global">10% uplift on eligible newer models</td><td data-label="What to check">Some regions offer storage only</td></tr>
+            <tr><td>Amazon Bedrock</td><td data-label="How processing is pinned"><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html" target="_blank" rel="noopener">In-Region or geographic inference</a></td><td data-label="Price against global"><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html" target="_blank" rel="noopener">About 10% higher</a> on some models</td><td data-label="What to check">Whether your Region offers it for your model</td></tr>
+            <tr><td>Microsoft Foundry</td><td data-label="How processing is pinned"><a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types" target="_blank" rel="noopener">Data Zone or Standard deployment</a></td><td data-label="Price against global">Data Zone 10% or 20% higher on GPT-6 models</td><td data-label="What to check">Model list and price per zone</td></tr>
+            <tr><td>Google Cloud</td><td data-label="How processing is pinned"><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noopener"><code>us</code> or <code>eu</code> endpoint</a></td><td data-label="Price against global"><a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">10% higher</a></td><td data-label="What to check">Gemini outside the US and EU needs reserved capacity</td></tr>
+            </tbody>
+            </table>
+
+            <p>Anthropic's <a href="https://platform.claude.com/docs/en/manage-claude/data-residency" target="_blank" rel="noopener">residency page</a> offers only <code>us</code> and <code>global</code> for inference, on Claude 4.6 and later models, and only <code>us</code> for stored workspace data. A buyer who needs processing in Europe therefore cannot get it from this setting on the direct API. A cloud platform does not always fill that gap. On December 25, 2026, four days after launch, AWS's <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html" target="_blank" rel="noopener">model card for Claude Opus 5.6</a> showed only global routing in Frankfurt, Ireland, Paris and London.</p>
+
+            <p>OpenAI <a href="https://developers.openai.com/api/docs/guides/data-residency" target="_blank" rel="noopener">separates regional storage from regional processing</a>. As of December 24, 2026, its guide lists both for the United States, Europe, Australia, Japan, India and the United Arab Emirates, but storage only for Canada, Singapore, South Korea and the United Kingdom. For Australia, India and Japan it names only <code>gpt-6-luna</code> for regional processing, without the tools that OpenAI hosts. Customers must contact sales to become eligible, the 10% uplift applies to eligible models released on or after March 5, 2026, and system data such as account and usage data may leave the region.</p>
+
+            <p>On Microsoft Foundry, data at rest stays in the chosen Azure geography, but a Global deployment <a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types" target="_blank" rel="noopener">may process prompts in any Azure region</a>. Data Zone deployments keep processing inside a Microsoft-defined zone (US, EU or Asia Pacific), and Standard and Regional Provisioned types keep it within the chosen Azure geography. The premium varies by model and zone. Microsoft's <a href="https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/gpt-6-2-astra-and-gpt-6-2-sol-now-generally-available-in-microsoft-foundry/4574122" target="_blank" rel="noopener">price table for GPT-6.2</a>, published on November 17, 2026, puts the US zone 10% above Global and the EU and Asia Pacific zones 20% above it. The <a href="https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/gpt-6-3-astra-is-broadly-available-in-microsoft-foundry/4582566" target="_blank" rel="noopener">one for GPT-6.3 Astra</a>, from December 15, puts all three at 10%.</p>
+
+            <p>On December 25, 2026, Google's <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">model price list</a> showed non-global prices 10% above global ones wherever it listed both. Outside the US and EU, though, its <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noopener">residency page</a> says regional online processing of Gemini "requires Single Zone Provisioned Throughput", which is capacity bought for one week to one year and not by the token.</p>
+
+            <h2>What the premium does to a quote</h2>
+
+            <p>Suppose a pilot grows into a service whose token bill at global list prices is $20,000 a month. At 1.1 times, the same traffic costs $22,000, which is $24,000 more over a year. At 1.2 times, the extra cost doubles to $48,000 a year.</p>
+
+            <p>Either sum is easier to handle in the first quote than late in the sale. If the estimate assumed global prices and the security review then rules out global processing, the price has to be redone, and possibly the model choice too. Put the residency assumption in the quote as a line of its own, so the buyer can confirm or reject it.</p>
+
+            <h2>Checks before you name a model</h2>
+
+            <p>For any provider, get written answers to these before quoting.</p>
+
+            <ul>
+            <li>Which countries may store the data, and which may process it? OpenAI's <a href="https://developers.openai.com/api/docs/guides/data-residency" target="_blank" rel="noopener">Europe region</a> includes Switzerland, Google's <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noopener"><code>eu</code> endpoint</a> excludes it, and Microsoft's <a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types" target="_blank" rel="noopener">EU Data Zone</a> can include it.</li>
+            <li>Is the exact model offered that way, including the fallback model?</li>
+            <li>Do the features in the design, such as batch jobs, hosted tools or file handling, work under the regional option?</li>
+            <li>Which data, such as logs or account records, falls outside the promise?</li>
+            </ul>
+
+            <p>Then enforce the answer in configuration. A Claude workspace can <a href="https://platform.claude.com/docs/en/manage-claude/data-residency" target="_blank" rel="noopener">restrict where inference may run</a>, and AWS documents a <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html" target="_blank" rel="noopener">service control policy that denies global inference</a>. On Foundry, an <a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types" target="_blank" rel="noopener">Azure Policy</a> with the <code>deny</code> effect can block new deployments of each type that processes data globally. It <a href="https://learn.microsoft.com/azure/governance/policy/concepts/effect-deny" target="_blank" rel="noopener">only flags existing ones</a>.</p>
+
+            <p>A regional setting does not by itself make a system compliant with a privacy law or a sector rule. It answers where processing happens, and the buyer's legal and security teams still have to decide whether that is enough.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="fine-tuning-eu-ai-act-model-provider.html">Fine-tuning a model rarely makes you its provider under the EU AI Act</a></li>
+                <li><a href="ai-output-indemnity-has-conditions.html">AI output indemnity depends on how you build the product</a></li>
+                <li><a href="check-iso-42001-certificate-scope.html">An ISO 42001 certificate only covers what its scope names</a></li>
+                <li><a href="size-ai-pilot-for-peak-rate-limits.html">The same AI traffic counts differently against each provider's limits</a></li>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

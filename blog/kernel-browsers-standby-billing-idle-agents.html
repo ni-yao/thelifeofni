@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kernel's idle browsers are free only when nothing is connected | Ni Yao</title>
+    <meta name="description" content="How Kernel bills cloud browsers for AI agents, what keeps a session active, and what 1,000 agent tasks would cost with and without disconnecting.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/kernel-browsers-standby-billing-idle-agents">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/kernel-browsers-standby-billing-idle-agents">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Kernel's idle browsers are free only when nothing is connected">
+    <meta property="og:description" content="How Kernel bills cloud browsers for AI agents, what keeps a session active, and what 1,000 agent tasks would cost with and without disconnecting.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T08:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Kernel's idle browsers are free only when nothing is connected</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T08:57:00-05:00">December 25, 2026, <span class="clock">8:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Kernel rents out cloud web browsers for AI agents to use, and it stops charging when a browser goes idle. Idle has a narrow meaning, though: an agent that keeps its automation library connected while a model thinks is still paying, so check how your agent handles connections before you estimate the bill.</p>
+
+            <p>The company <a href="https://www.kernel.sh/blog/series-b-announcement" target="_blank" rel="noopener">announced a $60 million Series B</a> on December 1, 2026, led by Lightspeed Venture Partners at a $600 million valuation. It says it has created browsers for more than 4,000 companies, including Vercel, Vanta and Cash App, and that it helps agents identify themselves to websites, log in without showing secrets to the model, and pay. The basic product is simpler. Your code asks for a browser, drives it (for example with the Playwright automation library) and deletes it when the job ends.</p>
+
+            <h2>A connected client keeps the meter running</h2>
+
+            <p>Kernel calls the idle state standby: the browser keeps its state and incurs no usage cost. The switch can <a href="https://www.kernel.sh/docs/browsers/standby" target="_blank" rel="noopener">start after ten seconds without activity</a>, and billing runs until it completes, which may take several more seconds. Activity includes any connected client that uses the Chrome DevTools Protocol (the control channel behind Playwright and Puppeteer) or WebDriver, an open live view for watching the screen, an open telemetry stream, and a click or screenshot request in progress. GPU-accelerated browsers never enter standby.</p>
+
+            <p>Disconnecting has a catch. A browser's deletion timer <a href="https://www.kernel.sh/docs/browsers/termination" target="_blank" rel="noopener">starts when it enters standby</a> and defaults to 60 seconds. If your agent disconnects and then waits two minutes for a person to approve a step, the browser will be gone. You can raise the timeout to 72 hours. Kernel also notes that <code>browser.close()</code> in Playwright or Puppeteer does not delete the browser.</p>
+
+            <h2>What 1,000 ten-minute tasks cost</h2>
+
+            <p>Kernel lists <a href="https://www.kernel.sh/docs/info/pricing" target="_blank" rel="noopener">per-second rates</a> that come to about $0.06 an hour for a headless browser (no on-screen display), $0.48 for a headful one (full display, the default) and $2.88 for headful with a GPU, which needs the Start-Up or Enterprise plan. The Free plan has no monthly fee and includes $5 of usage credit; Hobbyist costs $30 a month and includes $10. Both charge for usage beyond that.</p>
+
+            <p>Suppose an agent runs 1,000 tasks a month, each lasting 10 minutes. In one design it stays connected throughout. In the other it connects only to act, for 2 minutes in total across five bursts, and each disconnect adds the 10-second idle wait. That makes 170 billed seconds per task, before the few seconds each switch takes.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Browser and design</th><th scope="col">Usage before credit</th><th scope="col">Bill on Free</th><th scope="col">Bill on Hobbyist</th></tr></thead>
+            <tbody>
+            <tr><td>Headless, always connected</td><td data-label="Usage before credit">$10.00</td><td data-label="Bill on Free">$5.00</td><td data-label="Bill on Hobbyist">$30.00</td></tr>
+            <tr><td>Headless, disconnects between bursts</td><td data-label="Usage before credit">$2.83</td><td data-label="Bill on Free">$0.00</td><td data-label="Bill on Hobbyist">$30.00</td></tr>
+            <tr><td>Headful, always connected</td><td data-label="Usage before credit">$80.00</td><td data-label="Bill on Free">$75.00</td><td data-label="Bill on Hobbyist">$100.00</td></tr>
+            <tr><td>Headful, disconnects between bursts</td><td data-label="Usage before credit">$22.67</td><td data-label="Bill on Free">$17.67</td><td data-label="Bill on Hobbyist">$42.67</td></tr>
+            </tbody>
+            </table>
+
+            <p>For headless work at this volume, your choice of plan matters more than your connection handling. For headful work, disconnecting saves more than half the bill on either plan, provided you raise the timeout above the longest pause.</p>
+
+            <h2>Standby still occupies a slot</h2>
+
+            <p>Plans also cap how many browsers can exist at once: <a href="https://www.kernel.sh/pricing" target="_blank" rel="noopener">5 on Free, 10 on Hobbyist and 150 on the $200 Start-Up plan</a>, where paid packs can raise it to 500. <a href="https://www.kernel.sh/docs/browsers/concurrency-and-limits" target="_blank" rel="noopener">Browsers in standby count toward that cap</a>, as does every reserved place in a pool (a set of browsers kept ready), used or not. A request beyond it returns an HTTP 429 error. An agent that parks browsers for hours to stay logged in can run out of slots while paying almost no usage. A <a href="https://www.kernel.sh/docs/browsers/profiles" target="_blank" rel="noopener">saved profile</a>, which loads cookies and site data into a new browser, can avoid that.</p>
+
+            <h2>What to compare and ask before buying</h2>
+
+            <p>Browserbase, a competitor, lists <a href="https://docs.browserbase.com/account/billing/plans" target="_blank" rel="noopener">a $20 Developer plan</a> with 100 browser hours, then $0.12 an hour, 25 concurrent browsers and sessions of up to six hours. The always-connected example above, about 167 hours, would come to about $28 there. That ignores browser memory, speed and success on difficult sites, so test both with your own pages.</p>
+
+            <p>Kernel warns that <a href="https://www.kernel.sh/docs/browsers/headless" target="_blank" rel="noopener">a single heavy page can exhaust</a> the 1 GB of memory that a headless browser gets by default. Ask what the 2 GB and 4 GB options cost: the listed rates match its price per gigabyte-second at the default sizes (1 GB headless, 8 GB headful), so more memory probably costs more. If you handle health data, Kernel signs a HIPAA business associate agreement <a href="https://www.kernel.sh/docs/info/pricing" target="_blank" rel="noopener">only on Enterprise</a>. Then run one real task and compare the active time Kernel reports with the seconds your agent was actually clicking.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="pi-coding-agent-runs-without-permission-prompts.html">Pi has no built-in permission system, so plan the sandbox first</a></li>
+                <li><a href="vapi-voice-agent-limits-before-you-buy.html">Size Vapi's call lines before a voice agent answers your phones</a></li>
+                <li><a href="coval-voice-agent-testing-questions.html">Before buying Coval, price the repeat calls your pass rate needs</a></li>
+                <li><a href="devin-what-pauses-when-budget-runs-out.html">Before buying Devin, find out what pauses when the budget runs out</a></li>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
