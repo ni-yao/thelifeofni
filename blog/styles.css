@@ -150,9 +150,10 @@ a:hover {
     margin-bottom: clamp(2rem, 4vw, 3rem);
 }
 
+/* The byline runs down beside the text, so a tall byline does not push the text apart. */
 .article > .post-meta {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 2 / span 30;
 }
 
 .post-meta {
@@ -161,6 +162,12 @@ a:hover {
 
 .post-meta span {
     display: block;
+}
+
+.post-meta .disclosure {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
 }
 
 .article h2,
@@ -415,6 +422,10 @@ details .comparison-table td {
     border-top: 1px solid var(--line);
 }
 
+.by-month {
+    margin-left: 0;
+}
+
 /* The list of posts */
 .lead {
     max-width: var(--text);
@@ -461,6 +472,23 @@ details .comparison-table td {
     max-width: 40rem;
 }
 
+/* The list of topics on the blog's front page */
+.topic h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.topic a {
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.topic .row-body {
+    max-width: 48rem;
+}
+
 @media (max-width: 1100px) {
     .article {
         display: block;
@@ -473,6 +501,11 @@ details .comparison-table td {
     .post-meta span {
         display: inline-block;
         margin-right: 1rem;
+    }
+
+    .post-meta .disclosure {
+        display: block;
+        margin: 0.25rem 0 0;
     }
 
     .article > .post-meta + *,

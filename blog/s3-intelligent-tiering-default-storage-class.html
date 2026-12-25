@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S3 Intelligent-Tiering as a default does not move existing objects | Ni Yao</title>
+    <meta name="description" content="The new S3 bucket default applies only to later writes. How copies, replicas and small objects behave, and what to check first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/s3-intelligent-tiering-default-storage-class">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/s3-intelligent-tiering-default-storage-class">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="S3 Intelligent-Tiering as a default does not move existing objects">
+    <meta property="og:description" content="The new S3 bucket default applies only to later writes. How copies, replicas and small objects behave, and what to check first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>S3 Intelligent-Tiering as a default does not move existing objects</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Amazon S3 (Simple Storage Service), the AWS object store, can now <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class/" target="_blank" rel="noopener">use Intelligent-Tiering as a general purpose bucket's default storage class</a>, the price and performance class an object gets when the upload does not name one. AWS announced it on November 29, 2026, for all regions. It is easy to read this as moving a bucket to cheaper storage. It does nothing to what is already there: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html" target="_blank" rel="noopener">only objects written after the change use the default</a>.</p>
+
+            <h2>Some writes ignore the default, and copies may surprise you</h2>
+            <p>Intelligent-Tiering watches how often each object is read and moves idle ones to cheaper tiers. The default applies to an upload only when the request lacks the <code>x-amz-storage-class</code> header. The <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html" target="_blank" rel="noopener">documentation on default storage classes</a> leads to the following outcomes.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Write</th><th scope="col">Storage class it gets</th></tr></thead>
+            <tbody>
+            <tr><td>Upload with no storage class named</td><td data-label="Storage class it gets">The bucket default</td></tr>
+            <tr><td>Upload that names a class</td><td data-label="Storage class it gets">The named class</td></tr>
+            <tr><td>Copy with no class named</td><td data-label="Storage class it gets">The destination default, not the source object's class</td></tr>
+            <tr><td>Replica from another bucket</td><td data-label="Storage class it gets">The source class or the class set in the replication rule</td></tr>
+            <tr><td>Multipart upload already in progress</td><td data-label="Storage class it gets">The class in force when it started</td></tr>
+            <tr><td>AWS service that names its own class</td><td data-label="Storage class it gets">The class the service chose</td></tr>
+            </tbody>
+            </table>
+            <p>The copy row deserves a test. A batch job that copies objects without naming a class can change their class at the destination. If you need to keep the source class, <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html" target="_blank" rel="noopener">specify it in the request</a>. To move objects that are already in the bucket, use an <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html" target="_blank" rel="noopener">S3 Lifecycle rule that transitions them</a>, for which S3 <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">charges per request</a>.</p>
+
+            <h2>Small and busy objects gain little or nothing</h2>
+            <p>An object moves to the Infrequent Access tier after <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html" target="_blank" rel="noopener">30 consecutive days without access</a>, and to Archive Instant Access after 90. Reading it moves it <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html" target="_blank" rel="noopener">back to Frequent Access</a>. There are <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html" target="_blank" rel="noopener">no retrieval charges</a> and no charges for moves between tiers, but there is a <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html" target="_blank" rel="noopener">monthly monitoring and automation charge per object</a>, <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">except for those under 128 KB</a>.</p>
+            <p>Objects under 128 KB are <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html" target="_blank" rel="noopener">never tiered and stay in Frequent Access</a>. A bucket full of small log fragments or thumbnails therefore has little to gain. Larger objects read every few days never sit idle for 30 days, so you pay for the monitoring and they never reach a cheaper tier. The buckets that benefit hold larger objects whose future use you cannot predict, such as data lake files, user uploads or old build outputs.</p>
+            <p>If you already know the pattern, a lifecycle rule to a specific class may serve better than paying to have it discovered. Compare on your own object count and size distribution, using the rates for your region. For example, suppose a bucket holds 10 million objects and nine in ten are under 128 KB. Only the remaining one million can ever move to a cheaper tier, and if those few large objects also hold most of the bytes, the change may still pay off. Count bytes and objects separately.</p>
+
+            <h2>Check before you change a production bucket</h2>
+            <p>Look at the size distribution and at how old objects are when last read. Then find the writers that set a storage class explicitly, since the default will not affect them. After the change, read the storage class of a few newly written objects from each writer to confirm that it matches what you expected. Setting the default is one command, and it requires the <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html" target="_blank" rel="noopener"><code>s3:PutBucketDefaultStorageClass</code> permission</a>.</p>
+            <pre class="code-block"><code>aws s3api put-bucket-default-storage-class \
+  --bucket amzn-s3-demo-bucket1 \
+  --default-storage-class-configuration DefaultStorageClass=INTELLIGENT_TIERING
+</code></pre>
+            <p>AWS offers the setting <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-intelligent-tiering-default-storage-class/" target="_blank" rel="noopener">at no charge beyond normal Intelligent-Tiering pricing</a>. The two deeper archive tiers, Archive Access and Deep Archive Access, are a <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html" target="_blank" rel="noopener">separate opt-in for data that can be fetched asynchronously</a>. The default storage class does not switch them on. Check whether the bucket already has <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-intelligent-tiering.html" target="_blank" rel="noopener">an archive configuration</a>, though. Objects that arrive through the new default can fall under it, and once archived they need a restore before anyone can read them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="lambda-30-minute-timeout-limits.html">Lambda's 30-minute timeout does not lift your callers' own limits</a></li>
+                <li><a href="rds-postgresql-14-end-of-support.html">RDS PostgreSQL 14 starts costing extra on March 1, 2027</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

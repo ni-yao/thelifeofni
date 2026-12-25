@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check your resolvers before the old DNSSEC root key is revoked | Ni Yao</title>
+    <meta name="description" content="Root key 20326 is scheduled for revocation on January 11, 2027. How to confirm that validating resolvers and old images trust key 38696.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/dnssec-root-key-rollover">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/dnssec-root-key-rollover">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check your resolvers before the old DNSSEC root key is revoked">
+    <meta property="og:description" content="Root key 20326 is scheduled for revocation on January 11, 2027. How to confirm that validating resolvers and old images trust key 38696.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check your resolvers before the old DNSSEC root key is revoked</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>If you run a DNSSEC-validating resolver, confirm now that it trusts the new root key, 38696, and, if it updates its trust anchor file by itself, that it can still write to that file. The old key, 20326, is <a href="https://www.iana.org/dnssec/files" target="_blank" rel="noopener">scheduled to be revoked on January 11, 2027</a> and removed from the root zone on March 22, 2027. DNSSEC signs DNS answers, and a validating resolver traces those signatures back to a locally stored copy of the root's public key, called a trust anchor.</p>
+            <h2>The signing switch already happened</h2>
+            <p>The new key, KSK-2024 (KSK means key signing key), was <a href="https://www.icann.org/en/blogs/details/preparing-for-the-root-zone-ksk-rollover-what-you-need-to-know-27-07-2026-en" target="_blank" rel="noopener">first published in the root zone on January 11, 2025</a>, and the root <a href="https://www.iana.org/news/2026/root-zone-begins-using-new-ksk-2026" target="_blank" rel="noopener">began signing with it on October 11, 2026</a>. ICANN, which coordinates the root zone, <a href="https://www.icann.org/en/announcements/details/icann-reports-root-zone-ksk-rollover-completed-as-planned-15-10-2026-en" target="_blank" rel="noopener">reported on October 15</a> that the change was completed, with reports of issues on a limited number of systems that it was still assessing.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Root zone event</th><th scope="col">What to check</th></tr></thead>
+            <tbody>
+            <tr><td>January 11, 2025</td><td data-label="Root zone event">Key 38696 appears</td><td data-label="What to check">Resolvers can start learning it</td></tr>
+            <tr><td>October 11, 2026</td><td data-label="Root zone event">Key 38696 starts signing</td><td data-label="What to check">Validation depends on trusting it</td></tr>
+            <tr><td>January 11, 2027</td><td data-label="Root zone event">Key 20326 is revoked</td><td data-label="What to check">Trust stores should drop it cleanly</td></tr>
+            <tr><td>March 22, 2027</td><td data-label="Root zone event">Key 20326 is removed</td><td data-label="What to check">Static configs no longer need the old entry</td></tr>
+            </tbody>
+            </table>
+            <h2>Revocation is permanent for a resolver that sees it</h2>
+            <p>Many resolvers maintain the anchor automatically using the method in <a href="https://www.rfc-editor.org/rfc/rfc5011" target="_blank" rel="noopener">RFC 5011</a>. Revocation is signaled by a flag on the old key. A resolver that validates that signal must stop using the key as an anchor, and the RFC calls the revocation immediate and permanent.</p>
+            <p>For a healthy resolver this should pass unnoticed, because it already relies on 38696. The weak spot is a system that learned the new key while running and would lose it if rebuilt from an old image. Automatic learning of a new key <a href="https://www.rfc-editor.org/rfc/rfc5011" target="_blank" rel="noopener">takes at least 30 days</a> of seeing it, and the resolver has to be able to save what it learned. ICANN <a href="https://www.icann.org/en/blogs/details/preparing-for-the-root-zone-ksk-rollover-what-you-need-to-know-27-07-2026-en" target="_blank" rel="noopener">tells administrators to verify by hand</a> rather than assume the update worked. If the key is missing, it says to check that automatic updates are on and that the resolver can write to its storage directory.</p>
+            <p>My advice is to look hardest at things that start from an old copy: virtual machine images, container images, appliances and recovery sites that are powered up rarely. A fresh instance whose only anchor is 20326 cannot validate a root that 20326 no longer signs.</p>
+            <h2>How to read the trust anchors</h2>
+            <p>The command depends on the software. In each case, look for key tag 38696.</p>
+            <ul>
+            <li>On BIND, <code>rndc secroots</code> writes the current anchors to a file, and <a href="https://kb.isc.org/docs/aa-01525" target="_blank" rel="noopener">ISC documents <code>rndc managed-keys status</code></a> for version 9.11 and later. ISC also warns that anchors configured as <code>trusted-keys</code> only change when you edit them, and <a href="https://kb.isc.org/docs/916-dnssec-validation-automatic-trust-anchor-management" target="_blank" rel="noopener">the same goes for <code>static-key</code></a> in newer versions.</li>
+            <li>On Unbound, read the <code>root.key</code> file, where <a href="https://icann.org/dns-resolvers-checking-current-trust-anchors" target="_blank" rel="noopener">ICANN's checking guide</a> says a usable key is marked <code>VALID</code>.</li>
+            <li>On PowerDNS Recursor, the same guide gives <code>rec_control get-tas</code>.</li>
+            <li>On Windows Server, it gives <code>Get-DnsServerTrustAnchor -Name .</code> in PowerShell.</li>
+            </ul>
+            <p>That guide was written for the previous rollover, so the key tags in its sample output are older ones. The commands are what you want from it.</p>
+            <p>If 38696 is missing, fix that before anything else, using your vendor's current package or the anchor file that <a href="https://www.iana.org/dnssec/files" target="_blank" rel="noopener">IANA publishes</a>. ICANN warns that a validating resolver without the new key faces <a href="https://www.icann.org/en/blogs/details/preparing-for-the-root-zone-ksk-rollover-what-you-need-to-know-27-07-2026-en" target="_blank" rel="noopener">total resolution failure</a>. If you only forward queries to a provider's resolver and do not validate locally, the anchor is the provider's job, and your check is to find out which of your systems do validate.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a></li>
+                <li><a href="tls-certificate-100-day-limit.html">New public TLS certificates drop to 100 days on March 15, 2027</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

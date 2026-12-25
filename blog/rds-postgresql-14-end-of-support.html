@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RDS PostgreSQL 14 starts costing extra on March 1, 2027 | Ni Yao</title>
+    <meta name="description" content="RDS standard support for PostgreSQL 14 ends February 28, 2027. Extended Support costs, dates and what to check before then.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/rds-postgresql-14-end-of-support">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/rds-postgresql-14-end-of-support">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="RDS PostgreSQL 14 starts costing extra on March 1, 2027">
+    <meta property="og:description" content="RDS standard support for PostgreSQL 14 ends February 28, 2027. Extended Support costs, dates and what to check before then.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>RDS PostgreSQL 14 starts costing extra on March 1, 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Amazon Relational Database Service (RDS) <a href="https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html" target="_blank" rel="noopener">ends standard support for PostgreSQL 14 on February 28, 2027</a>. From March 1, a database still on version 14 is <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-overview.html" target="_blank" rel="noopener">enrolled by default in RDS Extended Support</a> (paid security and critical fixes for an old major version) and billed for every virtual CPU (vCPU) on top of its normal price. The PostgreSQL community's own support for version 14 <a href="https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html" target="_blank" rel="noopener">ended on November 12, 2026</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">RDS for PostgreSQL 14 milestone</th><th scope="col">Date</th></tr></thead>
+            <tbody>
+            <tr><td>End of RDS standard support</td><td data-label="Date">February 28, 2027</td></tr>
+            <tr><td>Extended Support year 1 price starts</td><td data-label="Date">March 1, 2027</td></tr>
+            <tr><td>Higher year 3 price starts</td><td data-label="Date">March 1, 2029</td></tr>
+            <tr><td>End of Extended Support</td><td data-label="Date">February 28, 2030</td></tr>
+            </tbody>
+            </table>
+            <p>These dates are from the <a href="https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html" target="_blank" rel="noopener">RDS release calendar</a>. Aurora, the AWS database with its own storage layer, is not covered here. Minor versions can also leave standard support before their major version does, so the calendar is worth reading for the exact 14.x release you run, not only for the number 14.</p>
+
+            <h2>A standby doubles the surcharge</h2>
+            <p>The charge is per vCPU-hour, and it <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html" target="_blank" rel="noopener">applies to the standby in a Multi-AZ deployment</a> (a second copy kept in another Availability Zone). Read replicas <a href="https://aws.amazon.com/rds/postgresql/pricing/" target="_blank" rel="noopener">are charged too</a>. The same pricing page gives an example for PostgreSQL 12 in US East (Ohio): $0.100 per vCPU-hour in the first two years and $0.200 in the third.</p>
+            <p>Suppose a version 14 database in Ohio has 4 vCPUs and one standby, so 8 vCPUs are billable, and assume that the example rates apply to it. A year has 8,760 hours.</p>
+            <pre class="code-block"><code>years 1 and 2: 8 vCPU x 8,760 h x $0.10 = $7,008 a year
+year 3:        8 vCPU x 8,760 h x $0.20 = $14,016 a year
+all 3 years:   about $28,000, before the instance itself
+</code></pre>
+            <p>The price <a href="https://aws.amazon.com/rds/postgresql/pricing/" target="_blank" rel="noopener">depends on the region and the engine version</a>, so run the same multiplication with your own rate and add any read replicas. Set the yearly figure against the engineering time an upgrade needs. A small development database may be cheaper to move now than to discuss, while a large application that cannot be retested by March may justify paying for some months.</p>
+
+            <h2>Find the instances, then decide before the date</h2>
+            <p>List version 14 instances in each region you use. In the last column, <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-viewing.html" target="_blank" rel="noopener"><code>open-source-rds-extended-support</code> means enrolled</a>.</p>
+            <pre class="code-block"><code>aws rds describe-db-instances \
+  --query "DBInstances[?Engine=='postgres' &amp;&amp;
+    starts_with(EngineVersion, '14')].
+    [DBInstanceIdentifier, MultiAZ, EngineLifecycleSupport]" \
+  --output table</code></pre>
+            <p>Upgrading is the way to stop paying while keeping the database. The surcharge <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html" target="_blank" rel="noopener">stops automatically once you move to a version in standard support</a> or delete the database. Do the upgrade on a restored copy first, and check that your extensions, drivers and query plans behave. Version 15 has its own end of standard support on <a href="https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html" target="_blank" rel="noopener">February 29, 2028</a>, so moving only one version buys a year before the same exercise returns. I would aim higher if the application allows it.</p>
+
+            <h2>Opting out can upgrade you on the spot</h2>
+            <p>You can decline Extended Support by setting <code>EngineLifecycleSupport</code> to <code>open-source-rds-extended-support-disabled</code> through the <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html" target="_blank" rel="noopener">AWS command line or API</a>. Treat that as a decision to upgrade, not as a way to keep version 14 for free. Once the date has passed, RDS <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-overview.html" target="_blank" rel="noopener">schedules an upgrade to the latest major version in standard support</a>, which can start immediately and involves downtime. If that upgrade fails, RDS rolls back, enrolls the database and charges you after all. A major upgrade you did not rehearse can break the application.</p>
+            <p>The same setting matters for automation. A script or template that restores a version 14 snapshot after the date <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-restoring-db-instance.html" target="_blank" rel="noopener">enables Extended Support unless told otherwise</a>, and the surcharge comes back with the database. With the setting disabled, RDS <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-overview.html" target="_blank" rel="noopener">tries to upgrade the restored database</a> instead, which is a poor surprise during an outage. For disaster recovery I would leave it enabled and pay until you can upgrade. A rehearsal before March 2027 will not show this difference, because version 14 is still in standard support until then.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="lambda-30-minute-timeout-limits.html">Lambda's 30-minute timeout does not lift your callers' own limits</a></li>
+                <li><a href="s3-intelligent-tiering-default-storage-class.html">S3 Intelligent-Tiering as a default does not move existing objects</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

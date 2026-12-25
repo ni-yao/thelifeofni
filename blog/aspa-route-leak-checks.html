@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASPA can catch route leaks that origin validation lets through | Ni Yao</title>
+    <meta name="description" content="How ASPA records expose a BGP route leak step by step, what to list in your own record, and how far deployment has come.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/aspa-route-leak-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/aspa-route-leak-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="ASPA can catch route leaks that origin validation lets through">
+    <meta property="og:description" content="How ASPA records expose a BGP route leak step by step, what to list in your own record, and how far deployment has come.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>ASPA can catch route leaks that origin validation lets through</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>Route origin validation, the best known use of RPKI, can pass a leaked route as valid because the origin is still correct. ASPA, short for Autonomous System Provider Authorization, lets other networks judge the path too. RPKI is a system of signed records about who may use internet addresses and network numbers, and an autonomous system (AS) is one network with its own number in BGP, the protocol that carries routes between networks.</p>
+            <p>A route origin authorization says which AS may originate a prefix, and it <a href="https://blog.apnic.net/2026/07/09/aspa-at-apnic-strengthening-bgp-path-validation/" target="_blank" rel="noopener">does not protect the AS path</a>. An ASPA is a second kind of record, in which a customer AS <a href="https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification-34" target="_blank" rel="noopener">lists the provider ASes it has</a>.</p>
+            <h2>How one leaked route gets caught</h2>
+            <p>Suppose AS64500 buys transit, meaning paid reachability to the rest of the internet, from two providers, AS64501 and AS64502. A configuration mistake makes AS64500 pass a route learned from AS64501 on to AS64502. Traffic from AS64502 toward that destination may now cross the customer's links.</p>
+            <p>AS64502 receives the route from its own customer. A route arriving that way should only ever have climbed from customer to provider, so <a href="https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification-34" target="_blank" rel="noopener">the draft applies its upstream check</a> to every step of the path. The step from AS64501 to AS64500 would be legitimate only if AS64500 were a provider of AS64501. AS64501's ASPA does not list it, so the path is Invalid.</p>
+            <p>The record that exposes this leak belongs to AS64501, whose route was leaked, not to the network that made the mistake. If AS64501 has published nothing, the result is Unknown unless another record on the path contradicts it. Publishing your own ASPA therefore mostly helps others judge paths that run through your relationships, and the protection grows as more networks publish.</p>
+            <p>The draft recommends that an Invalid route be left out of route selection, while the router keeps it so that it can be checked again if the records change.</p>
+            <h2>A provider missing from your list can get your routes dropped</h2>
+            <p>The draft, <a href="https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification-34" target="_blank" rel="noopener">version 34 dated December 17, 2026</a>, requires the list to hold every provider, whether it carries IPv4, IPv6 or both, and also any non-transparent route server you use. That is an exchange point server that puts its own AS number into the path. RIPE NCC, the address registry for Europe and nearby regions, warns that if you leave out an upstream, networks checking ASPA <a href="https://labs.ripe.net/author/tim_bruijnzeels/aspa-in-the-rpki-dashboard-a-new-layer-of-routing-security/" target="_blank" rel="noopener">may drop paths through it</a>. Do not list peers or customers, unless the same network also sells you transit.</p>
+            <p>So tie the record to your procurement process. Add a new transit provider to the ASPA before sending traffic that way. The draft recommends listing backup and DDoS mitigation providers in advance too. An AS with no transit providers and no non-transparent route server registers AS0.</p>
+            <h2>What you can do now and what is still missing</h2>
+            <p>Records can already be created. APNIC, the Asia Pacific registry, says it has <a href="https://blog.apnic.net/2026/07/09/aspa-at-apnic-strengthening-bgp-path-validation/" target="_blank" rel="noopener">added ASPA to MyAPNIC and its registry API</a>, and that RIPE NCC and ARIN also support it. RIPE NCC offers it in its RPKI Dashboard, with a separate test environment.</p>
+            <p>Enforcement is further behind. RIPE NCC's December 2025 article reports support in the BIRD and OpenBGPD routing software and testing in Cisco IOS-XR, and APNIC wrote in July 2026 that little validation was visible on the internet. The specification is still an Internet-Draft <a href="https://datatracker.ietf.org/doc/draft-ietf-sidrops-aspa-verification/" target="_blank" rel="noopener">under review by the IETF's steering group</a>, so it can change.</p>
+            <p>ASPA also has limits by design. The draft says ASPA gives only limited detection when a provider uses forged paths against its own customers, and that changes to AS path prepending (repeating an AS number to make a path look longer) are not noticed. It does not stop your own router from starting a leak, so keep your export filters and consider the Only to Customer attribute (RFC 9234), which the draft says complements ASPA. If you buy transit, a good question for each provider is whether it publishes an ASPA, and whether it checks them on customer sessions.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="dnssec-root-key-rollover.html">Check your resolvers before the old DNSSEC root key is revoked</a></li>
+                <li><a href="tls-certificate-100-day-limit.html">New public TLS certificates drop to 100 days on March 15, 2027</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

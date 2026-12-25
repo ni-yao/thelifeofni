@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A shell sandbox does not contain your whole coding agent | Ni Yao</title>
+    <meta name="description" content="What Claude Code and Codex sandboxes restrict, what runs outside them, and how to contain an agent that works on untrusted code.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/agent-sandbox-network-egress">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/agent-sandbox-network-egress">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A shell sandbox does not contain your whole coding agent">
+    <meta property="og:description" content="What Claude Code and Codex sandboxes restrict, what runs outside them, and how to contain an agent that works on untrusted code.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A shell sandbox does not contain your whole coding agent</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a></span>
+            </div>
+
+            <p>Turning on the shell sandbox in a coding agent limits its commands, not the whole agent. Anthropic's documentation for Claude Code is blunt: <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">Bash sandboxing "isn't a security boundary"</a>, because someone who can choose the commands Claude runs, through a malicious repository for example, can get around it. It still catches mistakes. If the code is untrusted, the limit has to sit around the agent.</p>
+            <p>A sandbox here is a set of restrictions the operating system enforces on a running program. The two that matter are which files it can touch and which network hosts it can reach. Anthropic's engineering post of October 20, 2025 argues that <a href="https://anthropic.com/engineering/claude-code-sandboxing" target="_blank" rel="noopener">each one needs the other</a>: with open network access a hijacked agent can send out your SSH keys, and with an open filesystem it can escape and get network access.</p>
+            <h2>Check what a command can still read</h2>
+            <p>Write restrictions are the visible half. Reads are wider. In Claude Code, sandboxing is off until you enable it, and then commands can read <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">most files you can read</a>. Common cloud and SSH credential folders are hidden from those commands by default (from version 2.1.341, with exceptions in some desktop sessions), but npm, GitHub CLI, Git over HTTPS, Docker and Kubernetes credentials stay readable. So do secrets you exported as environment variables, such as <code>GITHUB_TOKEN</code>. Add deny entries for what the task does not need, or start the agent from a shell that never held those secrets.</p>
+            <h2>Know which parts run outside</h2>
+            <p>Claude Code's file and web tools, command hooks and local MCP servers (programs that give the agent extra tools) <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">run outside the sandbox</a>, so the Read tool can still open the hidden folders unless you add a permission rule that denies it. A command can also be retried outside the sandbox, and in some permission modes that needs no prompt from you. OpenAI's Codex documents a similar boundary: its network proxy filters commands in the sandbox, but <a href="https://learn.chatgpt.com/docs/agent-approvals-security" target="_blank" rel="noopener">not web search, app or connector calls, MCP connections or browser use</a>.</p>
+            <table class="comparison-table text-table"><thead><tr><th scope="col">Question</th><th scope="col">Claude Code</th><th scope="col">Codex, run locally</th></tr></thead><tbody>
+            <tr><td>Network for commands by default</td><td data-label="Claude Code">Allowed-host list starts empty; the permission mode decides about other hosts</td><td data-label="Codex, run locally">Off</td></tr>
+            <tr><td>Writes by default</td><td data-label="Claude Code">Working folders, a temporary folder and a few others</td><td data-label="Codex, run locally">The current folder and temporary folders such as <code>/tmp</code>; Codex recommends read-only where there is no version control</td></tr>
+            <tr><td>Turning protection off</td><td data-label="Claude Code"><code>bypassPermissions</code> lets commands reach new hosts and, with few exceptions, leave the sandbox without a prompt</td><td data-label="Codex, run locally"><code>--yolo</code> removes sandbox and approvals</td></tr>
+            </tbody></table>
+            <p>An allowed-host list is also weaker than it looks. Claude Code's proxy checks hostnames, which the documentation says <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">can leave room for domain fronting</a>, a technique that hides the real destination behind a permitted name. And any permitted service that accepts uploads is a way out, so allow the package mirror you need instead of broad domains.</p>
+            <h2>Contain the whole agent for untrusted code</h2>
+            <p>For a repository you did not write, or an unattended run, put the agent in a container or virtual machine with a network allowlist, which is what <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">Anthropic's reference suggests</a> for limiting everything that runs outside the shell sandbox. Give that machine only the credentials the task requires, short-lived if your systems can issue them, and no route to production.</p>
+            <p>Keep one more path in mind. The same reference says a sandboxed command can write to parts of the repository's <code>.git</code> folder, and planted files there can make Git run programs outside the sandbox later. Treat a repository an agent has worked in as untrusted until you have checked it, or block writes to <code>.git</code> and commit yourself. Codex documents that it keeps <a href="https://learn.chatgpt.com/docs/agent-approvals-security" target="_blank" rel="noopener"><code>.git</code> read-only</a> in its workspace-write mode.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent tools, MCP and security</h2>
+            <ul>
+                <li><a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a></li>
+                <li><a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a></li>
+                <li><a href="topics/agent-tools-and-security.html">All articles in Agent tools, MCP and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

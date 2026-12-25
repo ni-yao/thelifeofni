@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-AZ EBS volumes copy your data but leave failover to you | Ni Yao</title>
+    <meta name="description" content="How EBS multi-AZ volumes replicate across two zones, what you must do to fail over, what is unsupported and what they cost.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ebs-multi-az-volumes-failover">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ebs-multi-az-volumes-failover">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Multi-AZ EBS volumes copy your data but leave failover to you">
+    <meta property="og:description" content="How EBS multi-AZ volumes replicate across two zones, what you must do to fail over, what is unsupported and what they cost.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-24T20:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Multi-AZ EBS volumes copy your data but leave failover to you</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, <span class="clock">8:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Amazon Elastic Block Store (EBS), the block disk service for Amazon EC2 virtual machines, can now keep a synchronous copy of a volume in a second Availability Zone (AZ), a physically separate location inside a region. AWS <a href="https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/" target="_blank" rel="noopener">announced it on November 30, 2026</a> for two SSD volume types, gp3 (general purpose) and io2 (provisioned performance). The data copies itself. Moving your application to it is still your job, because <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">EBS does not fail over automatically</a>.</p>
+
+            <h2>A write waits for both zones</h2>
+            <p>A multi-AZ volume has one volume ID, an active replica in one zone and a standby replica in another. While the two are in sync, EBS <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">acknowledges a write only after both replicas store it</a>, so the recovery point objective (the amount of acknowledged data you can lose) is zero. Reads come from the active side. The standby takes no reads or writes until you fail over.</p>
+            <p>That safety costs write latency. The user guide estimates it as the single-zone latency plus the network round trip between the two zones and a small overhead, and gives an example of <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">at least 900 microseconds for an io2 volume</a> across a pair with a 400 microsecond round trip. A database that flushes to disk on every commit will notice, so benchmark it with your own commit pattern and zone pair.</p>
+
+            <h2>Failover is a sequence you have to own</h2>
+            <p>The switch itself is one API call, <code>FailoverVolumes</code>, which AWS says is <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">designed to finish in under 10 seconds, 99% of the time</a>. Your application recovery time includes everything around it. The <a href="https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/" target="_blank" rel="noopener">AWS runbook</a> comes down to four steps:</p>
+            <ol>
+            <li>Check that the volume reports ready and in sync.</li>
+            <li>Fence the old primary, meaning stop the application and unmount the file system (or stop the instance), so two machines never act as primary.</li>
+            <li>Fail over all the multi-AZ volumes on the instance together.</li>
+            <li>Mount the file system on the standby instance, start the application and redirect clients, for example through DNS.</li>
+            </ol>
+            <p>Step four assumes a second instance exists. You can attach the volume to a standby instance in advance. Without one, you have to launch it during the incident, and the guide warns that <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">EC2 capacity is not guaranteed unless you reserve it</a>.</p>
+            <p>A failure on the standby side behaves differently. The volume stays usable on the active side, replication stops and I/O may pause, typically for up to about 60 seconds. While the copy is behind, <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">a failover request is rejected</a>, so alert on the replication state and not only on disk latency.</p>
+
+            <h2>Check the exclusions and the doubled price first</h2>
+            <p>You choose multi-AZ when you create a volume. To convert an existing one, you snapshot it and create a new volume from the snapshot, and <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">there is no way back to single-AZ in place</a>. Multi-AZ volumes do not work with Auto Scaling groups, Spot Instances, Multi-Attach or Fast Snapshot Restore, among others. The feature is also unavailable in N. California, Bahrain, the UAE, GovCloud and the China regions.</p>
+            <p>Multi-AZ rates are <a href="https://aws.amazon.com/ebs/pricing/" target="_blank" rel="noopener">twice the single-AZ ones in the examples on AWS's pricing page</a>, with cross-zone replication traffic included. At US East (Ohio) rates, a 1,000 GB gp3 volume at default performance costs $80 a month in one zone (1,000 times $0.08) and $160 with multi-AZ (1,000 times $0.16). Rates vary by region, and a standby instance is extra.</p>
+            <p>The feature fits software that runs one writer and has no replication of its own that you are willing to operate. If your database already replicates across zones and promotes a replica automatically, this does not replace that. Keep taking snapshots too: a synchronous copy also copies a bad delete. Snapshots of these volumes <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html" target="_blank" rel="noopener">do not remember the multi-AZ setting</a>, so restore scripts must specify it again.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a></li>
+                <li><a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a></li>
+                <li><a href="lambda-30-minute-timeout-limits.html">Lambda's 30-minute timeout does not lift your callers' own limits</a></li>
+                <li><a href="rds-postgresql-14-end-of-support.html">RDS PostgreSQL 14 starts costing extra on March 1, 2027</a></li>
+                <li><a href="s3-intelligent-tiering-default-storage-class.html">S3 Intelligent-Tiering as a default does not move existing objects</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

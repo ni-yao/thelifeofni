@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog | Ni Yao</title>
-    <meta name="description" content="Posts by Ni Yao on running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
+    <meta name="description" content="Articles by Ni Yao on networking, site reliability, sales engineering, AI agents, technology companies, security incidents and AI models.">
     <link rel="canonical" href="https://thelifeofni.com/blog/">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
@@ -13,7 +13,7 @@
     <meta property="og:url" content="https://thelifeofni.com/blog/">
     <meta property="og:site_name" content="Ni Yao">
     <meta property="og:title" content="Blog | Ni Yao">
-    <meta property="og:description" content="Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.">
+    <meta property="og:description" content="Networking, site reliability, sales engineering and AI agents, with news from technology companies, security incidents, AI models and startups.">
     <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
     <header class="site-header">
@@ -33,7 +33,150 @@
 
     <main class="container">
         <h1>Blog</h1>
-        <p class="lead">Running AI systems in production, with earlier posts on technical leadership, cloud architecture and AWS.</p>
+        <p class="lead">Networking, site reliability, sales engineering and AI agents, with news from technology companies, security incidents, AI models and startups.</p>
+
+        <!-- new articles: start -->
+        <section class="section" aria-labelledby="topics">
+            <h2 id="topics">Topics</h2>
+            <ul class="posts">
+                <li class="row topic">
+                    <h3>Networking</h3>
+                    <p class="row-body">
+                        <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a> (3)
+                    </p>
+                </li>
+                <li class="row topic">
+                    <h3>Sales engineering</h3>
+                    <p class="row-body">
+                        <a href="topics/ai-projects.html">Scoping and selling AI projects</a> (3)
+                    </p>
+                </li>
+                <li class="row topic">
+                    <h3>Agentic development</h3>
+                    <p class="row-body">
+                        <a href="topics/agent-tools-and-security.html">Agent tools, MCP and security</a> (3)
+                    </p>
+                </li>
+                <li class="row topic">
+                    <h3>Company announcements</h3>
+                    <p class="row-body">
+                        <a href="topics/aws.html">AWS</a> (6)
+                    </p>
+                </li>
+            </ul>
+        </section>
+
+        <section class="section" aria-labelledby="latest">
+            <h2 id="latest">Latest articles</h2>
+            <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="aspa-route-leak-checks.html">ASPA can catch route leaks that origin validation lets through</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">A leaked route can carry the right origin. Here is how provider lists expose it, and why a missing entry in yours can hurt.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="ai-acceptance-criteria-survive-model-retirement.html">Acceptance tests for AI have to outlive the model</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">The model you demo will be retired. What Anthropic, Microsoft and AWS promise about notice, and six clauses to put in the statement of work.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="agent-sandbox-network-egress.html">A shell sandbox does not contain your whole coding agent</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Credentials can stay readable and some tools run outside the sandbox. What to check, and when to use a VM.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="cloudformation-proactive-controls-warn-mode.html">CloudFormation's new delete guards only warn until you change them</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">The checks can spot the removal of a table still in use, then let it proceed. The order for switching on Fail mode, and the gaps.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="dnssec-root-key-rollover.html">Check your resolvers before the old DNSSEC root key is revoked</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">The root zone already signs with key 38696. The old key is due to be revoked on January 11, 2027, so check trust anchors and stale images first.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="ai-privacy-review-retention-by-feature.html">A no-training promise does not answer the retention question</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Retention depends on the features you call, not only the provider. What OpenAI and Anthropic document, and what to put in a privacy review.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="prompt-injection-design-limits.html">Limit what an agent can do after it reads untrusted text</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Filters fall to persistent attackers. Four agent designs that contain injected text, and what each still lets through.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="ebs-multi-az-volumes-failover.html">Multi-AZ EBS volumes copy your data but leave failover to you</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">AWS will now mirror a disk into a second zone. The runbook around the one-call failover, and a standby instance, are still yours.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="tls-certificate-100-day-limit.html">New public TLS certificates drop to 100 days on March 15, 2027</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">A worked count of renewals at 200, 100 and 47 days, and what to fix in your automation before March 2027.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="token-cost-estimate-caching-batch.html">A token cost estimate needs a cache hit rate, not only a price list</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">One support desk, one model, five monthly bills. How to work out the numbers, and what to ask before quoting them.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="tool-search-token-math.html">Price tool search against your cache hit rate before counting savings</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">In a worked example, an 85 percent cut in tool tokens is worth $935 a day or $47, depending on what was already cached.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="eks-extended-support-cost.html">EKS charges six times the cluster fee for an old Kubernetes version</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Version 1.34 left standard support on December 2, 2026. What that costs per cluster, and why the opt-out has to be set in advance.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="lambda-30-minute-timeout-limits.html">Lambda's 30-minute timeout does not lift your callers' own limits</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Before raising the setting, check who is waiting for the result, how long your queue hides a message and what a retry now costs.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="rds-postgresql-14-end-of-support.html">RDS PostgreSQL 14 starts costing extra on March 1, 2027</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">The surcharge applies to a Multi-AZ standby too. The dates, a worked bill, how to find affected instances and why opting out needs care.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="s3-intelligent-tiering-default-storage-class.html">S3 Intelligent-Tiering as a default does not move existing objects</a>
+                        <p class="dates"><time datetime="2026-12-24T20:57:00-05:00">December 24, 2026, 8:57 PM ET</time></p>
+                    </div>
+                    <p class="row-body">Which writes pick up the new bucket default, which ignore it, and why buckets of small or busy objects gain little.</p>
+                </li>
+            </ul>
+        </section>
+        <!-- new articles: end -->
 
         <section class="section" aria-labelledby="ai-systems">
             <h2 id="ai-systems">Running AI systems in production</h2>
@@ -41,42 +184,42 @@
                 <li class="row">
                     <div>
                         <a href="llm-slos.html">SLOs for LLM features: page on checks, ticket on sampled quality</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">HTTP success hides many LLM failures. Page on what code can check on every response, and size the quality ticket by how many responses you can judge.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="llm-retry-budgets.html">Give LLM retries a budget, or a short outage can turn into a long one</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">In a simulated LLM outage, three attempts per call kept the service down, and a 10% retry budget brought it back in minutes. Includes a table of which errors to retry.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="agent-tool-idempotency.html">The tool-call ID is the wrong idempotency key for an AI agent</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">A model that tries again after a timeout sends a new tool-call ID, so a check on that ID refunds twice. Save the operation first, then commit it by its own ID.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="eval-sample-size.html">A 50-case eval usually misses a five-point regression</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">How to size an LLM eval set from the drop you need to catch, and why averaging repeat runs finds regressions that a majority vote can hide. With a script.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="opentelemetry-llm-tracing.html">Your HTTP span can't explain a bad LLM call</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">An LLM call can return 200 and still be slow or wrong. These are the trace fields that explain why, and a way to record them while OpenTelemetry's names keep changing.</p>
                 </li>
                 <li class="row">
                     <div>
                         <a href="ai-outage-postmortems.html">Some AI API failures never show up in your error rate</a>
-                        <p class="dates">December 24, 2026</p>
+                        <p class="dates"><time datetime="2026-12-24T18:40:00-05:00">December 24, 2026, 6:40 PM ET</time></p>
                     </div>
                     <p class="row-body">What six postmortems from OpenAI, Google, Microsoft and Anthropic teach an API customer: which fallback fits each failure, and what tells you to use it.</p>
                 </li>
