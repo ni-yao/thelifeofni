@@ -51,8 +51,8 @@
                     <h3>Site reliability</h3>
                     <p class="row-body">
                         <a href="topics/incident-response.html">SLOs, alerting and incident response</a> (11),
-                        <a href="topics/kubernetes.html">Kubernetes and safe deploys</a> (5),
-                        <a href="topics/observability.html">Observability and resilience</a> (5)
+                        <a href="topics/kubernetes.html">Kubernetes and safe deploys</a> (6),
+                        <a href="topics/observability.html">Observability and resilience</a> (6)
                     </p>
                 </li>
                 <li class="row topic">
@@ -74,24 +74,24 @@
                 <li class="row topic">
                     <h3>Company announcements</h3>
                     <p class="row-body">
-                        <a href="topics/microsoft-azure.html">Microsoft Azure</a> (10),
-                        <a href="topics/microsoft-ai.html">Microsoft AI</a> (5),
+                        <a href="topics/microsoft-azure.html">Microsoft Azure</a> (11),
+                        <a href="topics/microsoft-ai.html">Microsoft AI</a> (6),
                         <a href="topics/aws.html">AWS</a> (10),
                         <a href="topics/aws-ai.html">AWS AI</a> (5),
                         <a href="topics/google-cloud.html">Google Cloud</a> (6),
                         <a href="topics/google-cloud-ai.html">Google Cloud AI</a> (6),
                         <a href="topics/nvidia.html">Nvidia</a> (11),
                         <a href="topics/salesforce.html">Salesforce</a> (6),
-                        <a href="topics/cisco.html">Cisco</a> (4),
-                        <a href="topics/cyberark.html">CyberArk</a> (4),
+                        <a href="topics/cisco.html">Cisco</a> (5),
+                        <a href="topics/cyberark.html">CyberArk</a> (5),
                         <a href="topics/palantir.html">Palantir</a> (4),
                         <a href="topics/palo-alto-networks.html">Palo Alto Networks</a> (4),
                         <a href="topics/x-and-xai.html">X and xAI</a> (5),
                         <a href="topics/cloudflare.html">Cloudflare</a> (5),
                         <a href="topics/oracle.html">Oracle</a> (4),
                         <a href="topics/servicenow.html">ServiceNow</a> (5),
-                        <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a> (5),
-                        <a href="topics/crowdstrike.html">CrowdStrike</a> (4)
+                        <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a> (6),
+                        <a href="topics/crowdstrike.html">CrowdStrike</a> (5)
                     </p>
                 </li>
                 <li class="row topic">
@@ -108,13 +108,13 @@
                     <p class="row-body">
                         <a href="topics/openai-models.html">OpenAI</a> (10),
                         <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a> (5),
-                        <a href="topics/open-weight-models.html">Open-weight models</a> (4)
+                        <a href="topics/open-weight-models.html">Open-weight models</a> (5)
                     </p>
                 </li>
                 <li class="row topic">
                     <h3>AI startups</h3>
                     <p class="row-body">
-                        <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a> (4),
+                        <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a> (5),
                         <a href="topics/agent-startups.html">Agents and developer tools</a> (4),
                         <a href="topics/ai-application-startups.html">AI applications and security</a> (4)
                     </p>
@@ -125,6 +125,76 @@
         <section class="section" aria-labelledby="latest">
             <h2 id="latest">Latest articles</h2>
             <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="hpa-scale-to-zero-limits.html">HPA scale to zero works when demand is visible outside the pods</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">The native autoscaler can now remove the last pod. Queue consumers fit, web services need a buffer, and a hand-set zero does not always pause it.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="tail-sampling-num-traces-decision-wait.html">Tail sampling defaults fit about 1,600 new traces a second</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">The OpenTelemetry tail sampler holds 50,000 traces and waits 30 seconds by default. Hold a rate a few percent past 1,600 a second and it judges none. Here is how to size it.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="azure-blob-access-points-limits.html">Azure Blob access points are generally available in one region</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Reading other storage platforms through Azure Blob APIs avoids a copy, but check the region, the effect on the storage account and who can read before you build on it.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="copilot-managed-runtime-per-user-cap.html">A $1 cap can block people who use several apps on Copilot Managed Runtime</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Running apps on Microsoft's new runtime is metered per API call. One person using all three of Microsoft's example apps would pass the limit it suggests.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="cisco-live-protect-shields-what-to-check.html">Check mode, reloads and expiry before relying on Cisco Live Protect</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Shields can block some exploits on Cisco switches and routers before an upgrade, but only in the right mode and on supported models, and support can run out.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="idira-agent-identity-ga-only-enforces-at-gateway.html">Idira agent identity is enforced at the gateway, so trace your agents</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Per-agent policies cover MCP calls that hosted agents send through the AI Gateway. Find the calls that go around it, and check how callers sign in.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="databricks-ai-functions-old-runtime-cutoff.html">Many Databricks AI Functions stop below Runtime 17.3 in February</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">Two still-supported LTS runtimes lose many AI Functions on February 1, 2027. Here is how to find the affected jobs and what to test when you upgrade.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="falcon-seraphic-browser-phone-and-deployment-questions.html">Falcon Seraphic on phones is a separate browser</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">CrowdStrike says users keep their browser, yet phones get a separate one. What to ask about installs, sign-ins, desktop apps and privacy.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="deepseek-v4-1-flash-1214-swap-checks.html">deepseek-flash now runs the 1214 model, so retest your agent loop</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">The same API name now reaches a new model. A short list of checks for tool calls, reasoning settings, empty replies and self-hosted serving.</p>
+                </li>
+                <li class="row">
+                    <div>
+                        <a href="gimlet-multi-silicon-inference.html">Check the baseline behind Gimlet Labs' inference performance claims</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">The company's figures are compared with GPUs alone, setups with one chip type, or Cerebras alone. Ask which one applies before comparing with your bill.</p>
+                </li>
                 <li class="row">
                     <div>
                         <a href="check-ip-cidr-values-before-kubernetes-1-38.html">Find bad IP and CIDR values before Kubernetes 1.38 locks the check</a>
@@ -222,76 +292,6 @@
                         <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
                     </div>
                     <p class="row-body">A valid MCP tool schema can be rejected by a model's strict mode. Compare what Claude and Azure OpenAI accept, then adapt the copy the model sees.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="essential-contacts-required-security-technical.html">Use group addresses for Google Cloud security and technical contacts</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">A required contact entry can quietly narrow who hears about Google Cloud security events. Here is what to set, check and watch.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="agent-studio-apps-before-september-need-redeploy.html">Redeploy Agent Studio apps that went to Cloud Run before September 2</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Google's fix for an Agent Studio proxy flaw does not reach apps already running on Cloud Run. Owners have to redeploy, then check who can call them.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="x-api-oauth-1-retires-march-2027.html">Move your X users to OAuth 2.0 before March 31, 2027</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">X's token exchange moves existing users to OAuth 2.0 without a new sign-in, but it ends when OAuth 1.0a retires.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="cloudflare-logs-billed-by-size-not-events.html">Cloudflare now prices Workers logs by size, so measure your events</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Past the allowances, log events under about 2.2 KB got cheaper and larger ones cost more. Cloudflare estimates an average Workers event at 4.84 KB.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="barracuda-esg-check-patch-not-just-version.html">Check Barracuda ESG for patch BNSF-40690, not only its version</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">An exploited email gateway flaw has two fix routes. Which one applies depends on your firmware, and a patched unit still needs a compromise check.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="revoke-old-git-tokens-ai-attack-agent.html">Revoke old tokens in git history before an AI agent finds them</a>
-                        <p class="dates"><time datetime="2026-12-25T02:58:00-05:00">December 25, 2026, 2:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Perplexity says its core controls held against an AI attack agent. At another company, the agent found a live credential in deleted git history and took over a workspace.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="pfc-watchdog-drops-lossless-traffic.html">Check what your PFC watchdog drops before a pause storm hits</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">By default, SONiC breaks a pause storm by discarding lossless traffic. See how it decides, how long it takes and what to monitor.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="dns-persist-record-formats.html">Check which draft your CA reads before using dns-persist-01</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">One standing TXT record can replace per-renewal DNS edits, but its format changed between IETF drafts, and CAs and clients are not all on the same one.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="find-service-externalips-before-kube-proxy-drops-them.html">Find your Service externalIPs before kube-proxy stops serving them</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">Kubernetes warns only when a Service is created or updated, so existing uses of this deprecated field stay hidden. Query for them, block new ones and test with support off.</p>
-                </li>
-                <li class="row">
-                    <div>
-                        <a href="alerts-that-go-quiet-without-data.html">Decide what each alert does when its data stops arriving</a>
-                        <p class="dates"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, 12:58 AM ET</time></p>
-                    </div>
-                    <p class="row-body">A lost metric can look like a healthy one. Compare the defaults in common alerting tools and check what reaches your pager.</p>
                 </li>
             </ul>
         </section>

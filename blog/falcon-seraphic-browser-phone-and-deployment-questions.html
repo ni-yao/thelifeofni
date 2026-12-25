@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Falcon Seraphic on phones is a separate browser | Ni Yao</title>
+    <meta name="description" content="CrowdStrike's browser security keeps your desktop browser, but iOS and Android get a dedicated one. Four questions to ask before a pilot.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/falcon-seraphic-browser-phone-and-deployment-questions">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/falcon-seraphic-browser-phone-and-deployment-questions">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Falcon Seraphic on phones is a separate browser">
+    <meta property="og:description" content="CrowdStrike's browser security keeps your desktop browser, but iOS and Android get a dedicated one. Four questions to ask before a pilot.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Falcon Seraphic on phones is a separate browser</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/crowdstrike.html">CrowdStrike</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>CrowdStrike's new browser security product is sold on letting people keep the browser they already use, but on phones it comes as a separate browser. If you are weighing Falcon Seraphic Enterprise Browser for staff or contractors, plan the desktop and phone rollouts as two projects.</p>
+            <p>An enterprise browser is one that applies company security rules inside the browsing session, such as blocking a download or a paste. CrowdStrike <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-to-acquire-seraphic/" target="_blank" rel="noopener">announced its plan to buy Seraphic</a> on January 13, 2026, and on November 4 said the product was <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-brings-enterprise-browser-security-to-falcon-platform/" target="_blank" rel="noopener">available on its Falcon platform</a>, with no dedicated browser to deploy.</p>
+
+            <h2>Desktop and phone are described differently</h2>
+            <p>The product page names <a href="https://www.crowdstrike.com/en-us/platform/falcon-seraphic-enterprise-browser/" target="_blank" rel="noopener">Chrome, Edge, Safari, Firefox "and other browsers"</a>, answers "No" when asked if you need a dedicated one, and does not mention phones. CrowdStrike's mobile brief instead offers <a href="https://www.crowdstrike.com/content/dam/crowdstrike/marketing/en-us/documents/pdfs/solution-briefs/Falcon-Seraphic-Enterprise-Browser-Mobile-Browser-Brief.pdf" target="_blank" rel="noopener">"a dedicated secure browser for iOS and Android"</a>, with work activity kept logically apart from personal use.</p>
+            <p>A contractor who reads company web apps in Safari on an iPhone should therefore expect to move that work into another app. The same brief says full device management is not required for every user. For enterprise rollouts it mentions integrations with mobile device management (MDM, software that enrolls and controls phones) and with identity providers, the services that sign users in. Decide which phones need MDM before the pilot.</p>
+
+            <h2>Four questions for CrowdStrike before a pilot</h2>
+            <p><strong>What gets installed on a desktop, managed or not?</strong> CrowdStrike says the product runs a <a href="https://www.crowdstrike.com/content/dam/crowdstrike/marketing/en-us/documents/pdfs/data-sheets/FalconSeraphicEnterpriseBrowserDataSheet.pdf" target="_blank" rel="noopener">security module inside the browser's JavaScript engine</a>, the part that runs web page code, and that contractors can be onboarded <a href="https://www.crowdstrike.com/en-us/platform/falcon-seraphic-enterprise-browser/byod-and-contractors/" target="_blank" rel="noopener">without installing endpoint software</a> on personal devices. Neither page says what puts the module there. A January 2024 Seraphic white paper on CrowdStrike's marketplace lists three routes: <a href="https://marketplace.crowdstrike.com/content/dam/crowdstrike/marketplace/en-us/documents/Enterprise-Browser-Security-A-New-Way-to-Protect-Users-Devices-and-Data.pdf" target="_blank" rel="noopener">an extension, a proxy or a dedicated browser</a>. Ask which the current product uses. A good answer names each component per operating system and browser, the rights needed to install it, and what happens if a user removes it.</p>
+            <p><strong>What happens to a sign-in from an unprotected browser?</strong> CrowdStrike says you can use your existing identity provider to <a href="https://www.crowdstrike.com/en-us/platform/falcon-seraphic-enterprise-browser/byod-and-contractors/" target="_blank" rel="noopener">allow access only through a protected browser session</a>. Ask to see an unprotected sign-in refused for one of your own applications, from a second browser and from the application's desktop client. A good answer shows the exact identity provider policy and lists the sign-in paths it does not cover.</p>
+            <p><strong>Are desktop apps such as Slack and Teams covered?</strong> On November 19, 2025, before the CrowdStrike deal, Seraphic <a href="https://www.prnewswire.com/il/news-releases/seraphic-becomes-the-first-and-only-secure-enterprise-browser-solution-to-protect-electron-based-applications-302620306.html" target="_blank" rel="noopener">announced protection for apps built with Electron</a>, a framework that packages web technology as a desktop program, naming ChatGPT desktop, Teams and Slack. The CrowdStrike data sheet and product page cited here do not mention it. Ask about Teams separately: Microsoft said in 2023 that its new client <a href="https://techcommunity.microsoft.com/blog/microsoftteamsblog/microsoft-teams-advantages-of-the-new-architecture/3775704" target="_blank" rel="noopener">had moved from Electron to its own Edge WebView2</a>. A good answer says whether the feature ships under the Falcon name, for which apps and versions, and on which operating systems.</p>
+            <p><strong>What can the company see on a personal device?</strong> CrowdStrike says <a href="https://www.crowdstrike.com/en-us/platform/falcon-seraphic-enterprise-browser/byod-and-contractors/" target="_blank" rel="noopener">personal activity stays invisible to the organization</a> when work and personal browsing are separated by session. Its data sheet also says that <a href="https://www.crowdstrike.com/content/dam/crowdstrike/marketing/en-us/documents/pdfs/data-sheets/FalconSeraphicEnterpriseBrowserDataSheet.pdf" target="_blank" rel="noopener">session telemetry, including user activity and URL events</a>, flows into Falcon. Ask for the list of fields collected, where they are stored and for how long.</p>
+
+            <h2>What to test first</h2>
+            <p>I would start the pilot with the hardest user: a contractor on a personal laptop and a personal phone, with no management on either. Run one web app, one desktop app and one private internal system through that setup, then try to copy a test record out by each route. Use made-up data.</p>
+            <p>The CrowdStrike pages cited here give no price, no minimum operating system versions and no list of regions. Get those three in writing, and treat anything your pilot could not reproduce as unconfirmed. If your staff only use managed computers and reach web apps you already control through existing policy, first write down which gap this would close.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CrowdStrike</h2>
+            <ul>
+                <li><a href="crowdstrike-cloud-ai-features-dated-into-2027.html">Seven new CrowdStrike cloud features are dated December 2026 to Q1 2027</a></li>
+                <li><a href="falcon-ai-gateway-only-sees-routed-traffic.html">Falcon AI Gateway only inspects the AI traffic you send to it</a></li>
+                <li><a href="falcon-windows-endpoint-security-platform.html">Keep your Falcon update rings as Windows adds new security APIs</a></li>
+                <li><a href="zscaler-deal-nothing-changes-until-close.html">Until CrowdStrike closes on Zscaler, your contract is what counts</a></li>
+                <li><a href="topics/crowdstrike.html">All articles in CrowdStrike</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Many Databricks AI Functions stop below Runtime 17.3 in February | Ni Yao</title>
+    <meta name="description" content="From February 1, 2027, many Databricks AI Functions return errors on 15.4 and 16.4 LTS. How to find affected clusters and what the upgrade changes.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/databricks-ai-functions-old-runtime-cutoff">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/databricks-ai-functions-old-runtime-cutoff">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Many Databricks AI Functions stop below Runtime 17.3 in February">
+    <meta property="og:description" content="From February 1, 2027, many Databricks AI Functions return errors on 15.4 and 16.4 LTS. How to find affected clusters and what the upgrade changes.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Many Databricks AI Functions stop below Runtime 17.3 in February</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/databricks-and-snowflake.html">Databricks and Snowflake</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Starting February 1, 2027, calls to many Databricks AI Functions (built-in functions that run a model from a query, such as <code>ai_gen</code> or <code>ai_query</code>) will fail on Databricks Runtime below 17.3. That includes 15.4 and 16.4, two long-term support (LTS) releases that are otherwise still supported, so being on a supported runtime does not show that a job is safe.</p>
+            <p>The runtime is the packaged version of Apache Spark and libraries that a cluster runs. Databricks <a href="https://docs.databricks.com/aws/en/release-notes/whats-coming" target="_blank" rel="noopener">says</a> functions that now require 15.4 LTS will require 17.3 LTS, and that calls on older versions will "return an error." It lists <code>ai_forecast</code>, <code>ai_top_drivers</code>, <code>ai_detect_anomalies</code>, <code>ai_predict_class</code>, <code>ai_predict_value</code>, <code>vector_search</code> and the AI Functions REST API as unaffected. <code>ai_query</code> is not exempt: <a href="https://docs.databricks.com/aws/en/large-language-models/ai-query" target="_blank" rel="noopener">its own page</a> gives the 15.4 LTS requirement and points to this change.</p>
+
+            <h2>The cutoff arrives before the runtimes expire</h2>
+            <p>The dates below come from the <a href="https://docs.databricks.com/aws/en/release-notes/runtime" target="_blank" rel="noopener">runtime support table</a>.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Spark</th><th scope="col">End of support</th><th scope="col">Affected AI Functions from February 1, 2027</th></tr></thead>
+            <tbody>
+            <tr><td>15.4 LTS</td><td data-label="Spark">3.5.0</td><td data-label="End of support">August 19, 2027</td><td data-label="Affected AI Functions from February 1, 2027">Return an error</td></tr>
+            <tr><td>16.4 LTS</td><td data-label="Spark">3.5.2</td><td data-label="End of support">May 9, 2028</td><td data-label="Affected AI Functions from February 1, 2027">Return an error</td></tr>
+            <tr><td>17.3 LTS</td><td data-label="Spark">4.0.0</td><td data-label="End of support">October 22, 2028</td><td data-label="Affected AI Functions from February 1, 2027">Supported</td></tr>
+            <tr><td>18 LTS</td><td data-label="Spark">4.1.0</td><td data-label="End of support">June 10, 2029</td><td data-label="Affected AI Functions from February 1, 2027">Supported</td></tr>
+            </tbody>
+            </table>
+            <p>A team that planned to leave 16.4 LTS in 2028 now has a much earlier date for any job that calls an affected function. 17.3 LTS is only the new minimum: Databricks <a href="https://docs.databricks.com/aws/en/large-language-models/ai-functions" target="_blank" rel="noopener">recommends 18.2 or above</a> for AI Functions, so look at 18 LTS before you pick a target.</p>
+
+            <h2>Find the clusters that have been calling these functions</h2>
+            <p>System tables are Databricks' queryable records of account activity. Usage from AI Functions <a href="https://docs.databricks.com/aws/en/large-language-models/ai-functions" target="_blank" rel="noopener">appears in the billing table</a> under <code>AI_FUNCTIONS</code> or <code>MODEL_SERVING</code>, and the <a href="https://docs.databricks.com/aws/en/admin/system-tables/compute" target="_blank" rel="noopener">clusters table</a> records each cluster's runtime. The query below is a starting point built from the documented columns. It has not been run against a live workspace.</p>
+            <pre class="code-block"><code>WITH ai_use AS (
+  SELECT DISTINCT workspace_id, usage_metadata.cluster_id AS cluster_id,
+    usage_metadata.job_id AS job_id
+  FROM system.billing.usage
+  WHERE usage_date &gt;= current_date() - INTERVAL 90 DAYS
+    AND usage_metadata.cluster_id IS NOT NULL
+    AND (billing_origin_product = 'AI_FUNCTIONS'
+      OR (billing_origin_product = 'MODEL_SERVING'
+        AND product_features.model_serving.offering_type = 'BATCH_INFERENCE'))
+), latest AS (
+  SELECT workspace_id, cluster_id, cluster_source, dbr_version
+  FROM system.compute.clusters
+  QUALIFY row_number() OVER (
+    PARTITION BY workspace_id, cluster_id ORDER BY change_time DESC) = 1
+)
+SELECT workspace_id, job_id, cluster_id, cluster_source, dbr_version
+FROM ai_use JOIN latest USING (workspace_id, cluster_id)
+ORDER BY dbr_version;</code></pre>
+            <p>Treat an empty result with caution, because the query has gaps:</p>
+            <ul>
+            <li>The clusters table is regional, so run the query in each region. It <a href="https://docs.databricks.com/aws/en/admin/system-tables/compute" target="_blank" rel="noopener">leaves out serverless compute and SQL warehouses</a>.</li>
+            <li><code>ai_query</code> calls to a custom model or provisioned throughput endpoint are <a href="https://docs.databricks.com/aws/en/large-language-models/ai-functions" target="_blank" rel="noopener">billed as that endpoint's own compute</a> and may not match the filter.</li>
+            <li>The <a href="https://docs.databricks.com/aws/en/admin/system-tables/billing" target="_blank" rel="noopener">billing reference</a> does not say that every AI Function record carries a cluster ID, and <code>job_id</code> stays empty for jobs on all-purpose compute.</li>
+            <li>A job that runs less than once a quarter can fall outside the 90 days.</li>
+            </ul>
+            <p>As a second pass, search notebooks, job code and pipeline SQL for <code>ai_</code> and check which runtime runs each hit.</p>
+            <p>The announcement is worded in runtime versions and gives no separate instruction for serverless or SQL warehouses. Classic SQL warehouses <a href="https://docs.databricks.com/aws/en/large-language-models/ai-functions" target="_blank" rel="noopener">cannot run AI Functions</a> in the first place.</p>
+
+            <h2>Moving to 17.3 LTS crosses a Spark major version</h2>
+            <p>Both older LTS releases run Spark 3.5, so the upgrade is also a move to Spark 4. Databricks Runtime 17.0 <a href="https://docs.databricks.com/aws/release-notes/runtime/17.0" target="_blank" rel="noopener">made ANSI SQL the default</a>. ANSI is the stricter SQL standard behavior: for example, casting the text <code>'a'</code> to an integer <a href="https://learn.microsoft.com/azure/databricks/sql/language-manual/sql-ref-ansi-compliance" target="_blank" rel="noopener">raises an error instead of returning NULL</a>. A pipeline that counts on those NULLs to filter bad rows can start failing.</p>
+            <p>Runtime 17.3 LTS also <a href="https://docs.databricks.com/aws/en/release-notes/runtime/17.3lts" target="_blank" rel="noopener">drops support for <code>input_file_name</code></a>. Databricks points to <code>_metadata.file_name</code>, but that field <a href="https://docs.databricks.com/aws/en/ingestion/file-metadata-column" target="_blank" rel="noopener">holds only the file's name</a>, so code that needs the path should read <code>_metadata.file_path</code>. The default of an Auto Loader (incremental file ingestion) option, <code>cloudFiles.useIncrementalListing</code>, changes from <code>auto</code> to <code>false</code>. Scala JARs built for 2.12 need a rebuild and a retest: <a href="https://docs.databricks.com/aws/en/release-notes/runtime/15.4lts" target="_blank" rel="noopener">15.4 LTS</a> runs Scala 2.12, 16.4 LTS comes in a 2.12 and a 2.13 image, and <a href="https://docs.databricks.com/aws/en/release-notes/runtime/16.4lts" target="_blank" rel="noopener">only 2.13 is supported</a> from Runtime 17.</p>
+            <p>I would upgrade one job that calls an AI Function first, compare its row counts and NULL rates with the old runtime while that still works, and only then move the rest. Databricks says it <a href="https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_gen" target="_blank" rel="noopener">might change the model</a> behind a function such as <code>ai_gen</code>, so a difference in output does not prove that the runtime caused it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Databricks and Snowflake</h2>
+            <ul>
+                <li><a href="databricks-cli-bundle-grants-adoption.html">Databricks CLI 1.33 revokes unlisted grants when a bundle adopts them</a></li>
+                <li><a href="lakebase-postgres-migration-copy-once.html">Lakebase's Postgres migration copies once, so plan the write cutover</a></li>
+                <li><a href="databricks-simba-driver-end-dates.html">Databricks' new JDBC driver can look like a routine version bump</a></li>
+                <li><a href="snowflake-parquet-direct-registration-fee.html">Snowflake's new Parquet Direct fee can apply again to rewritten files</a></li>
+                <li><a href="databricks-token-lifetime-cap-deadlines.html">Databricks caps new token lifetimes at one year on March 15, 2027</a></li>
+                <li><a href="topics/databricks-and-snowflake.html">All articles in Databricks and Snowflake</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

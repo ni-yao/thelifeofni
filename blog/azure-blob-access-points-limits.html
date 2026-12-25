@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Blob access points are generally available in one region | Ni Yao</title>
+    <meta name="description" content="Azure Blob access points read Azure NetApp Files, Qumulo, Nasuni and Commvault data in place. Check regions, listing side effects, access control and fees.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-blob-access-points-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-blob-access-points-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Azure Blob access points are generally available in one region">
+    <meta property="og:description" content="Azure Blob access points read Azure NetApp Files, Qumulo, Nasuni and Commvault data in place. Check regions, listing side effects, access control and fees.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Azure Blob access points are generally available in one region</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Blob access points let an Azure storage account serve data that stays on another storage platform, without copying it. As of December 25, 2026, Microsoft's <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-overview" target="_blank" rel="noopener">documentation</a> calls only one combination generally available: a connection over the public internet in Japan East.</p>
+            <p>Microsoft's <a href="https://azure.microsoft.com/en-us/blog/azure-storage-innovations-built-to-evolve-for-ai-cloud-native-and-mission-critical-applications/" target="_blank" rel="noopener">December 9 storage post</a> says "Public endpoints are generally available, and private networking is in preview" without naming a region, so check yours in this table first.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Storage account region</th><th scope="col">Public connection</th><th scope="col">Private connection</th><th scope="col">Azure portal</th></tr></thead>
+            <tbody>
+            <tr><td>Japan East</td><td data-label="Public connection">Generally available</td><td data-label="Private connection">Preview</td><td data-label="Azure portal">Yes</td></tr>
+            <tr><td>Australia East, Canada Central, North Europe, South Central US, UK South</td><td data-label="Public connection">Preview</td><td data-label="Private connection">Preview</td><td data-label="Azure portal">Not yet, REST API only</td></tr>
+            </tbody>
+            </table>
+            <h2>What sits behind the container</h2>
+            <p>You create a configuration that holds the source address and credentials, then a read-only container that uses it. Applications call the usual Blob operations to list, read properties and download. The supported <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-data-sources" target="_blank" rel="noopener">data sources</a> are Azure NetApp Files, Qumulo, Nasuni and Commvault, reached with an access key and secret through an HTTPS endpoint compatible with the S3 API, Amazon's object storage interface.</p>
+            <p>Azure Storage <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-overview" target="_blank" rel="noopener">does not cache the data</a> and fetches it from the source on every request, so expect higher latency than for blobs stored in Azure. A job that reads the same files repeatedly, such as model training, goes back to the source each time.</p>
+            <h2>Turning it on affects the whole storage account</h2>
+            <p>Before using the feature, you set the account to allow blob access point creation. While that setting is on, the account <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-known-issues" target="_blank" rel="noopener">does not return listings in Apache Arrow format</a>, a compact, columnar alternative to the default XML. Clients that accept either get XML, and a request that accepts only Arrow is not supported. The December 9 post advertises Arrow listings as "up to 25 times faster," so if a workload depends on them, create access points in a separate storage account.</p>
+            <p>Other limits show up in the tools around your data. Requests through the Data Lake Storage (<code>dfs</code>), SFTP and NFS endpoints <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-known-issues" target="_blank" rel="noopener">do not work</a>, which rules out jobs that read through the <code>dfs</code> address. Blob events and change tracking are unavailable, and blob inventory returns nothing for these containers. A pipeline that waits for an event when a new file lands needs another trigger.</p>
+            <h2>One stored key stands in for every reader</h2>
+            <p>Readers get access as they would to any container, through Azure roles for Microsoft Entra identities, account keys or shared access signatures (signed URLs that grant limited access). Azure Storage then <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-authorize" target="_blank" rel="noopener">uses the one stored source credential for every authorized caller</a>. Per-user permissions on the source therefore do not decide who reads through Azure.</p>
+            <p>Give that credential permission to list and read only the bucket you mean to expose. Check who already holds data roles on the storage account, including inherited ones, and whether account keys are allowed, because both can open the new container. Microsoft says that <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-authorize" target="_blank" rel="noopener">no built-in Azure Policy definition exists</a> for the feature. To audit or block creation across subscriptions, write a custom policy that checks the <code>allowBlobAccessPoints</code> property of storage accounts.</p>
+            <h2>The hourly fee grows with the number of buckets</h2>
+            <p>Each configuration points to one bucket, serves one access point and is <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-overview" target="_blank" rel="noopener">billed for every hour it is active</a>. Suppose a team exposes 20 buckets for a 730-hour month. That is 20 × 730, or 14,600 billed hours, before any reads. Requests are billed at hot tier rates on the storage account, and your source provider may charge for data leaving its platform. Deactivating an idle configuration stops its hourly fee, and reads through it <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-manage" target="_blank" rel="noopener">fail until you reactivate it</a>.</p>
+            <p>For the hourly rate, see the Blob access points section of the <a href="https://azure.microsoft.com/pricing/details/storage/blobs/" target="_blank" rel="noopener">Blob Storage pricing page</a>. Private connections will also carry a per-gigabyte fee, which Microsoft <a href="https://learn.microsoft.com/azure/storage/blobs/blob-access-points-overview" target="_blank" rel="noopener">waives during the preview</a>, so a pilot's bill can understate the later cost.</p>
+            <p>A sensible first test is one access point in its own storage account, read by the service you plan to use, with latency measured on your own file sizes.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-cobalt-200-migration-checks.html">Check images and disk paths before moving to Azure Cobalt 200 VMs</a></li>
+                <li><a href="azure-user-bound-sas-entra-identity.html">A user-bound SAS makes a leaked storage URL useless on its own</a></li>
+                <li><a href="azure-blueprints-assignment-freeze.html">Azure Blueprints assignments freeze on December 31, 2026</a></li>
+                <li><a href="azure-postgresql-14-extended-support.html">Azure starts charging extra for PostgreSQL 14 on February 1, 2027</a></li>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HPA scale to zero works when demand is visible outside the pods | Ni Yao</title>
+    <meta name="description" content="HPA scale to zero is beta and on by default in Kubernetes 1.37. Check the metric, cold start, manual pause behavior and downgrade steps before you use it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/hpa-scale-to-zero-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/hpa-scale-to-zero-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="HPA scale to zero works when demand is visible outside the pods">
+    <meta property="og:description" content="HPA scale to zero is beta and on by default in Kubernetes 1.37. Check the metric, cold start, manual pause behavior and downgrade steps before you use it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>HPA scale to zero works when demand is visible outside the pods</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>Since Kubernetes 1.37, the Horizontal Pod Autoscaler (HPA), the built-in controller that changes replica counts, can take a workload down to zero pods and <a href="https://kubernetes.io/blog/2026/09/02/kubernetes-v1-37-hpa-scale-to-zero-beta/" target="_blank" rel="noopener">bring it back, with the feature in beta and on by default</a>. It suits work that waits somewhere you can measure without a running pod, such as a message queue. It does not by itself suit a web service.</p>
+
+            <h2>The signal has to live outside the pods</h2>
+            <p>You set <code>minReplicas: 0</code>, and at least one metric must be an <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">object or external metric</a>, meaning a number about another Kubernetes object or <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/" target="_blank" rel="noopener">one with no obvious tie to any object in the cluster</a>. CPU and memory cannot wake a workload, because there are no pods left to measure, and the API server rejects a zero minimum that has no object or external metric.</p>
+            <p>The metric also needs a route into Kubernetes. A queue length in Prometheus, for example, needs <a href="https://kubernetes.io/blog/2026/09/02/kubernetes-v1-37-hpa-scale-to-zero-beta/" target="_blank" rel="noopener">an adapter that serves it through the External Metrics API</a>. If that route fails while the workload is at zero and the HPA has no other usable metric, it <a href="https://kubernetes.io/blog/2026/09/02/kubernetes-v1-37-hpa-scale-to-zero-beta/" target="_blank" rel="noopener">cannot scale from zero</a>, so messages pile up with nothing to read them. Alert on the HPA condition <code>ScalingActive</code> being false, and check its reason, because <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation" target="_blank" rel="noopener">pausing a workload by hand</a> makes it false too.</p>
+            <p>If the metric counts only messages still waiting, it can read zero while workers are busy with messages they have already taken, and the HPA may remove them mid-job. Count unfinished work as well, and let a pod finish its job on shutdown, because <a href="https://keda.sh/docs/2.21/concepts/scaling-deployments/" target="_blank" rel="noopener">any scale-down can hit a busy one</a>. By default the HPA waits out a <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">300-second window before scaling down</a>, which delays this problem but does not prevent it for long jobs.</p>
+
+            <h2>What the first wake-up looks like</h2>
+            <p>Suppose a queue receives 30 messages while its consumer is at zero, the target is an average of 5 messages per pod, the maximum is 10 pods, and you have left scaling behavior unset. The HPA wants 6 pods. The first step from zero is <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior" target="_blank" rel="noopener">at most 4 pods</a>, so it asks for 4 and reaches 6 on a later pass if the backlog is still there. The controller evaluates <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">every 15 seconds by default</a>.</p>
+            <p>On top of that come the delay in your metrics pipeline, pod scheduling and application startup, plus a new node if none has room. Time the whole path with your real image before you promise a response time.</p>
+            <p>HTTP traffic has a harder problem. A Kubernetes Service <a href="https://kubernetes.io/blog/2026/09/02/kubernetes-v1-37-hpa-scale-to-zero-beta/" target="_blank" rel="noopener">does not hold requests while no pods are ready</a>, so you need something in front that does. One option is the HTTP Add-on for KEDA, an event-driven autoscaler that works with the HPA. The add-on's proxy <a href="https://keda.sh/http-add-on/0.16/concepts/architecture/" target="_blank" rel="noopener">holds requests while pods start</a>, up to a timeout, and its maintainers <a href="https://github.com/kedacore/http-add-on" target="_blank" rel="noopener">describe it as beta</a>.</p>
+
+            <h2>Zero set by hand is treated differently from zero set by the HPA</h2>
+            <p>Before this feature, setting a workload to zero replicas by hand paused its HPA. That still works for a running workload. To tell the two cases apart, the HPA now <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">records a <code>ScaledToZero</code> condition</a> when it does the scaling itself.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Situation with <code>minReplicas: 0</code></th><th scope="col">What happens</th></tr></thead>
+            <tbody>
+            <tr><td>HPA scaled the workload to zero</td><td data-label="What happens">It scales up again when the metric calls for it</td></tr>
+            <tr><td>You set a running workload to zero</td><td data-label="What happens">It stays at zero</td></tr>
+            <tr><td>A new workload is created with zero replicas</td><td data-label="What happens">It stays at zero until you raise it</td></tr>
+            <tr><td>HPA already holds it at zero and you scale to zero again</td><td data-label="What happens">Nothing changes, so new work still wakes it</td></tr>
+            </tbody>
+            </table>
+            <p>So <a href="https://kubernetes.io/blog/2026/09/02/kubernetes-v1-37-hpa-scale-to-zero-beta/" target="_blank" rel="noopener">start a new deployment with at least one replica</a>, and check your manifests for <code>replicas: 0</code>. The last row follows from the <a href="https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/horizontal.go" target="_blank" rel="noopener">controller code</a>, not from the documentation. To keep an idle consumer off during maintenance, do not rely on scaling it by hand. Setting the HPA's scale-up <code>selectPolicy</code> to <code>Disabled</code> <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">turns off scaling in that direction</a>.</p>
+
+            <h2>Before you turn it on or off</h2>
+            <p>Upgrade the whole control plane first. If the API server accepts a zero minimum while an older controller manager is still running, that controller <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-autoscaling/2021-scale-from-zero/README.md" target="_blank" rel="noopener">reads zero replicas as a manual pause</a>. The same applies in reverse: before a downgrade or disabling the <code>HPAScaleToZero</code> feature gate, raise <code>minReplicas</code> to at least 1 and make sure each affected workload has a running replica. On a managed service, confirm that your provider offers 1.37 or later and leaves this gate on.</p>
+            <p>If you already use KEDA, there is no urgency to move. It <a href="https://keda.sh/docs/2.21/concepts/" target="_blank" rel="noopener">handles the step between zero and one itself</a> and leaves larger counts to the HPA. It also lets many of its event sources set an <a href="https://keda.sh/docs/2.21/concepts/scaling-deployments/" target="_blank" rel="noopener">activation threshold</a>, a level that demand must exceed before anything starts. The native feature is the simpler choice when you already publish a trustworthy external metric and any waiting work is reason enough to start a pod.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="etcd-full-database-recovery-order.html">A full etcd needs a defrag and a disarm before it takes writes</a></li>
+                <li><a href="pdb-unhealthy-pods-block-node-drains.html">A disruption budget can block node drains when pods are already broken</a></li>
+                <li><a href="check-in-place-pod-resize-status.html">An accepted Kubernetes pod resize may not have happened yet</a></li>
+                <li><a href="argo-cd-36-upgrade-checks.html">Check charts and diffs before upgrading to Argo CD 3.6</a></li>
+                <li><a href="kubernetes-138-upgrade-checks.html">Check OIDC keys and node settings before Kubernetes 1.38</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

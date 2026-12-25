@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check the baseline behind Gimlet Labs' inference performance claims | Ni Yao</title>
+    <meta name="description" content="How Gimlet Labs splits AI inference across GPUs and Cerebras chips, what its performance figures are compared with, and what to ask for in a trial.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gimlet-multi-silicon-inference">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gimlet-multi-silicon-inference">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check the baseline behind Gimlet Labs' inference performance claims">
+    <meta property="og:description" content="How Gimlet Labs splits AI inference across GPUs and Cerebras chips, what its performance figures are compared with, and what to ask for in a trial.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check the baseline behind Gimlet Labs' inference performance claims</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-infrastructure-startups.html">AI infrastructure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Gimlet Labs sells inference (running a trained model to get answers) on a mix of chip types, and its performance figures are compared with different things. Before you compare one with your current bill, find out which baseline it uses, because one published on December 16, 2026 is against Cerebras' wafer-sized chips alone and says nothing directly about graphics processors (GPUs).</p>
+
+            <h2>One request, two kinds of chip</h2>
+            <p>A language model first reads the whole prompt, a phase called prefill, and then writes the answer one token (a word fragment) at a time, called decode. The two phases stress hardware differently. In its <a href="https://gimletlabs.ai/blog/gpus-to-wafers" target="_blank" rel="noopener">December 16 post</a>, Gimlet describes running prefill on Nvidia GB300 NVL72 racks of GPUs and decode on Cerebras CS-3 systems, each built around <a href="https://www.cerebras.ai/cs3" target="_blank" rel="noopener">a single wafer-sized chip</a>.</p>
+            <p>Splitting the work creates a handoff. The model's working memory of the prompt, the KV cache, has to move from the GPU rack to the Cerebras system over a dedicated network. Gimlet <a href="https://gimletlabs.ai/blog/gpus-to-wafers" target="_blank" rel="noopener">says</a> it starts the copy while prefill is still running, so the delay left over can be just a few milliseconds, often around 1% of the time to the first token. It also says that long prompts which reuse little cached text put more pressure on the GPU side, and that the right hardware mix depends on the models and traffic.</p>
+            <p>Gimlet <a href="https://gimlet.ai" target="_blank" rel="noopener">offers</a> a managed API on its own infrastructure, or the same stack in a customer's data center for large workloads. The company raised $300 million at a $3 billion valuation in a round led by Andreessen Horowitz, with Microsoft's M12 fund among the other investors, <a href="https://siliconangle.com/2026/09/04/gimlet-labs-nabs-300m-for-its-disaggregated-inference-platform/" target="_blank" rel="noopener">SiliconANGLE reported</a> on September 4, 2026. Andreessen Horowitz <a href="https://a16z.com/announcement/investing-in-gimlet/" target="_blank" rel="noopener">says</a> the customers include a frontier lab (a developer of the most advanced models) and a hyperscaler (a very large cloud provider), without naming them.</p>
+
+            <h2>Four claims, three baselines</h2>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Gimlet post, 2026</th><th scope="col">Claim</th><th scope="col">Compared with</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://gimletlabs.ai/blog/low-latency-spec-decode-corsair" target="_blank" rel="noopener">March 11</a></td><td data-label="Claim">2 to 10 times better interactivity (response speed) at the same energy efficiency</td><td data-label="Compared with">Speculative decoding (explained below) on GPUs alone</td></tr>
+            <tr><td><a href="https://gimletlabs.ai/blog/announcing-series-b" target="_blank" rel="noopener">September 4</a></td><td data-label="Claim">3 to 10 times faster on "frontier workloads"</td><td data-label="Compared with">Infrastructure with one chip type</td></tr>
+            <tr><td><a href="https://gimletlabs.ai/blog/cerebras-announcement" target="_blank" rel="noopener">September 28</a></td><td data-label="Claim">3 to 10 times the throughput per kilowatt at a given response speed</td><td data-label="Compared with">Infrastructure with one chip type (GPUs in the post's chart)</td></tr>
+            <tr><td><a href="https://gimletlabs.ai/blog/gpus-to-wafers" target="_blank" rel="noopener">December 16</a></td><td data-label="Claim">Up to 6 times the throughput per megawatt</td><td data-label="Compared with">Cerebras alone</td></tr>
+            </tbody>
+            </table>
+            <p>These are the company's own figures, and they cover different hardware. The March result is for speculative decoding, where a small model (here on d-Matrix Corsair accelerators) drafts tokens and a larger one (on GPUs) checks them. That post is the most specific of the four. It <a href="https://gimletlabs.ai/blog/low-latency-spec-decode-corsair" target="_blank" rel="noopener">names the model</a> (gpt-oss-120b), assumes a coding workload with about 8,000 input and 1,000 output tokens, says it combines measured and modeled data, and warns that acceptance of drafted tokens is typically lower in other kinds of work. It leaves out the exact GPU model, and says so.</p>
+            <p>The other three give no model, prompt length or test method for their figures, so treat those as claims to verify. The <a href="https://gimletlabs.ai/blog/gpus-to-wafers" target="_blank" rel="noopener">December post</a> says "up to 6x higher throughput per MW" in its conclusion and "6x the throughput of homogeneous Cerebras deployments" elsewhere, so ask which it means. A separate <a href="https://gimletlabs.ai/blog/draft-model-disaggregation" target="_blank" rel="noopener">November 10 post</a> does list its assumptions, for a modeled 2.25 times gain in peak response speed from faster drafting.</p>
+
+            <h2>What to ask for in a trial</h2>
+            <p>Start with your own traffic, meaning the distribution of prompt lengths, answer lengths and how much of each prompt is already cached. Ask Gimlet to quote throughput and time to first token on that mix, on the model you will serve, and at the response speed you need. A good answer also names the baseline hardware, says which numbers were measured, and gives a price per token or per unit of capacity. As of December 25, 2026, neither the Gimlet posts cited here nor its <a href="https://gimlet.ai" target="_blank" rel="noopener">product site</a> shows a price.</p>
+            <p>Then ask what is running now. In its September 28 post, Gimlet <a href="https://gimletlabs.ai/blog/cerebras-announcement" target="_blank" rel="noopener">said</a> its first Cerebras data center was expected online later in 2026, and that customers were expected to get Cerebras' next-generation technology in 2027. The December post calls the combined system a production deployment that is coming to more customers, but gives no region or general availability date.</p>
+            <p>Finally, check whether you need the split at all. Separating prefill from decode can be done on GPUs alone, and Nvidia's documentation for Dynamo, its inference serving software, <a href="https://docs.nvidia.com/dynamo/kubernetes/disaggregated-serving/overview" target="_blank" rel="noopener">warns</a> that "It is not automatically better." For small models, short prompts, few simultaneous requests or slow networks between machines, Nvidia says a combined setup is simpler and often faster. A team with that profile should benchmark an ordinary GPU endpoint before paying for a more complex one. Long prompts, long answers and many simultaneous requests, which Nvidia lists among the cases where splitting helps most, make a Gimlet trial more worth running.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI infrastructure</h2>
+            <ul>
+                <li><a href="datologyai-ask-what-curation-added.html">Before buying from DatologyAI, ask what curation added by itself</a></li>
+                <li><a href="modal-gpu-list-price-is-preemptible.html">Modal's GPU list price buys capacity that can be interrupted</a></li>
+                <li><a href="turbopuffer-test-cold-queries-and-bulk-loads.html">Test turbopuffer cold and after bulk loads before you buy</a></li>
+                <li><a href="baseten-token-or-gpu-minute.html">Buy Baseten by the token until you can keep the right GPU busy</a></li>
+                <li><a href="topics/ai-infrastructure-startups.html">All articles in AI infrastructure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

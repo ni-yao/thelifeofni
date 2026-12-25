@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A $1 cap can block people who use several apps on Copilot Managed Runtime | Ni Yao</title>
+    <meta name="description" content="Copilot Managed Runtime bills 0.1 Copilot Credit per API call, so a 100-credit monthly limit can run out for someone who uses several apps.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/copilot-managed-runtime-per-user-cap">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/copilot-managed-runtime-per-user-cap">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A $1 cap can block people who use several apps on Copilot Managed Runtime">
+    <meta property="og:description" content="Copilot Managed Runtime bills 0.1 Copilot Credit per API call, so a 100-credit monthly limit can run out for someone who uses several apps.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A $1 cap can block people who use several apps on Copilot Managed Runtime</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Microsoft suggests <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">a starting limit of US$1 per user a month</a> for running apps on Copilot Managed Runtime, and says that covers typical use for most users. It covers each of Microsoft's three example apps on its own, but a person who uses all three can be blocked before the month ends. The runtime, which hosts apps built with tools such as Cowork, Copilot Code and Copilot Studio, is <a href="https://news.microsoft.com/events/ignite/2026/book-of-news" target="_blank" rel="noopener">listed as generally available</a> in Microsoft's Ignite 2026 announcements.</p>
+
+            <h2>What one app call costs</h2>
+            <p>For users without a Power Apps Premium license, running an app is billed in Copilot Credits, Microsoft's usage currency, through a spending policy an administrator creates. Each API call (a request the app makes) <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">consumes 0.1 credit, and US$1 buys 100 credits</a>. Reading or writing data counts, and so does every script, style sheet or image the app <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">loads at launch</a>. A 100-credit limit is therefore 1,000 calls a month, or about 45 on each of 22 working days.</p>
+            <p>Microsoft's documentation gives <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">three example apps over 22 working days</a>, once with one call per launch and once with 10. The last row below is my addition of the three, for a made-up person who uses all of them.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Example app and daily use per person</th><th scope="col">Credits a month, 1 call per launch</th><th scope="col">Credits a month, 10 calls per launch</th></tr></thead>
+            <tbody>
+            <tr><td>Personal productivity: 3 launches, 5 data calls each</td><td data-label="Credits a month, 1 call per launch">39.6</td><td data-label="Credits a month, 10 calls per launch">99</td></tr>
+            <tr><td>Team tracker: 2 launches, 10 data calls each</td><td data-label="Credits a month, 1 call per launch">48.4</td><td data-label="Credits a month, 10 calls per launch">88</td></tr>
+            <tr><td>Department requests: 1 launch, 8 data calls each</td><td data-label="Credits a month, 1 call per launch">19.8</td><td data-label="Credits a month, 10 calls per launch">39.6</td></tr>
+            <tr><td>One person using all three</td><td data-label="Credits a month, 1 call per launch">107.8</td><td data-label="Credits a month, 10 calls per launch">226.6</td></tr>
+            </tbody>
+            </table>
+            <p>Both totals pass 100. The page says each user in its examples stays within that limit, which holds for one app per person. A spending policy <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">cannot select individual apps</a>, so plan the limit around how many apps a person opens. The personal app alone, at 10 calls per launch, leaves 1 credit of room, and a 23rd working day at the same pace would take it to 103.5.</p>
+
+            <h2>Sharing does not cover the recipient</h2>
+            <p>By default, app creation through Cowork, Copilot Studio and Copilot Code is on, and creators can <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot-managed-runtime/guidance/admin-playbook/review-defaults" target="_blank" rel="noopener">generate a link that anyone in the organization can open</a>. The link gives access but <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">does not cover the cost of running the app</a>. Each person <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">needs Power Apps Premium or a place in a spending policy</a> that includes Copilot Managed Runtime, plus permission to the underlying data. A Microsoft 365 Copilot license alone does not cover running an app, and neither do the Power Apps rights in Microsoft 365 E3 or E5.</p>
+            <p>A user who reaches the limit is blocked but <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">can request more credits in the app</a>, and per-user limits reset on the first of the month. If the person is in several policies for this service, <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">only the one with the highest per-user limit applies</a>, with no fallback to another once it is used up.</p>
+
+            <h2>What to set before apps spread</h2>
+            <p>A spending policy is a ceiling. It <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">reserves nothing, and you pay for what is consumed</a>. Microsoft recommends one policy for all users at 100 credits each, plus higher limits for groups that use apps heavily. I would keep the broad policy, decide the per-user figure from measured consumption after the first weeks, and set the policy's overall monthly limit as the budget guard. That overall limit <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">has a required minimum, and reaching it blocks everyone who relies on the policy</a>. Turn on pay-as-you-go billing if you also use prepaid credits and do not want users stopped when those run out.</p>
+            <p>For heavy users, compare the license. Power Apps Premium is <a href="https://www.microsoft.com/en-us/power-platform/products/power-apps/pricing" target="_blank" rel="noopener">US$20 per user a month, paid yearly</a>, and its list price <a href="https://www.microsoft.com/en-us/licensing/news/power-apps-premium-price-update" target="_blank" rel="noopener">rises to US$22 for terms that start on or after January 1, 2027</a>. At the pay-as-you-go rate, US$22 buys 22,000 calls a month (14,000 for the US$14 plan with a 2,000-seat minimum), so on runtime cost alone credits are cheaper below that. Premium includes other rights that may change the answer, and specialized services such as Work IQ (APIs that draw on a company's Microsoft 365 data) are charged in credits either way.</p>
+            <p>These figures cover running apps only. Building one is <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-faq" target="_blank" rel="noopener">billed through the tool that built it</a>, under separate controls, so a runtime limit does nothing to cap a maker's build spending. Microsoft calls building <a href="https://learn.microsoft.com/en-us/copilot/managed-runtime/admin/apps/licensing-credits" target="_blank" rel="noopener">the most credit-intensive part of the lifecycle</a>, so give it a limit of its own.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="foundry-classic-agents-retirement-migration.html">Moving to new Foundry agents leaves your chat history behind</a></li>
+                <li><a href="copilot-code-review-org-billing-default.html">Copilot code reviews move to your organization's bill December 30</a></li>
+                <li><a href="gpt-4o-january-retirement-provisioned-batch.html">Azure's replacement for the oldest gpt-4o lasts only six months</a></li>
+                <li><a href="dynamics-365-agents-variable-credit-billing.html">Business Central's invoice agent looks pricier from January 2027</a></li>
+                <li><a href="foundry-copilot-harness-sandbox-billing.html">Foundry's Copilot harness bills compute you cannot size in advance</a></li>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
