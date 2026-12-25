@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check mode, reloads and expiry before relying on Cisco Live Protect | Ni Yao</title>
+    <meta name="description" content="What to verify before counting Cisco Live Protect shields as cover: availability dates, supported models, blocking mode, reload gaps and support limits.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cisco-live-protect-shields-what-to-check">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cisco-live-protect-shields-what-to-check">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check mode, reloads and expiry before relying on Cisco Live Protect">
+    <meta property="og:description" content="What to verify before counting Cisco Live Protect shields as cover: availability dates, supported models, blocking mode, reload gaps and support limits.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check mode, reloads and expiry before relying on Cisco Live Protect</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cisco.html">Cisco</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Cisco Live Protect can block exploitation of certain software flaws on a switch or router before you upgrade or reboot it. Treat each shield as a temporary measure with conditions: it blocks only in the right mode, it has gaps around reloads, and on some routers Cisco stops supporting it six months after the software fix comes out.</p>
+            <p>A shield is a policy package tied to <a href="https://www.cisco.com/c/en/us/td/docs/routers/live-protect/secure-cisco-ios-xe-devices-with-live-protect.html" target="_blank" rel="noopener">one or more CVEs</a> (public vulnerability identifiers) from a Cisco security advisory. <a href="https://www.cisco.com/site/us/en/about/trust-center/live-protect.html" target="_blank" rel="noopener">Cisco's Trust Center</a> says shields "are intended as temporary measures and should be decommissioned once a permanent software fix is applied," and that not every vulnerability is eligible for one. <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/tws/trustworthy-systems-guide/live-protect.html" target="_blank" rel="noopener">Cisco's switch guide</a> adds that they act only on control-plane packets (traffic the switch itself processes) and cannot protect devices upstream or downstream.</p>
+            <h2>Check your date, models and management mode first</h2>
+            <p>The <a href="https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/Cisco_Live_Protect_Configuration_Guide" target="_blank" rel="noopener">Meraki Dashboard configuration guide</a> sets general availability for Smart Switches in the Americas at December 18, 2026. Availability in the EU and APAC commercial clouds, for switches and Secure Routers, is planned for January 11, 2027. The guide gives no date for routers in the Americas, so confirm that one with Cisco.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Dashboard-managed device</th><th scope="col">Models</th><th scope="col">Minimum IOS XE</th><th scope="col">License tier that includes it</th></tr></thead>
+            <tbody>
+            <tr><td>Smart Switches</td><td data-label="Models">C9350, C9550</td><td data-label="Minimum IOS XE">26.2.1</td><td data-label="License tier that includes it">Essentials, with no extra feature license</td></tr>
+            <tr><td>Secure Routers</td><td data-label="Models">C8200, C8300, C8400, with at least 16 GB of memory</td><td data-label="Minimum IOS XE">26.2.2</td><td data-label="License tier that includes it">Essentials, under the Cisco Secure Router Subscription</td></tr>
+            </tbody>
+            </table>
+            <p>These rows come from the same guide, which also says Dashboard support covers only devices in Cloud Config mode (configured from the cloud). A router with less than 16 GB will not appear as a deployment candidate. The guide's troubleshooting section also mentions a C8500 that its hardware table omits, so ask before counting on that model.</p>
+            <h2>Monitoring mode does not block anything</h2>
+            <p>In monitoring mode, the Meraki guide says, a shield records matching activity without blocking it. Enforcing mode blocks. A sensible order is to deploy to a few devices in monitoring mode, review what the shield matches, then switch to enforcing. Keep the first stage short, because those devices are still exposed, and track which ones have not been switched. On the command line, monitoring is the default in both <a href="https://www.cisco.com/c/en/us/td/docs/routers/live-protect/secure-cisco-ios-xe-devices-with-live-protect.html" target="_blank" rel="noopener">Cisco's IOS XE guide for routers</a> and the <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/tws/trustworthy-systems-guide/live-protect.html" target="_blank" rel="noopener">switch guide</a>.</p>
+            <p>Reloads need their own check. In Dashboard, a shield you set to enforcing can come back in monitoring mode if the device reloads before the next configuration save, which runs every 30 minutes. The <a href="https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/Cisco_Live_Protect_Configuration_Guide" target="_blank" rel="noopener">guide calls this expected</a> and says enforcement resumes once the device reconnects and syncs. The IOS XE guide separately warns that shields <a href="https://www.cisco.com/c/en/us/td/docs/routers/live-protect/secure-cisco-ios-xe-devices-with-live-protect.html" target="_blank" rel="noopener">"may not fully mitigate risks during the device boot process."</a> On switches managed by command line, a shield that is activated but not committed <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/tws/trustworthy-systems-guide/live-protect.html" target="_blank" rel="noopener">survives the first reload but not the second</a>. After any reload, confirm that the shield is present and enforcing.</p>
+            <h2>A shield does not move your patch deadline far</h2>
+            <p>The IOS XE guide covers certain 8000 Series Secure Routers and other 8000 Series devices, managed by command line or SD-WAN Manager. It sets <a href="https://www.cisco.com/c/en/us/td/docs/routers/live-protect/secure-cisco-ios-xe-devices-with-live-protect.html" target="_blank" rel="noopener">three limits</a>:</p>
+            <ul>
+            <li>Cisco creates shields for the release that is current when the shield is published and the two before it, in each supported release train (version series) that includes Live Protect. A router further behind may get none.</li>
+            <li>Six months after Cisco releases the software fix, it removes the shield from download and ends support. An installed shield keeps running, unsupported, until someone removes it.</li>
+            <li>A software upgrade removes installed shields. If the new release is still vulnerable, you have to deploy a supported shield again, if there is one.</li>
+            </ul>
+            <p>So put a date on every shield. Suppose Cisco released a fix on March 1: support for that shield would end around September 1, and your upgrade should be done before then. Neither the Meraki guide nor the switch guide gives a support period or says what an upgrade does to a shield, so ask Cisco whether the same rules apply to your switches or Dashboard-managed routers.</p>
+            <p>I would also add two lines to the change record for any upgrade of a shielded device: which advisories the target release fixes, and which shields must go back on afterward. Without the second line, an upgrade made for an unrelated reason could remove protection you still need.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cisco</h2>
+            <ul>
+                <li><a href="ucs-manager-end-of-life-imm-migration-checks.html">UCS Manager is ending: test what the migration to Intersight keeps</a></li>
+                <li><a href="meraki-wifi6-end-of-sale-poe-check.html">Check PoE before replacing Meraki Wi-Fi 6 access points</a></li>
+                <li><a href="ccna-exam-version-switch-date.html">CCNA 1.1 ends February 2, 2027, so pick your exam version now</a></li>
+                <li><a href="splunk-agent-evaluators-saas-limits.html">Splunk's new agent evaluators cover less on SaaS than on-premises</a></li>
+                <li><a href="topics/cisco.html">All articles in Cisco</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>deepseek-flash now runs the 1214 model, so retest your agent loop | Ni Yao</title>
+    <meta name="description" content="DeepSeek moved its Flash API name to V4.1-Flash-1214. Check parallel tool calls, reasoning effort, output caps and self-hosting memory before you trust it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/deepseek-v4-1-flash-1214-swap-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/deepseek-v4-1-flash-1214-swap-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="deepseek-flash now runs the 1214 model, so retest your agent loop">
+    <meta property="og:description" content="DeepSeek moved its Flash API name to V4.1-Flash-1214. Check parallel tool calls, reasoning effort, output caps and self-hosting memory before you trust it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>deepseek-flash now runs the 1214 model, so retest your agent loop</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>DeepSeek's <a href="https://api-docs.deepseek.com/updates" target="_blank" rel="noopener">change log</a> for December 14, 2026 says that the API name <code>deepseek-flash</code> now serves DeepSeek-V4.1-Flash-1214, with the calling method and price unchanged. If your code calls that name, treat this as a model change in production: rerun your agent tests, and set explicitly the options whose defaults you have been relying on.</p>
+
+            <p>The same log records an earlier update on October 17 under the same name, to a version labeled 1017, and the older name <code>deepseek-v4-flash</code> <a href="https://api-docs.deepseek.com/quick_start/pricing/" target="_blank" rel="noopener">now reaches 1214 too</a>. An unchanged request can therefore reach a different model, so record the date of every evaluation run next to its score. The pricing page lists no dated name to pin. If you need the model to stay fixed, the 1214 weights are <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214" target="_blank" rel="noopener">published under the MIT license</a> for self-hosting.</p>
+
+            <h2>Parallel tool calls change what your loop receives</h2>
+
+            <p>A tool call is the model asking your program to run a function, such as a file read or a database query. DeepSeek says 1214 <a href="https://api-docs.deepseek.com/updates" target="_blank" rel="noopener">uses parallel tool calls</a> to wait for tool results fewer times, which means one reply can ask for several functions at once.</p>
+
+            <ol>
+            <li>Check that your loop runs every call in the reply, not only the first, because a skipped call leaves the model without a result it asked for.</li>
+            <li>Return each result with the ID of its own call. The <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/main/encoding/README.md" target="_blank" rel="noopener">encoding notes</a> published with the weights say multiple results are ordered to match the calls.</li>
+            <li>Decide which of your tools may run at the same time. I would keep writes, payments and deletes in sequence, or behind an approval, even when the model asks for them together.</li>
+            </ol>
+
+            <h2>Set reasoning effort and output length yourself</h2>
+
+            <p>Reasoning effort controls how much the model thinks before answering. The <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/main/encoding/README.md" target="_blank" rel="noopener">encoding notes</a> accept a number from 1 to 100 or the words low (50), high (75) and max (100), with high as the default. In vLLM, an open-source inference server, low and high have changed their meaning. A request with high, or with no setting, ran at <a href="https://github.com/vllm-project/vllm/blob/v0.30.0/vllm/tokenizers/deepseek_v41_encoding.py#L183-L190" target="_blank" rel="noopener">50 in version 0.30.0</a> and runs at <a href="https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/tokenizers/deepseek_v41_encoding.py#L183-L190" target="_blank" rel="noopener">75 since 0.31.0</a>. The <a href="https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash-1214" target="_blank" rel="noopener">serving recipe</a> for 1214 requires 0.31.0 or later, yet on December 24 it still described the older scale.</p>
+
+            <p>With vLLM, send a number as <code>reasoning_effort</code> inside <code>chat_template_kwargs</code>, and leave out the top-level field of the same name, which would override it. The recipe gives 75 as the hosted API's high. Then test the values your client library generates: the <a href="https://api-docs.deepseek.com/api/create-chat-completion/" target="_blank" rel="noopener">hosted API</a> treats medium as high, while vLLM rejects it. The recipe also warns that a small <code>max_tokens</code>, the cap on output, can return empty content with <code>finish_reason=length</code>, because thinking spends the budget first. Check for that case in your error handling, since an empty string can otherwise pass as a valid answer.</p>
+
+            <h2>Self-hosting needs new tests and a large host</h2>
+
+            <p>The recipe puts the weights at <a href="https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash-1214" target="_blank" rel="noopener">roughly 511 GB (476 GiB) on disk</a>, far more than the word Flash suggests. About 183 GiB of that is Engram, a pair of large lookup tables that the recipe's default command keeps in host memory instead of on the GPUs. Budget host RAM for it, or change the setting and budget GPU memory.</p>
+
+            <p>The recipe also says its measured numbers come from the September launch weights and were not rerun for 1017 or 1214. Use its flags as a starting point, then measure latency and throughput on the weights you will serve.</p>
+
+            <h2>Replay your own tasks before you trust the gains</h2>
+
+            <p>DeepSeek's <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214" target="_blank" rel="noopener">model card</a> reports large gains over 1017, for example from 39.2 to 61.1 on Terminal-Bench 4.1, a test of agents working in a command line. The card says its 1214 coding scores come from the Claude Code harness, the program that carries out the model's tool calls. With another harness, mini-swe-agent, the evaluation site Vals AI measured <a href="https://www.vals.ai/benchmarks/terminal-bench-4-1" target="_blank" rel="noopener">30.30% for 1017 and 44.95% for 1214</a> as of December 22. Both show progress, but the level depends on the setup. Replay your own tasks, and score the failures that cost you something: wrong tool arguments, repeated calls, actions taken without permission and answers cut off by the output cap.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="minimax-m4-weights-memory-before-release.html">MiniMax M4 would overflow a B300 server at 8 bits, but should fit at 4</a></li>
+                <li><a href="glm-5-4-memory-like-5-3-more-passes.html">GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token</a></li>
+                <li><a href="mistral-5-license-revenue-gate.html">Check group revenue before you self-host Mistral 5</a></li>
+                <li><a href="qwen4-35b-a3b-memory-budget.html">Qwen4-35B-A3B needs room for 57 billion parameters, not 35</a></li>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

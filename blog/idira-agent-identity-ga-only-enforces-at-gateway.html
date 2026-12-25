@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idira agent identity is enforced at the gateway, so trace your agents | Ni Yao</title>
+    <meta name="description" content="Idira agent identity for Prisma AIRS is generally available, for hosted agents and MCP calls in one US region. What to check before relying on it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idira-agent-identity-ga-only-enforces-at-gateway">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idira-agent-identity-ga-only-enforces-at-gateway">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Idira agent identity is enforced at the gateway, so trace your agents">
+    <meta property="og:description" content="Idira agent identity for Prisma AIRS is generally available, for hosted agents and MCP calls in one US region. What to check before relying on it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T06:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Idira agent identity is enforced at the gateway, so trace your agents</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, <span class="clock">6:57 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Palo Alto Networks <a href="https://www.paloaltonetworks.com/blog/identity-security/idira-agent-identity-security-now-ga-for-prisma-airs/" target="_blank" rel="noopener">announced on October 22, 2026</a> that agent identity from Idira, its identity security platform, is generally available with Prisma AIRS, its AI security product. The access policies are enforced at runtime by the AI Gateway, which <a href="https://paloaltonetworks.com/blog/2026/07/announcing-general-availability-of-prisma-airs-ai-gateway" target="_blank" rel="noopener">sits inline</a> between agents and the models and tools they call. The documentation narrows them further, to enterprise-hosted agents and to calls over the Model Context Protocol (MCP), the open protocol that connects agents to outside tools and data. Before counting an agent as covered, find out where it runs and which of its calls take that route.</p>
+
+            <h2>What the release gives each registered agent</h2>
+
+            <p><a href="https://docs.paloaltonetworks.com/content/techdocs/en_US/prisma-airs/ai-agent-identity/agent-identity-security-configuration.html" target="_blank" rel="noopener">Palo Alto's documentation</a>, updated on November 24, calls Agent Identity Security an add-on module for the AI Gateway, managed in the company's Strata Cloud Manager console. Each registered agent gets its own ID, plus a client ID and secret for obtaining short-lived access tokens through OAuth 2.1, the common standard for issuing them.</p>
+
+            <p>Administrators get a central catalog of agents with an owner for each. They can set which users, acting through which agents, may call which tools on an MCP server. Audit logs record the agent and, where there is one, the user it acted for. The prerequisites name two identity providers, Okta and Microsoft Entra ID.</p>
+
+            <p>Not everything in the announcement is at the same stage. These are the statuses its page gave on December 25.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Capability</th><th scope="col">Status in the announcement</th></tr></thead>
+            <tbody>
+            <tr><td>Agent identity, authentication, access policy, audit and credential isolation</td><td data-label="Status in the announcement">Generally available</td></tr>
+            <tr><td>Zero standing privileges (no permanent access) for databases, through the Secure Infrastructure Access MCP server</td><td data-label="Status in the announcement">Available</td></tr>
+            <tr><td>Interactive map of agent activity</td><td data-label="Status in the announcement">Early access</td></tr>
+            <tr><td>Zero standing privileges for cloud providers</td><td data-label="Status in the announcement">Coming soon</td></tr>
+            <tr><td>SPIFFE workload identities extended natively into AWS</td><td data-label="Status in the announcement">Coming soon</td></tr>
+            <tr><td>Protection for tokens and API keys in coding tools such as Cursor and Claude Code</td><td data-label="Status in the announcement">No status given ("will shield")</td></tr>
+            </tbody>
+            </table>
+
+            <p>SPIFFE is an open standard for giving software workloads cryptographic identities. If your design depends on either "coming soon" row, ask for a date in writing. Since October 27, a separate Idira service, Secure Workload Access, has <a href="https://www.paloaltonetworks.com/blog/identity-security/idira-machine-ai-agent-identity-updates-september-october-2026/" target="_blank" rel="noopener">issued SPIFFE certificates</a> that workloads can trade for temporary AWS credentials through IAM Roles Anywhere.</p>
+
+            <h2>Trace each agent's calls before writing policy</h2>
+
+            <p>The module's <a href="https://docs.paloaltonetworks.com/content/techdocs/en_US/prisma-airs/ai-agent-identity/agent-identity-security-configuration/agent-identity-audit-logs-limitations-troubleshooting.html" target="_blank" rel="noopener">Limitations page</a>, also updated on November 24, says that "Endpoint or client-based AI agents are currently not supported." On that wording, a coding agent on a developer's laptop is out of scope. The page also says that access policies "currently apply only to Model Context Protocol (MCP) interactions." So when a supported agent runs a script against a database, or calls a software service with its own API key, the policies do not apply.</p>
+
+            <p>An MCP call can miss them too, if the agent connects straight to a server without touching the gateway. Whether your agents do that depends on how they are configured, so check the configuration and network logs instead of the architecture diagram.</p>
+
+            <p>For each agent, I would write down four things:</p>
+
+            <ol>
+            <li>Where it runs, and whether that makes it a supported type.</li>
+            <li>Every MCP server and API it calls, and whether each call goes through the AI Gateway or straight to the target.</li>
+            <li>Which credential it presents at each hop, and who can revoke it.</li>
+            <li>Whether the network would block a direct call if someone changed the agent's settings.</li>
+            </ol>
+
+            <p>The fourth answer separates a control from a convention. If the direct route stays open and the agent can still obtain a working credential, the tool policy depends on the agent being set up as intended.</p>
+
+            <h2>Check how callers authenticate and what servers see</h2>
+
+            <p>The gateway's <a href="https://portkey.ai/docs/aigw/product/mcp-gateway/authentication" target="_blank" rel="noopener">MCP authentication page</a>, published under the name of Portkey, which Palo Alto acquired, lists three ways for a caller to get in: an API key, OAuth through the AI Gateway, or a token from an external identity provider. The <a href="https://docs.paloaltonetworks.com/content/techdocs/en_US/prisma-airs/ai-agent-identity/agent-identity-security-configuration/agent-identity-register-agents-access-policies.html" target="_blank" rel="noopener">registration guide</a> for Idira agents describes only OAuth. Neither page says whether per-agent policies and audit records apply to requests that arrive with an API key, so ask Palo Alto. A good answer names the accepted methods and shows the resulting log entry for each.</p>
+
+            <p>Then look at the far side of the gateway. The authentication page says agents cannot see MCP server credentials. It also documents a shared client credentials option and says, "All users share the same credentials to the MCP server. Use this for shared resources, not personal data." With that option, do not expect the server's own logs to tell users apart from the credential alone, so decide whether your investigators can join them to the gateway's records. The gateway can also forward a user's identity claims to MCP servers, which is worth testing where a server has to know who is asking.</p>
+
+            <h2>Settle region and tenant before a pilot</h2>
+
+            <p>The Limitations page lists one region, US East (N. Virginia), with more planned. It also says that activation "always creates a new, dedicated Idira tenant, even for customers who already have one," and that the new tenant cannot be merged with an existing one. The announcement and the main documentation page state no price. Get one, along with the status of anything you need from the table, before a pilot turns into a commitment.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="idira-psmp-to-sia-ssh-check-network-devices-and-ca.html">Idira Privilege Cloud's PSMP deadline: check network gear and SSH trust</a></li>
+                <li><a href="idira-x509-svid-pin-spiffe-id-in-aws.html">Pin the SPIFFE ID before AWS trusts Idira's workload certificates</a></li>
+                <li><a href="idira-mcp-registration-relies-on-deprecated-dcr.html">Idira's automatic MCP registration relies on a method MCP has deprecated</a></li>
+                <li><a href="trust-protection-foundation-upgrade-deletions.html">Trust Protection Foundation 26.2 deletes older composite certificates</a></li>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

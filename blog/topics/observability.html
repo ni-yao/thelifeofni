@@ -33,10 +33,17 @@
 
     <main class="container">
         <h1>Site reliability: Observability and resilience</h1>
-        <p class="lead">5 articles, newest first.</p>
+        <p class="lead">6 articles, newest first.</p>
 
         <section class="section" aria-label="Articles">
             <ul class="posts">
+                <li class="row">
+                    <div>
+                        <a href="../tail-sampling-num-traces-decision-wait.html">Tail sampling defaults fit about 1,600 new traces a second</a>
+                        <p class="dates"><time datetime="2026-12-25T06:57:00-05:00">December 25, 2026, 6:57 AM ET</time></p>
+                    </div>
+                    <p class="row-body">The OpenTelemetry tail sampler holds 50,000 traces and waits 30 seconds by default. Hold a rate a few percent past 1,600 a second and it judges none. Here is how to size it.</p>
+                </li>
                 <li class="row">
                     <div>
                         <a href="../grpc-calls-have-no-default-deadline.html">gRPC sets no deadline unless your code or config does</a>
