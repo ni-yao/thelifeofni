@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Falcon sensor held at N-2 still takes new content | Ni Yao</title>
+    <meta name="description" content="CrowdStrike Falcon sets sensor versions and detection content in separate policies. How the controls differ and what to check before a change freeze.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/falcon-sensor-pin-does-not-hold-content-updates">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/falcon-sensor-pin-does-not-hold-content-updates">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A Falcon sensor held at N-2 still takes new content">
+    <meta property="og:description" content="CrowdStrike Falcon sets sensor versions and detection content in separate policies. How the controls differ and what to check before a change freeze.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A Falcon sensor held at N-2 still takes new content</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/crowdstrike.html">CrowdStrike</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Holding your Falcon sensors two releases back (N-2) does not hold back the content they download. CrowdStrike Falcon manages the two with different policies, so a change freeze or a cautious rollout plan that only covers sensor versions leaves content on whatever its own policy says.</p>
+
+            <p>The sensor is the agent installed on each machine. Content here means the data that agent receives from CrowdStrike's cloud, such as new detection logic. CrowdStrike's <a href="https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/" target="_blank" rel="noopener">preliminary review</a> of the July 19, 2024 Windows crash draws the line. Sensor Content "is always part of a sensor release and not dynamically updated from the cloud," while Rapid Response Content "is delivered as content configuration updates to the Falcon sensor." The crash came by the second route, in a <a href="https://www.crowdstrike.com/en-us/blog/falcon-update-for-windows-hosts-technical-details/" target="_blank" rel="noopener">channel file</a>, a kind of configuration file that CrowdStrike updates several times a day. Windows hosts on sensor version 7.11 and above that downloaded it were susceptible to a system crash.</p>
+
+            <h2>Two policies with different controls</h2>
+
+            <p>The Terraform provider that CrowdStrike maintains shows the split clearly. It is an open source plugin for managing settings as code and <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/README.md" target="_blank" rel="noopener">not a formal CrowdStrike product</a>, so the console may word things differently. The <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/sensor_update_policy.md" target="_blank" rel="noopener">sensor update policy</a> is set per platform and picks a sensor build. It can name the newest one, or the one or two behind it, which the <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/data-sources/sensor_update_policy_builds.md" target="_blank" rel="noopener">provider calls n1 and n2</a>. The <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/content_update_policy.md" target="_blank" rel="noopener">content update policy</a> has no build field. It has four content categories, each assigned to a ring: <code>ga</code> (general availability), <code>ea</code> (early access) or <code>pause</code>.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Control</th><th scope="col">Sensor update policy</th><th scope="col">Content update policy</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>What you choose</td><td data-label="Sensor update policy">Sensor build</td><td data-label="Content update policy">Ring per content category</td></tr>
+            <tr><td>Waiting</td><td data-label="Sensor update policy">Blocked days and hours</td><td data-label="Content update policy">Delay of up to 72 hours on <code>ga</code></td></tr>
+            <tr><td>Stopping</td><td data-label="Sensor update policy">Empty build string turns version updates off</td><td data-label="Content update policy"><code>pause</code>, except for system critical content</td></tr>
+            <tr><td>Holding a version</td><td data-label="Sensor update policy">Specific build number</td><td data-label="Content update policy">Pinned content version per category</td></tr>
+            </tbody>
+            </table>
+
+            <p>The four categories are sensor operations, system critical, vulnerability management and rapid response, which the provider describes as allow and block listing content. The preliminary review uses "Rapid Response Content" for behavioral pattern-matching on the sensor, so do not assume that pausing this one category holds all of it. The permitted <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/content_update_policy.md" target="_blank" rel="noopener">delays are 0, 1, 2, 4, 8, 12, 24, 48 and 72 hours</a>, and a delay applies only to the <code>ga</code> ring. The time blocks that <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/sensor_update_policy.md" target="_blank" rel="noopener">prohibit sensor updates</a> belong to the sensor policy. For content, the delay is the only timing setting in the provider and in <a href="https://developer.crowdstrike.com/api-reference/collections/content-update-policies/" target="_blank" rel="noopener">CrowdStrike's API reference</a>.</p>
+
+            <h2>What to check in your tenant</h2>
+
+            <ol>
+            <li>List every content update policy, its host groups and its order of <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/content_update_policy_precedence.md" target="_blank" rel="noopener">precedence</a>. Then check the <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/default_content_update_policy.md" target="_blank" rel="noopener">default policy</a>, which the provider manages as a separate resource.</li>
+            <li>Compare those host groups with the ones in your sensor policies. A server held at n2 for stability may still take new content with no delay.</li>
+            <li>Give a test group <code>ea</code> or an undelayed <code>ga</code>, and give sensitive systems a longer delay, so that there is time to see a problem on the first group.</li>
+            <li>Decide before a freeze what happens to content. A delay only moves an update by up to 72 hours, so a longer hold needs <code>pause</code> or a pin. System critical content cannot be paused, although the provider lets you pin it.</li>
+            </ol>
+
+            <p>A content policy for sensitive servers could look like this. The values are an illustration, not a CrowdStrike recommendation.</p>
+
+            <pre class="code-block"><code>resource "crowdstrike_content_update_policy" "sensitive" {
+  name        = "Sensitive servers"
+  description = "Content reaches these hosts after the test group"
+  enabled     = true
+
+  sensor_operations        = { ring_assignment = "ga", delay_hours = 48 }
+  system_critical          = { ring_assignment = "ga", delay_hours = 24 }
+  vulnerability_management = { ring_assignment = "ga", delay_hours = 24 }
+  rapid_response           = { ring_assignment = "ga", delay_hours = 8 }
+
+  host_groups = [var.sensitive_host_group_id]
+}</code></pre>
+
+            <h2>Delay has a price</h2>
+
+            <p>Every hour of delay is an hour in which those hosts lack content that others already have. A pin is stronger: a pinned category <a href="https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/content_update_policy.md" target="_blank" rel="noopener">will not automatically update to newer versions</a> while the pin is set. Give every pin an owner and a removal date, because a forgotten one leaves hosts on old content even when their sensor version is current.</p>
+
+            <p>Your controls also sit on top of CrowdStrike's. Its <a href="https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf" target="_blank" rel="noopener">root cause analysis of the 2024 crash</a> says customers can choose where and when Rapid Response Content is deployed, and describes a staged rollout through wider rings. A <a href="https://www.crowdstrike.com/en-us/blog/reflecting-on-building-resilience-by-design/" target="_blank" rel="noopener">July 2025 post</a> describes content pinning, automated deployment in rings and a way to see when individual hosts last received updates. Those are CrowdStrike's statements about its own safeguards. Your host groups, rings, delays and pins are the part you can verify yourself, and the console or the API will show what they are set to now.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CrowdStrike</h2>
+            <ul>
+                <li><a href="falcon-seraphic-browser-phone-and-deployment-questions.html">Falcon Seraphic on phones is a separate browser</a></li>
+                <li><a href="crowdstrike-cloud-ai-features-dated-into-2027.html">Seven new CrowdStrike cloud features are dated December 2026 to Q1 2027</a></li>
+                <li><a href="falcon-ai-gateway-only-sees-routed-traffic.html">Falcon AI Gateway only inspects the AI traffic you send to it</a></li>
+                <li><a href="falcon-windows-endpoint-security-platform.html">Keep your Falcon update rings as Windows adds new security APIs</a></li>
+                <li><a href="zscaler-deal-nothing-changes-until-close.html">Until CrowdStrike closes on Zscaler, your contract is what counts</a></li>
+                <li><a href="topics/crowdstrike.html">All articles in CrowdStrike</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

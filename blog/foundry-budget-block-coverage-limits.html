@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foundry budget blocks do not cap everything an agent spends | Ni Yao</title>
+    <meta name="description" content="Microsoft Foundry cost controls in preview skip Claude and DeepSeek, provisioned capacity, tool fees and hosted compute. What to check before relying on them.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/foundry-budget-block-coverage-limits">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/foundry-budget-block-coverage-limits">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Foundry budget blocks do not cap everything an agent spends">
+    <meta property="og:description" content="Microsoft Foundry cost controls in preview skip Claude and DeepSeek, provisioned capacity, tool fees and hosted compute. What to check before relying on them.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Foundry budget blocks do not cap everything an agent spends</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Microsoft Foundry, Azure's platform for building AI applications and agents, can now refuse model requests once a budget is used up. Treat this as a brake on some token spending rather than a cap on what an agent costs, because whole categories of charges and models sit outside it.</p>
+            <p>The feature is called cost controls and is in public preview. A control holds a budget in US dollars or in tokens (the chunks of text that models bill by), resets daily, weekly or monthly, and can send an alert or block requests. Microsoft <a href="https://learn.microsoft.com/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">says</a> the preview has no service-level agreement and is not recommended for production workloads, and <a href="https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/" target="_blank" rel="noopener">adds</a> that the controls are not "a guaranteed invoice cap."</p>
+            <h2>What a budget leaves out</h2>
+            <p>According to the <a href="https://learn.microsoft.com/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">cost controls documentation</a>, as of December 6, 2026, the coverage looks like this.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Spending</th><th scope="col">Covered by a cost control</th></tr></thead>
+            <tbody>
+            <tr><td>Tokens on GPT and OpenAI o-series models</td><td data-label="Covered by a cost control">Yes</td></tr>
+            <tr><td>Models from other providers, such as Claude and DeepSeek</td><td data-label="Covered by a cost control">No</td></tr>
+            <tr><td>Provisioned throughput (reserved model capacity)</td><td data-label="Covered by a cost control">No</td></tr>
+            <tr><td>Agent tool charges, such as web search</td><td data-label="Covered by a cost control">No</td></tr>
+            <tr><td>Compute for hosted agents (your agent code, run by Foundry)</td><td data-label="Covered by a cost control">No</td></tr>
+            <tr><td>Model router (picks a model for each request)</td><td data-label="Covered by a cost control">Not fully; some usage may go uncounted</td></tr>
+            </tbody>
+            </table>
+            <p>A newly released GPT model is a further gap. The same page says support arrives once its price is available to cost controls, usually about a week after release. Until then a dollar budget misses its usage for good, while a token budget counts it normally. If your team adopts models on release day, I would use a token budget.</p>
+            <p>Suppose an agent plans its work with a Claude model, summarizes with a GPT model and calls web search. A $500 budget on its project would count only the GPT tokens. The Claude tokens and the searches could keep adding charges after the GPT requests were blocked.</p>
+            <h2>The block can arrive late, or not at all</h2>
+            <p>The request that crosses a threshold can still complete, and a new or changed control can take up to 15 minutes to apply. If Foundry cannot check a request against its controls in time, <a href="https://learn.microsoft.com/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">the request runs</a>. Every control also has an end date, after which it stops counting and blocking. Dollar totals are estimates from a snapshot of your negotiated prices, or retail prices where you have none. They tend to run slightly high and, during the preview, are <a href="https://learn.microsoft.com/azure/foundry/concepts/manage-costs" target="_blank" rel="noopener">not reconciled with your bill</a>.</p>
+            <p>As of December 6, 2026, a control created in a project counts requests to chat completions, one of the APIs for calling a model, but <a href="https://learn.microsoft.com/azure/foundry/concepts/cost-controls" target="_blank" rel="noopener">does not block them</a>. Microsoft's workaround is a control on the parent Foundry resource, for example <a href="https://learn.microsoft.com/azure/foundry/how-to/create-cost-controls" target="_blank" rel="noopener">filtered to the model deployment</a>.</p>
+            <h2>Test how your client sees a refusal</h2>
+            <p>A blocked request returns HTTP status 429, the code also used for rate limits, so retry logic may treat an empty budget like a busy server. As of November 23, 2026, the <a href="https://learn.microsoft.com/azure/foundry/how-to/create-cost-controls" target="_blank" rel="noopener">setup guide</a> says to turn off your client library's automatic retries, check for the header <code>x-ms-budget-cause: budget_exceeded</code> in your own code, and retry only other 429 responses. After a block, wait for the reset time in <code>x-ms-budget-window-reset</code>, not for the <code>Retry-After: 30</code> header that blocked chat completions also carry.</p>
+            <p>A streamed agent response instead returns status 200 and delivers the block as an error event inside the stream, so monitoring that counts only status codes will miss it.</p>
+            <h2>What can limit the rest</h2>
+            <p>Azure Cost Management budgets are generally available, but they alert on cost hours after usage and <a href="https://learn.microsoft.com/azure/foundry/concepts/manage-costs" target="_blank" rel="noopener">cannot block requests</a> themselves. For models such as Claude, the <a href="https://learn.microsoft.com/azure/foundry/how-to/create-cost-controls" target="_blank" rel="noopener">setup guide</a> points to quota, which caps a deployment's throughput, or to token limits in an AI gateway, a proxy in front of your models. With Azure API Management as that gateway, a policy <a href="https://learn.microsoft.com/azure/foundry/control-plane/how-to-enforce-limits-models" target="_blank" rel="noopener">can reject traffic</a> by tokens per minute or by a total per period. It counts tokens rather than dollars, concurrent requests can briefly exceed its limits, and calls sent straight to the model endpoint bypass it. A Claude deployment <a href="https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models" target="_blank" rel="noopener">uses Anthropic's Messages API</a>, which <a href="https://learn.microsoft.com/azure/api-management/llm-token-limit-policy" target="_blank" rel="noopener">that policy supports</a> only in API Management's v2 tiers as of December 2026.</p>
+            <p>Before you tell anyone that a project is capped, list every model, tool and compute charge the agent can create, and write next to each what would stop it. Then set a very small token budget on a test deployment, wait 15 minutes, and check that requests are refused and that your application handles both the 429 and the streamed error.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="copilot-managed-runtime-per-user-cap.html">A $1 cap can block people who use several apps on Copilot Managed Runtime</a></li>
+                <li><a href="foundry-classic-agents-retirement-migration.html">Moving to new Foundry agents leaves your chat history behind</a></li>
+                <li><a href="copilot-code-review-org-billing-default.html">Copilot code reviews move to your organization's bill December 30</a></li>
+                <li><a href="gpt-4o-january-retirement-provisioned-batch.html">Azure's replacement for the oldest gpt-4o lasts only six months</a></li>
+                <li><a href="dynamics-365-agents-variable-credit-billing.html">Business Central's invoice agent looks pricier from January 2027</a></li>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

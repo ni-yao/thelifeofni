@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nemotron 4 Super on one GPU depends on 4-bit weights | Ni Yao</title>
+    <meta name="description" content="Memory estimates for Nvidia's announced Nemotron 4 models, why a single B300 is a tight fit for Super, and what to test before the weights arrive.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/nemotron-4-super-one-gpu-needs-4-bit-weights">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/nemotron-4-super-one-gpu-needs-4-bit-weights">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Nemotron 4 Super on one GPU depends on 4-bit weights">
+    <meta property="og:description" content="Memory estimates for Nvidia's announced Nemotron 4 models, why a single B300 is a tight fit for Super, and what to test before the weights arrive.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Nemotron 4 Super on one GPU depends on 4-bit weights</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/open-weight-models.html">Open-weight models</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Nemotron 4 Super, the first model in Nvidia's next open-weight family, is <a href="https://thenewstack.io/nvidia-nemotron-4-models/" target="_blank" rel="noopener">reported to have 422 billion parameters and to fit on a single B300 GPU</a>, based on slides from an Nvidia conference session. The arithmetic only works if most of the weights are stored at about 4 bits each, so treat "one GPU" as a tight fit until Nvidia publishes the files. There is nothing to download yet: Nvidia's December 1, 2026 announcement says Super is <a href="https://nvidianews.nvidia.com/news/nvidia-open-models-advance-frontier-for-enterprises-and-industries" target="_blank" rel="noopener">coming in early 2027</a>, with Ultra and Lightning versions to follow.</p>
+
+            <h2>422 billion parameters fit at 4 bits and not at 8</h2>
+            <p>Nemotron 4 is a family for long-running coding and office-work agents. The reported sizes list two numbers per model, total parameters and active ones. That split is typical of mixture-of-experts models, in which only the active part computes each token. It saves compute, but the whole set of weights normally still has to sit in memory, so size hardware from the total.</p>
+            <p>NVFP4 is Nvidia's 4-bit number format. It also stores scaling factors, so it does not quite halve the memory of 8-bit FP8: Nvidia puts the reduction at <a href="https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/" target="_blank" rel="noopener">about 1.8 times</a>, which works out to roughly 0.56 bytes per parameter. Real files can run larger. The NVFP4 checkpoint of Nemotron 3 Ultra, a 550-billion-parameter model from June 2026, keeps some weights in 8-bit and 16-bit formats and <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4/tree/main" target="_blank" rel="noopener">totals 352 GB</a>, or 0.64 bytes per parameter.</p>
+            <p>The table applies both ratios to <a href="https://thenewstack.io/nvidia-nemotron-4-models/" target="_blank" rel="noopener">the sizes The New Stack reported</a>. These are estimates for weights alone, not published file sizes.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Total / active</th><th scope="col">At 8 bits</th><th scope="col">At NVFP4</th><th scope="col">Reported hardware</th></tr></thead>
+            <tbody>
+            <tr><td>Lightning</td><td data-label="Total / active">100B / about 5B</td><td data-label="At 8 bits">100 GB</td><td data-label="At NVFP4">56 to 64 GB</td><td data-label="Reported hardware">one H100</td></tr>
+            <tr><td>Super</td><td data-label="Total / active">422B / 24B</td><td data-label="At 8 bits">422 GB</td><td data-label="At NVFP4">234 to 270 GB</td><td data-label="Reported hardware">one B300</td></tr>
+            <tr><td>Ultra</td><td data-label="Total / active">2T / about 100B</td><td data-label="At 8 bits">2,000 GB</td><td data-label="At NVFP4">1,111 to 1,280 GB</td><td data-label="Reported hardware">about eight B300</td></tr>
+            </tbody>
+            </table>
+            <p>A Blackwell Ultra (B300) GPU has <a href="https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/" target="_blank" rel="noopener">288 GB of memory, 3.6 times as much as an H100</a>. Super would leave 54 GB of that at Nvidia's ratio, but only about 18 GB if its checkpoint turns out like Nemotron 3 Ultra's.</p>
+            <p>That remainder has to hold the key-value cache, the stored context that usually grows with every user and every token, plus the runtime itself. Nvidia says the new architecture serves more users per GPU, but its announcement gives no parameter counts, memory figures or context length to check that against.</p>
+
+            <h2>Test your agent on Nemotron 3 Ultra while you wait</h2>
+            <p>Nemotron 3 Ultra is downloadable now and gives you something real to measure. <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4" target="_blank" rel="noopener">Its model card</a> lists 550 billion total parameters, 55 billion active, and the OpenMDW 1.1 license. It shows serving setups for vLLM, SGLang and TensorRT-LLM, three inference servers.</p>
+            <p>It also shows how far "fits" is from a recommended deployment. The 352 GB of weights would fit on two B300s, yet the card's minimum is four B300s or eight H100s. If that is out of reach, the newer <a href="https://research.nvidia.com/labs/nemotron/Nemotron-3.5-Super-and-Lightning/" target="_blank" rel="noopener">Nemotron 3.5 Super</a> has 120 billion parameters and also comes in NVFP4.</p>
+            <p>In the card's benchmarks, which are Nvidia's own, going to 4 bits cut both ways. The 4-bit (NVFP4) checkpoint scored 53.9 on Terminal Bench 2.1, a test of command-line tasks, against 56.4 for the 16-bit (BF16) one. On code-fixing tests it was behind on SWE-Bench Verified, 69.5 to 70.7, and ahead on SWE-Bench Multilingual, 69.1 to 67.7. None of this predicts Nemotron 4, but it is a reason to run your own tasks at the precision you plan to deploy.</p>
+
+            <h2>What to settle before buying hardware for Super</h2>
+            <p>I would not place a GPU order on the single-B300 figure. When the files appear, check the checkpoint's size on disk, the precision it ships in, and whether your inference server version supports the model's new architecture. Then load-test with your real context lengths and number of concurrent agents.</p>
+            <p>Read the license too. Nvidia calls the family open, but The New Stack reported on December 3 that <a href="https://thenewstack.io/nvidia-nemotron-4-models/" target="_blank" rel="noopener">exact license terms had yet to be revealed</a>, so do not assume they match Nemotron 3 Ultra's. The claim of up to five times higher throughput is <a href="https://nvidianews.nvidia.com/news/nvidia-open-models-advance-frontier-for-enterprises-and-industries" target="_blank" rel="noopener">Nvidia's own benchmark result</a>, which The New Stack says was measured against Nemotron 3 Ultra's base model. Ultra and Lightning have <a href="https://thenewstack.io/nvidia-nemotron-4-models/" target="_blank" rel="noopener">no confirmed release date</a>, so do not plan around either one yet.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Open-weight models</h2>
+            <ul>
+                <li><a href="deepseek-v4-1-flash-1214-swap-checks.html">deepseek-flash now runs the 1214 model, so retest your agent loop</a></li>
+                <li><a href="minimax-m4-weights-memory-before-release.html">MiniMax M4 would overflow a B300 server at 8 bits, but should fit at 4</a></li>
+                <li><a href="glm-5-4-memory-like-5-3-more-passes.html">GLM-5.4 needs about as much memory as GLM-5.3 but does more work per token</a></li>
+                <li><a href="mistral-5-license-revenue-gate.html">Check group revenue before you self-host Mistral 5</a></li>
+                <li><a href="qwen4-35b-a3b-memory-budget.html">Qwen4-35B-A3B needs room for 57 billion parameters, not 35</a></li>
+                <li><a href="topics/open-weight-models.html">All articles in Open-weight models</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

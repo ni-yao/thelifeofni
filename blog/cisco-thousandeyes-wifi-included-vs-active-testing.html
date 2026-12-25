@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check which Wi-Fi ThousandEyes your Cisco quote means | Ni Yao</title>
+    <meta name="description" content="How the ThousandEyes checks included with cloud-managed Cisco access points differ from Wireless Active Testing in scope, hardware, licenses and limits.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/cisco-thousandeyes-wifi-included-vs-active-testing">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/cisco-thousandeyes-wifi-included-vs-active-testing">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check which Wi-Fi ThousandEyes your Cisco quote means">
+    <meta property="og:description" content="How the ThousandEyes checks included with cloud-managed Cisco access points differ from Wireless Active Testing in scope, hardware, licenses and limits.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T14:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check which Wi-Fi ThousandEyes your Cisco quote means</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T14:57:00-05:00">December 25, 2026, <span class="clock">2:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cisco.html">Cisco</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>ThousandEyes, Cisco's network monitoring service, can run on Wi-Fi access points in two ways, and a design or quote should say which one it means. The version included with eligible licenses checks DHCP, DNS and RADIUS (addresses, names and logins) from cloud-managed access points, while Wireless Active Testing joins the network like a client and needs extra access points and licenses.</p>
+            <p>Both rely on synthetic tests, which are scripted checks that generate their own traffic, so a fault can show up before a user hits it.</p>
+
+            <h2>The included version starts with cloud-managed access points</h2>
+            <p>Cisco's <a href="https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2026/m10/cisco-expands-partner-opportunity-with-new-cisco-360-program-updates-high-yield-customer-experience-offerings-and-ai-ready-innovations.html" target="_blank" rel="noopener">October 26, 2026 Partner Summit release</a> puts ThousandEyes into Wi-Fi 6E and Wi-Fi 7 access points, "included with eligible Cisco Networking Essentials and Advantage licenses," with nothing more to buy, deploy or configure. A <a href="https://blogs.cisco.com/networking/agentic-ai-demands-a-stronger-more-assured-network-foundation" target="_blank" rel="noopener">Cisco blog post of November 9</a> says it comes with "every Wi-Fi 6E and Wi-Fi 7 access point."</p>
+            <p>The detailed terms are narrower. Another <a href="https://blogs.cisco.com/news/powering-partner-potential-in-a-world-of-agentic-ai" target="_blank" rel="noopener">Cisco post from October 26</a> says the feature starts with "supported cloud-managed" models. The <a href="https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/Monitoring_and_Reporting/ThousandEyes_Intelligence_for_Network_Services" target="_blank" rel="noopener">Meraki documentation</a>, which calls it ThousandEyes Intelligence for Network Services, lists on-premises licenses as not supported, including a Cisco Networking Subscription used on premises.</p>
+            <p>Wireless Active Testing is set out in Cisco's <a href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/active-testing-wireless-on-prem-dg.html" target="_blank" rel="noopener">on-premises deployment guide</a>, updated December 16, 2026. An access point is set aside to behave like a client and test the access points around it.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Question</th><th scope="col">Included ThousandEyes</th><th scope="col">Wireless Active Testing</th></tr></thead>
+            <tbody>
+            <tr><td>Which access points</td><td data-label="Included ThousandEyes">Wi-Fi 6E and Wi-Fi 7, managed from the Meraki dashboard</td><td data-label="Wireless Active Testing">CW9172H only</td></tr>
+            <tr><td>What is tested</td><td data-label="Included ThousandEyes">DHCP, DNS and RADIUS</td><td data-label="Wireless Active Testing">Joining the network, network performance and applications</td></tr>
+            <tr><td>Licenses</td><td data-label="Included ThousandEyes">An existing eligible license, nothing added</td><td data-label="Wireless Active Testing">Per testing access point, one Wireless Essentials and one ThousandEyes Endpoint Agent Advantage</td></tr>
+            <tr><td>Extra hardware</td><td data-label="Included ThousandEyes">None</td><td data-label="Wireless Active Testing">Testing access points that serve no clients</td></tr>
+            <tr><td>Software minimum</td><td data-label="Included ThousandEyes">MR 33.1 firmware</td><td data-label="Wireless Active Testing">IOS XE 17.18.2 on a Catalyst 9800 wireless controller</td></tr>
+            </tbody>
+            </table>
+            <p><a href="https://www.cisco.com/c/en/us/products/collateral/networking/wireless/wireless-active-testing-aag.html" target="_blank" rel="noopener">Cisco's summary of Active Testing</a> lists those test types, and the <a href="https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/installing/cisco-devices/wireless-active-testing" target="_blank" rel="noopener">ThousandEyes documentation</a> also names only the CW9172H and the same software minimum.</p>
+            <p>For the included version, a <a href="https://www.cisco.com/c/en/us/products/collateral/networking/wireless/agenticops-aag.html" target="_blank" rel="noopener">Cisco summary updated December 2, 2026</a> gives December 2026 as general availability, and the access point firmware <a href="https://community.cisco.com/t5/meraki-firmware-upgrades-feed/a-new-generally-available-mr-wireless-firmware-is-now-available/ba-p/5591159" target="_blank" rel="noopener">MR 33.1.4 became generally available on December 15</a>. Neither page says that the rollout is complete, so look for results on the dashboard's Network Services page before relying on the feature.</p>
+
+            <h2>Dedicated testing access points change the bill of materials</h2>
+            <p>The Active Testing guide recommends one testing access point for every five that serve clients, and advises going no thinner than one for every ten. Suppose a building has 200 serving access points. At the recommended ratio that means 40 more CW9172H units, 40 Wireless Essentials licenses and 40 Endpoint Agent Advantage licenses, plus switch ports and mounting for each. At one for ten it is 20 of each. Unless you already own these items, a quote without them does not cover Active Testing.</p>
+            <p>The guide also limits the tests. Each testing access point runs up to 10 tests against up to three network names (SSIDs). Hidden SSIDs are not supported, captive portal (sign-in page) forms cannot be completed, and Wi-Fi 7 modes are not tested, although modes up to Wi-Fi 6E are.</p>
+
+            <h2>The included checks are fixed and stop at three services</h2>
+            <p>The Meraki documentation sets these limits, and I would go through them with the Cisco account team or partner before an order.</p>
+            <ul>
+            <li>The targets, types and frequency of the checks cannot be changed, and they run at most once every five minutes.</li>
+            <li>The checks run "locally from the supported device." The page does not mention joining a Wi-Fi network, so do not accept them as proof that a client can connect or reach an application.</li>
+            <li>Per-device, FedRAMP and on-premises licenses are excluded. If yours is one of these, ask whether that will change.</li>
+            <li>You need a ThousandEyes account, new or existing, to integrate with the Meraki dashboard. Decide who will own it.</li>
+            <li>RADIUS checks send a request with invalid credentials to each configured server. Tell whoever watches those logs.</li>
+            </ul>
+            <p>Also check the subscription dates. Cisco's <a href="https://cisco.com/c/en/us/products/collateral/networking/software/networking-subscription-ds.html" target="_blank" rel="noopener">networking subscription data sheet</a> says that for wireless devices never licensed or with expired subscriptions, ThousandEyes, where applicable, may be restricted or unavailable. Monitoring that arrives with a subscription should be planned as something that can leave with it.</p>
+            <p>On a cloud-managed network, the included version may be enough for early warning of DHCP, DNS or RADIUS trouble. If you need proof that a client can join and use an application, design and price Active Testing as documented. Its guide describes only Catalyst 9800 controllers, so a cloud-managed site should ask Cisco what it can use for that.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cisco</h2>
+            <ul>
+                <li><a href="cisco-live-protect-shields-what-to-check.html">Check mode, reloads and expiry before relying on Cisco Live Protect</a></li>
+                <li><a href="ucs-manager-end-of-life-imm-migration-checks.html">UCS Manager is ending: test what the migration to Intersight keeps</a></li>
+                <li><a href="meraki-wifi6-end-of-sale-poe-check.html">Check PoE before replacing Meraki Wi-Fi 6 access points</a></li>
+                <li><a href="ccna-exam-version-switch-date.html">CCNA 1.1 ends February 2, 2027, so pick your exam version now</a></li>
+                <li><a href="splunk-agent-evaluators-saas-limits.html">Splunk's new agent evaluators cover less on SaaS than on-premises</a></li>
+                <li><a href="topics/cisco.html">All articles in Cisco</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
