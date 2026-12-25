@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moving to new Foundry agents leaves your chat history behind | Ni Yao</title>
+    <meta name="description" content="Classic Foundry agents retire March 31, 2027. The migration tool does not copy old threads, and new conversations expire after 60 days by default.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/foundry-classic-agents-retirement-migration">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/foundry-classic-agents-retirement-migration">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Moving to new Foundry agents leaves your chat history behind">
+    <meta property="og:description" content="Classic Foundry agents retire March 31, 2027. The migration tool does not copy old threads, and new conversations expire after 60 days by default.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Moving to new Foundry agents leaves your chat history behind</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-ai.html">Microsoft AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If you run agents on the older version of Microsoft Foundry's Agent Service, the managed service that hosts an agent's instructions, tools and chat state, moving to the new version will not bring your conversations with you. Microsoft calls these agents classic and says they <a href="https://learn.microsoft.com/azure/foundry-classic/agents/whats-new" target="_blank" rel="noopener">will be retired on March 31, 2027</a>, so the history your application needs should be copied out before then.</p>
+
+            <h2>The migration tool moves code, not records</h2>
+            <p>Microsoft's <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/migrate" target="_blank" rel="noopener">migration guide</a> says its tool converts code such as agent definitions and the calls that create threads, messages and runs. A thread is the classic record of one conversation, and a run is one execution of the agent against it. The guide adds that the tool "doesn't migrate state data like past runs, threads, or messages".</p>
+            <p>Its troubleshooting advice is to start new conversations after migrating. Old data, the guide says, <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/migrate" target="_blank" rel="noopener">"remains accessible through the previous API until it's deprecated"</a>. It gives no date, and the retirement notice already calls classic agents deprecated, so I would export now and not wait for March.</p>
+            <p>Start by deciding which history matters. Open support cases, audit records and users' saved chats are worth exporting. Test conversations usually are not. The <code>azure-ai-agents</code> Python library can <a href="https://github.com/Azure/azure-sdk-for-python/blob/main/sdk/ai/azure-ai-agents/README.md" target="_blank" rel="noopener">list threads and the messages in each one</a>, so a script can make the copy. Your application then needs a secure place to keep it and a way to show it, or to pass a summary of it into a new conversation.</p>
+
+            <h2>New conversations expire after 60 days by default</h2>
+            <p>Microsoft's classic documentation says threads <a href="https://learn.microsoft.com/azure/foundry-classic/agents/concepts/threads-runs-messages" target="_blank" rel="noopener">persist until they are explicitly deleted</a>. The new service has a time limit, and your setup decides how much control you have over it. Basic setup, <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions" target="_blank" rel="noopener">the default when you don't configure your own resources</a>, keeps state in storage that Microsoft manages. Standard setup keeps it in Azure resources in your subscription.</p>
+            <p>In basic setup, conversations, the messages and other items in them, and responses are <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions" target="_blank" rel="noopener">deleted automatically after 60 days</a>. Requests for an expired conversation return a 404 error, and deleted data cannot be recovered. Suppose a customer reopens a case 75 days after the last message. An application that stored only the conversation ID would have nothing to load.</p>
+            <p>Microsoft's limits page does not say whether the clock starts at creation or at last use. One developer <a href="https://learn.microsoft.com/en-us/answers/questions/6067226/foundry-conversations-return-404-after-60-days-eve" target="_blank" rel="noopener">reported on Microsoft's Q&amp;A site</a> that conversations disappeared about 60 days after they were created, even when they held newer items, so count from creation to be safe.</p>
+            <p>Standard setup stores conversation data in a container named <code>run-state-v1</code> in your Azure Cosmos DB account, a managed database. Its time to live, the setting that expires old records, <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions" target="_blank" rel="noopener">also defaults to 60 days, but you can change it</a>. Check that value before production traffic arrives.</p>
+            <p>If you already use standard setup, your classic threads are in your own Cosmos DB account, but the new agents will not read them. Microsoft says the new runtime <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/standard-agent-setup" target="_blank" rel="noopener">uses different containers</a> and does not use the classic ones.</p>
+
+            <h2>What to check in the code and tools</h2>
+            <p>Threads become conversations, runs become responses, and the <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/migrate" target="_blank" rel="noopener">guide says tool call loops are now explicitly managed</a>. Review any code that polls a run and acts on its tool requests.</p>
+            <p>Then list the tools each agent uses. Two that were in preview on classic agents are <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/migrate" target="_blank" rel="noopener">not offered on new ones</a>.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Classic tool</th><th scope="col">Suggested replacement</th></tr></thead>
+            <tbody>
+            <tr><td>Connected Agents</td><td data-label="Suggested replacement">Agent2Agent (A2A) tool, which lets one agent call another over a shared protocol</td></tr>
+            <tr><td>Deep Research</td><td data-label="Suggested replacement">Deep Research model with the Web Search tool</td></tr>
+            </tbody>
+            </table>
+            <p>Both are design changes, not renames, so test the results and the cost. Python projects should also note that the guide asks for <code>azure-ai-projects</code> 2.3.0 or later, and that <code>create_agent()</code> <a href="https://learn.microsoft.com/azure/foundry/agents/how-to/migrate" target="_blank" rel="noopener">was removed in version 2.0.0</a> in favor of <code>create_version()</code>.</p>
+            <p>A workable order is to find every classic agent and its owner, export the history worth keeping, choose basic or standard setup, and only then move the code. The setup is hard to change later, because Microsoft says you must <a href="https://learn.microsoft.com/azure/foundry/agents/concepts/standard-agent-setup" target="_blank" rel="noopener">delete and recreate a project</a> to change which resources it uses. Before switching users over, open an exported case in the new application and confirm that someone can still read it.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft AI</h2>
+            <ul>
+                <li><a href="copilot-code-review-org-billing-default.html">Copilot code reviews move to your organization's bill December 30</a></li>
+                <li><a href="gpt-4o-january-retirement-provisioned-batch.html">Azure's replacement for the oldest gpt-4o lasts only six months</a></li>
+                <li><a href="dynamics-365-agents-variable-credit-billing.html">Business Central's invoice agent looks pricier from January 2027</a></li>
+                <li><a href="foundry-copilot-harness-sandbox-billing.html">Foundry's Copilot harness bills compute you cannot size in advance</a></li>
+                <li><a href="topics/microsoft-ai.html">All articles in Microsoft AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini's Deferred tier halves the price if your agent can wait | Ni Yao</title>
+    <meta name="description" content="Google Cloud's Deferred tier bills Gemini agent calls at half price, with a queue at every model turn. What to check on hosting, timeouts and models.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gemini-deferred-tier-half-price-agent-traps">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gemini-deferred-tier-half-price-agent-traps">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Gemini's Deferred tier halves the price if your agent can wait">
+    <meta property="og:description" content="Google Cloud's Deferred tier bills Gemini agent calls at half price, with a queue at every model turn. What to check on hosting, timeouts and models.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Gemini's Deferred tier halves the price if your agent can wait</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/google-cloud-ai.html">Google Cloud AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Google Cloud's Deferred tier runs Gemini calls from a queue for half the standard price, and it became <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">generally available on November 16, 2026</a>. It suits agent jobs that nobody is waiting for, provided the job is built to sit in that queue at every step.</p>
+            <p>It covers asynchronous calls to the Interactions API (Google's stateful interface for Gemini models and agents), the Deep Research agent, which is <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents/google/deep-research" target="_blank" rel="noopener">itself in preview</a>, and agents built with the Agent Development Kit (ADK), Google's agent framework. Google says deferred calls <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">are billed at 50% off Standard pay-as-you-go</a> and do not fall back to it.</p>
+
+            <h2>Each model turn queues on its own</h2>
+            <p>The <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deferred-tier" target="_blank" rel="noopener">target is to finish 95% of turns within 24 hours</a>, with no service level agreement that pays credits, and a turn that passes 24 hours is marked <code>failed</code>. A turn is one request to the API. When the model asks your code to run a tool, that turn ends, and sending back the result <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/efficiency/autonomous-scheduling" target="_blank" rel="noopener">starts another deferred request with its own wait</a>.</p>
+            <p>Suppose a nightly agent takes 10 turns per run, using 500,000 input tokens and 40,000 output tokens in total, with no caching. On Gemini 3.8 Flash at the <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">list price that starts January 1, 2027</a>, $1.50 per million input tokens and $7.50 per million output tokens, one run costs $1.05 at Standard and about $0.53 deferred. For 1,000 runs a night, that is $1,050 against $525.</p>
+            <p>The price of that saving is time. Ten turns that each took the full 24 hours would add up to 240 hours, longer than the <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/efficiency/autonomous-scheduling" target="_blank" rel="noopener">168-hour limit</a> on a job in Agent Runtime, Google's managed host for agents. That is a worst case and not a forecast, so measure real run times before relying on it. Agents with many small tool calls need this check most.</p>
+
+            <h2>Check where your agent runs and where the setting goes</h2>
+            <p>In ADK, the tier needs <a href="https://adk.dev/agents/models/google-gemini/deferred-schedule/" target="_blank" rel="noopener">version 2.10.0 or later of ADK for Python</a> and a <code>Gemini</code> model with <code>use_interactions_api=True</code>. Other model classes ignore the tier, and streaming cannot be combined with it.</p>
+            <p>The host matters as much as the code. Google's <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/efficiency/autonomous-scheduling" target="_blank" rel="noopener">deployment guidance</a> gives these limits and places for the setting.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Host</th><th scope="col">Longest run</th><th scope="col">Where to set the tier</th></tr></thead>
+            <tbody>
+            <tr><td>Agent Runtime</td><td data-label="Longest run">168 hours</td><td data-label="Where to set the tier"><code>run_config</code> inside <code>input</code></td></tr>
+            <tr><td>Cloud Run service</td><td data-label="Longest run">60 minutes</td><td data-label="Where to set the tier">Top level of the request, streaming off</td></tr>
+            <tr><td>Cloud Run job</td><td data-label="Longest run">168 hours</td><td data-label="Where to set the tier"><code>RunConfig</code> in the job's code</td></tr>
+            <tr><td>Google Kubernetes Engine</td><td data-label="Longest run">Set by your pod and ingress timeouts</td><td data-label="Where to set the tier">Top level of the request, streaming off</td></tr>
+            </tbody>
+            </table>
+            <p>On Agent Runtime, a tier placed at the top level of the job request is ignored, and the job runs at Standard. To confirm that the tier took effect, <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/efficiency/autonomous-scheduling" target="_blank" rel="noopener">check the application log</a> for ADK's INFO message that the interaction <code>is queued; waiting for the result</code>.</p>
+            <p>A client timeout does not stop the spending. If your code gives up on a queued ADK turn, the <a href="https://adk.dev/agents/models/google-gemini/deferred-schedule/" target="_blank" rel="noopener">request still runs and is billed</a>, and its output cannot be retrieved. ADK also does not reattach to a queued request after a restart, so a retry creates a new one. I would avoid a Cloud Run service for this work and start with a Cloud Run job or Agent Runtime.</p>
+
+            <h2>What to confirm before moving a workload</h2>
+            <p>The tier works <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deferred-tier" target="_blank" rel="noopener">only on the <code>global</code> endpoint</a>, and a request to a regional, <code>us</code> or <code>eu</code> endpoint returns HTTP 400. Google also lists data residency, customer-managed encryption keys and zero data retention as unsupported, so the tier does not fit a workload that needs any of them. The service keeps the interaction state for 7 days, so collect results within that window.</p>
+            <p>If you call the API yourself, handle more than success and failure. A turn can also end as <code>requires_action</code> for a pending tool call, <code>requires_continuation</code> for a long answer that <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deferred-tier" target="_blank" rel="noopener">stopped partway and must be resumed</a>, or <code>incomplete</code> for one cut short. Poll only while the status is <code>queued</code> or <code>in_progress</code>. A loop that waits for <code>completed</code> or <code>failed</code> will hang on the others.</p>
+            <p>Check your exact model too. As of December 2026, the Deferred tier page and <a href="https://docs.cloud.google.com/gemini/platform/models/gemini/4-hydrogen" target="_blank" rel="noopener">Hydrogen's own page</a> list Gemini 4 Hydrogen as supported, while the <a href="https://cloud.google.com/model-garden/pricing" target="_blank" rel="noopener">pricing page says it does not support the tier</a>. Test it, or ask Google, before planning around it.</p>
+            <p>Do not budget for unsuccessful turns as if they were free. Under <a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deferred-tier" target="_blank" rel="noopener">Google's billing rules</a>, a turn canceled while still <code>queued</code> is not billed, so code that calls the API directly should cancel a queued turn instead of abandoning it. A failed turn that made a single model call is not billed either, even when it failed by passing 24 hours. But if you cancel a running turn, you pay for the model calls that had started, and if a turn fails partway through a loop of server-side tools, you pay for the calls that had finished.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Google Cloud AI</h2>
+            <ul>
+                <li><a href="adk-python-217-upgrade-behavior-changes.html">Test four behaviors before you move to ADK Python 2.17</a></li>
+                <li><a href="gemini-4-cache-write-charge-google-cloud.html">Some Gemini cache writes will cost extra on Google Cloud from January 12</a></li>
+                <li><a href="google-semantic-governance-skips-streaming.html">Google's new agent policy check does not inspect streamed responses</a></li>
+                <li><a href="memory-bank-sessions-iam-roles.html">Agent Platform User no longer grants access to sessions and memories</a></li>
+                <li><a href="topics/google-cloud-ai.html">All articles in Google Cloud AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

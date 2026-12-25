@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check images and disk paths before moving to Azure Cobalt 200 VMs | Ni Yao</title>
+    <meta name="description" content="Azure's Arm-based Dpsv7 VMs on Cobalt 200 need Arm64 images with NVMe support and do not support live migration. What to check before you move.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/azure-cobalt-200-migration-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/azure-cobalt-200-migration-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check images and disk paths before moving to Azure Cobalt 200 VMs">
+    <meta property="og:description" content="Azure's Arm-based Dpsv7 VMs on Cobalt 200 need Arm64 images with NVMe support and do not support live migration. What to check before you move.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check images and disk paths before moving to Azure Cobalt 200 VMs</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/microsoft-azure.html">Microsoft Azure</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Microsoft announced on November 17, 2026 that virtual machines (VMs) on Cobalt 200, its second-generation Arm processor, are <a href="https://azure.microsoft.com/en-us/blog/azure-cobalt-200-vms-now-available-proven-on-real-workloads-and-built-for-the-agentic-era/" target="_blank" rel="noopener">generally available</a>. A move needs an Arm64 image that supports NVMe disks, a check of the disk paths in your scripts, and a maintenance plan without live migration, which the general-purpose Dpsv7 series does not support.</p>
+
+            <p>Microsoft claims up to 50% better performance than Cobalt 100, its previous Arm chip. That is the vendor's own figure and says nothing about your x86 workload. The announcement gives no prices, so compare cost per unit of work from your own benchmark and the pricing calculator.</p>
+
+            <h2>The image has to fit an NVMe-only Arm machine</h2>
+
+            <p>Start with the software. The image of an x86 VM will not do: you need an <a href="https://learn.arm.com/learning-paths/servers-and-cloud-computing/postgresql-cobalt/instance/" target="_blank" rel="noopener">Arm64 operating system image</a>, plus Arm64 builds of your agents, libraries and containers. The announcement's list of supported systems includes several Linux distributions and Windows 11 Client, but <a href="https://azure.microsoft.com/en-us/blog/azure-cobalt-200-vms-now-available-proven-on-real-workloads-and-built-for-the-agentic-era/" target="_blank" rel="noopener">no Windows Server</a>. In a Kubernetes cluster that mixes processor types, the <a href="https://kubernetes.io/docs/reference/labels-annotations-taints/" target="_blank" rel="noopener"><code>kubernetes.io/arch</code> node label</a> tells Arm and x86 nodes apart.</p>
+
+            <p>The image also has to support NVMe (Non-Volatile Memory Express), the storage interface through which these VMs see their disks. The <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/general-purpose/dpsv7-series" target="_blank" rel="noopener">Dpsv7 series page</a>, which covers the general-purpose sizes with 4 GiB of memory per virtual CPU, says an image without NVMe support produces an error. Generation 1 VMs are not supported.</p>
+
+            <p>On Linux, check the network driver too. Dpsv7 requires accelerated networking, through the Microsoft Azure Network Adapter (MANA). Microsoft's <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-plan" target="_blank" rel="noopener">planning guide for v6 and v7 sizes</a> says the driver is in Linux 5.15 and later, but the mainline version was <a href="https://github.com/torvalds/linux/blob/v6.9/drivers/net/ethernet/microsoft/Kconfig" target="_blank" rel="noopener">x86-only through 6.9</a> and builds for Arm64 <a href="https://github.com/torvalds/linux/blob/v6.10/drivers/net/ethernet/microsoft/Kconfig" target="_blank" rel="noopener">from 6.10</a>. An older kernel needs a backport from your distribution. For custom kernels, Microsoft <a href="https://learn.microsoft.com/azure/virtual-network/accelerated-networking-overview" target="_blank" rel="noopener">recommends 6.14 or later</a>.</p>
+
+            <p>Then search your scripts, mount tables and database settings for disk paths. The planning guide also warns that Linux paths for SCSI, the disk interface of many earlier VM families, <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-plan" target="_blank" rel="noopener">no longer apply</a> on NVMe, and that a SCSI-based size cannot be resized directly to a remote-NVMe size. Plan to redeploy from an NVMe-ready Arm64 image.</p>
+
+            <h2>Coming from Cobalt 100, live migration drops off the list</h2>
+
+            <p>Teams already on Arm still have differences to read. This compares the documented features of the Cobalt 100 series, Dpsv6, with its Cobalt 200 successor.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Feature</th><th scope="col"><a href="https://learn.microsoft.com/azure/virtual-machines/sizes/general-purpose/dpsv6-series" target="_blank" rel="noopener">Dpsv6</a></th><th scope="col"><a href="https://learn.microsoft.com/azure/virtual-machines/sizes/general-purpose/dpsv7-series" target="_blank" rel="noopener">Dpsv7</a></th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Live migration</td><td data-label="Dpsv6">Supported</td><td data-label="Dpsv7">Not supported</td></tr>
+            <tr><td>Largest size</td><td data-label="Dpsv6">96 vCPUs, 384 GiB</td><td data-label="Dpsv7">128 vCPUs, 512 GiB</td></tr>
+            <tr><td>Maximum remote disk IOPS (operations per second)</td><td data-label="Dpsv6">200,000</td><td data-label="Dpsv7">320,000</td></tr>
+            <tr><td>Maximum network bandwidth</td><td data-label="Dpsv6">60,000 Mbps</td><td data-label="Dpsv7">85,000 Mbps</td></tr>
+            <tr><td>Local temporary disk</td><td data-label="Dpsv6">None</td><td data-label="Dpsv7">None</td></tr>
+            <tr><td>Ephemeral OS disk (OS disk kept on the host)</td><td data-label="Dpsv6">Not supported</td><td data-label="Dpsv7">Not supported</td></tr>
+            </tbody>
+            </table>
+
+            <p>Live migration is how Azure moves a running VM to another host without a reboot, usually with <a href="https://learn.microsoft.com/azure/virtual-machines/maintenance-and-updates" target="_blank" rel="noopener">a pause of no more than 5 seconds</a>. Dpsv7 and its local-disk variant, Dpdsv7, list it as not supported, while memory-preserving updates are supported. Azure's general maintenance page names the G, L, N and H series as the exceptions, but it also sends readers to each series page for this detail, and it warns that VMs without live migration can lose data on local disks during maintenance. Test that your service survives losing a node. Your application can read <a href="https://learn.microsoft.com/azure/virtual-machines/maintenance-and-updates" target="_blank" rel="noopener">Scheduled Events</a>, Azure's in-VM notice of upcoming maintenance.</p>
+
+            <h2>Pick the disk variant, then confirm region and quota</h2>
+
+            <p>If your workload needs scratch space or an ephemeral OS disk, look at the variant with a "d" in its name. <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/general-purpose/dpdsv7-series" target="_blank" rel="noopener">Dpdsv7 has local NVMe disks and supports ephemeral OS disks</a>. On Linux, a local NVMe disk <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-plan" target="_blank" rel="noopener">comes back raw after each stop and deallocate</a>, so your startup script has to format it when it is blank and mount it. Neither Dpsv7 nor Dpdsv7 supports Azure Disk Encryption. Microsoft's planning guide names encryption at host as the replacement and says to confirm that your size supports it.</p>
+
+            <p>As of December 24, 2026, the announcement lists <a href="https://azure.microsoft.com/en-us/blog/azure-cobalt-200-vms-now-available-proven-on-real-workloads-and-built-for-the-agentic-era/" target="_blank" rel="noopener">14 regions</a>, including East US, East US 2, West US 2, UK South and Sweden Central, and says there will be 23 by the end of the year. Check the availability zones you use as well as the region, and request quota early, because v6 and v7 families have <a href="https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-plan" target="_blank" rel="noopener">their own quota and can have limited capacity</a> in some regions. Then boot one non-production VM, confirm that every disk, network driver and agent comes up, and only after that run the benchmark that decides the move.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Microsoft Azure</h2>
+            <ul>
+                <li><a href="azure-user-bound-sas-entra-identity.html">A user-bound SAS makes a leaked storage URL useless on its own</a></li>
+                <li><a href="azure-blueprints-assignment-freeze.html">Azure Blueprints assignments freeze on December 31, 2026</a></li>
+                <li><a href="azure-postgresql-14-extended-support.html">Azure starts charging extra for PostgreSQL 14 on February 1, 2027</a></li>
+                <li><a href="aks-app-routing-nginx-support-ends.html">AKS managed NGINX ingress is past its supported patch window</a></li>
+                <li><a href="azure-horizondb-vs-postgresql-flexible.html">Check HorizonDB's missing features before you move PostgreSQL</a></li>
+                <li><a href="topics/microsoft-azure.html">All articles in Microsoft Azure</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

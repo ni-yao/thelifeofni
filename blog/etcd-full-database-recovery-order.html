@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A full etcd needs a defrag and a disarm before it takes writes | Ni Yao</title>
+    <meta name="description" content="How to recover etcd from a NOSPACE alarm in a Kubernetes cluster, why compaction alone is not enough, and what to watch.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/etcd-full-database-recovery-order">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/etcd-full-database-recovery-order">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A full etcd needs a defrag and a disarm before it takes writes">
+    <meta property="og:description" content="How to recover etcd from a NOSPACE alarm in a Kubernetes cluster, why compaction alone is not enough, and what to watch.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A full etcd needs a defrag and a disarm before it takes writes</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/kubernetes.html">Kubernetes and safe deploys</a></span>
+            </div>
+
+            <p>When etcd, the database that holds a Kubernetes cluster's state, hits its space quota, deleting objects or compacting old history does not bring writes back by itself. In upstream etcd you also have to defragment every member, which rewrites its database file to return free space to disk, and then clear the alarm.</p>
+            <p>This matters if you run your own control plane. The <a href="https://etcd.io/docs/v3.6/dev-guide/limit/" target="_blank" rel="noopener">default quota is 2 GiB</a>, and etcd suggests going no higher than 8 GiB in normal environments. Once any member exceeds its quota, etcd raises a cluster-wide <code>NOSPACE</code> alarm and <a href="https://etcd.io/docs/v3.6/op-guide/maintenance/" target="_blank" rel="noopener">accepts only reads and deletes</a>.</p>
+
+            <h2>Compaction frees pages, not the file</h2>
+            <p>etcd keeps old revisions of every key. Compaction discards the old ones, and the freed pages stay inside the database file for reuse. The <a href="https://github.com/etcd-io/etcd/blob/release-3.6/server/storage/quota.go" target="_blank" rel="noopener">quota check in etcd 3.6</a>, unchanged in 3.7, compares the backend size with the limit, and that size is <a href="https://github.com/etcd-io/etcd/blob/release-3.6/server/storage/backend/backend.go" target="_blank" rel="noopener">the whole file, free pages included</a>.</p>
+            <p>Suppose a member with a 2 GiB quota has a 2 GiB file, and only 0.9 GiB of it is live data after compaction. The check still sees 2 GiB. Defragmenting shrinks the file to roughly the live data.</p>
+            <p>Kubernetes already asks etcd to compact <a href="https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/" target="_blank" rel="noopener">every five minutes by default</a>, through the API server's <code>--etcd-compaction-interval</code> flag. That limits old history but defragments nothing.</p>
+
+            <h2>Recover in this order</h2>
+            <p>Check the etcd version first. Before releases <a href="https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.5.md" target="_blank" rel="noopener">3.5.37</a>, <a href="https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.6.md" target="_blank" rel="noopener">3.6.18</a> and <a href="https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.7.md" target="_blank" rel="noopener">3.7.5</a>, all dated December 15, 2026, a crash after a defragmentation could <a href="https://github.com/etcd-io/etcd/pull/23097" target="_blank" rel="noopener">bring a member back with the old file</a>, without later writes. Releases 3.5.23 and 3.6.5 fixed an earlier bug that could corrupt data when a member defragmented while applying a snapshot from the leader.</p>
+            <p>Then <a href="https://etcd.io/docs/v3.6/op-guide/maintenance/" target="_blank" rel="noopener">save a snapshot</a> and look at each member's size and alarms. Add your cluster's endpoint and certificate flags to these commands.</p>
+            <pre class="code-block"><code>etcdctl snapshot save backup.db
+etcdctl endpoint status --cluster -w table
+etcdctl alarm list</code></pre>
+            <p>If the list shows <code>CORRUPT</code>, stop and <a href="https://etcd.io/docs/v3.6/op-guide/data_corruption/" target="_blank" rel="noopener">restore the corrupted member</a> first, because the last step below <a href="https://github.com/etcd-io/etcd/blob/release-3.6/etcdctl/README.md#alarm-disarm" target="_blank" rel="noopener">clears every alarm</a>.</p>
+            <p>Next, delete what should not be there. Running pods and objects with finalizers have to wait, because deleting them normally <a href="https://aws.amazon.com/blogs/containers/managing-etcd-database-size-on-amazon-eks-clusters" target="_blank" rel="noopener">starts with an update</a>, which the alarm blocks. Then follow the <a href="https://etcd.io/docs/v3.6/faq/" target="_blank" rel="noopener">sequence in etcd's FAQ</a>: compact to the current revision, which <code>etcdctl endpoint status -w json</code> shows, defragment one member at a time, and disarm the alarm.</p>
+            <pre class="code-block"><code>etcdctl --command-timeout=10m compact --physical &lt;revision&gt;
+etcdctl --command-timeout=10m defrag --endpoints=&lt;member&gt;   # one at a time
+etcdctl alarm disarm</code></pre>
+            <p><code>--physical</code> makes the command <a href="https://github.com/etcd-io/etcd/blob/release-3.6/etcdctl/README.md#compaction-options-revision" target="_blank" rel="noopener">wait until old revisions are removed</a>. Without the longer timeout, etcdctl <a href="https://github.com/etcd-io/etcd/blob/release-3.6/etcdctl/ctlv3/ctl.go" target="_blank" rel="noopener">gives up after five seconds</a> while the member keeps defragmenting.</p>
+            <p>Defragmentation <a href="https://etcd.io/docs/v3.6/op-guide/maintenance/" target="_blank" rel="noopener">blocks reads and writes on the member</a> while it rebuilds, and it applies only to the member you target. The <code>--cluster</code> flag covers them all in one command, but a <a href="https://etcd.io/blog/2023/how_to_debug_large_db_size_issue/" target="_blank" rel="noopener">guide on etcd's site</a> recommends one by one. Before you start the next member, confirm with <code>etcdctl endpoint status</code> that the last one answers and its file has shrunk. <code>etcdctl endpoint health</code> reports every member as unhealthy until the alarm is cleared.</p>
+
+            <h2>Find what filled it before it fills again</h2>
+            <p>A larger quota buys time but does not explain the growth. The API server reports the database file size as <a href="https://kubernetes.io/docs/reference/instrumentation/metrics/" target="_blank" rel="noopener"><code>apiserver_storage_size_bytes</code></a>. Since Kubernetes 1.34 it also reports the number and estimated size of stored objects by kind, in the alpha metrics <code>apiserver_resource_objects</code> and <code>apiserver_resource_size_estimate_bytes</code>. Alert on file size well below the quota, then look for the kind that is growing.</p>
+            <p>Managed services can behave differently. Amazon says Elastic Kubernetes Service (EKS) <a href="https://aws.amazon.com/blogs/containers/managing-etcd-database-size-on-amazon-eks-clusters" target="_blank" rel="noopener">compacts, defragments and disarms automatically</a> after a no-space alarm, and that you may still need to delete unwanted objects (as of October 18, 2026). Its <a href="https://docs.aws.amazon.com/eks/latest/best-practices/control-plane.html" target="_blank" rel="noopener">best practices guide</a> also says the alarm there follows the in-use size, <code>etcd_mvcc_db_total_size_in_use_in_bytes</code>, not the file size. That differs from the upstream code above, so do not copy alert rules between the two. On any other managed service, ask the provider what the limit is, which size counts against it, and who defragments.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Kubernetes and safe deploys</h2>
+            <ul>
+                <li><a href="pdb-unhealthy-pods-block-node-drains.html">A disruption budget can block node drains when pods are already broken</a></li>
+                <li><a href="check-in-place-pod-resize-status.html">An accepted Kubernetes pod resize may not have happened yet</a></li>
+                <li><a href="argo-cd-36-upgrade-checks.html">Check charts and diffs before upgrading to Argo CD 3.6</a></li>
+                <li><a href="kubernetes-138-upgrade-checks.html">Check OIDC keys and node settings before Kubernetes 1.38</a></li>
+                <li><a href="topics/kubernetes.html">All articles in Kubernetes and safe deploys</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

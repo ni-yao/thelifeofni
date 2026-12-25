@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seven new CrowdStrike cloud features are dated December 2026 to Q1 2027 | Ni Yao</title>
+    <meta name="description" content="Which Falcon Cloud Security additions have dates, which start with AWS, and what to check in CloudTrail before the AgentCore detections arrive.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/crowdstrike-cloud-ai-features-dated-into-2027">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/crowdstrike-cloud-ai-features-dated-into-2027">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Seven new CrowdStrike cloud features are dated December 2026 to Q1 2027">
+    <meta property="og:description" content="Which Falcon Cloud Security additions have dates, which start with AWS, and what to check in CloudTrail before the AgentCore detections arrive.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Seven new CrowdStrike cloud features are dated December 2026 to Q1 2027</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/crowdstrike.html">CrowdStrike</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>CrowdStrike's <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-cloud-security-surpasses-1-billion-ending-arr" target="_blank" rel="noopener">November 30, 2026 cloud security announcement</a> lists eight new or expanded capabilities of Falcon Cloud Security, its product for protecting cloud workloads, without saying when each one arrives. A <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">blog post from the same day</a> gives dates for seven features, and they run from December 2026 to the first quarter of 2027. If one of them is the reason you are about to buy or renew, check its date first.</p>
+
+            <h2>The dates run from December to Q1 2027</h2>
+            <p>These are the dated items in <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">the blog post</a>. A detection is a rule or model that raises an alert, and the control plane is the set of cloud APIs that create and change resources.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Feature</th><th scope="col">What it does</th><th scope="col">Date CrowdStrike gives</th></tr></thead>
+            <tbody>
+            <tr><td>Cloud Risk Agent</td><td data-label="What it does">AI investigator for each cloud risk</td><td data-label="Date CrowdStrike gives">December 2026</td></tr>
+            <tr><td>Rebuilt Falcon Cloud Security interface</td><td data-label="What it does">New views for working through risks</td><td data-label="Date CrowdStrike gives">Mid-December 2026</td></tr>
+            <tr><td>Correlated cloud detections</td><td data-label="What it does">Joins sensor and control-plane alerts into one</td><td data-label="Date CrowdStrike gives">January 2027, AWS first</td></tr>
+            <tr><td>Agentic investigations for cloud</td><td data-label="What it does">AI agents investigate CrowdStrike's own cloud detections</td><td data-label="Date CrowdStrike gives">From January 2027, AWS first</td></tr>
+            <tr><td>Visibility into custom-built agents</td><td data-label="What it does">Shows agents running on Amazon EC2 and EKS (virtual machines and managed Kubernetes)</td><td data-label="Date CrowdStrike gives">By the end of January 2027</td></tr>
+            <tr><td>Amazon Bedrock AgentCore detections</td><td data-label="What it does">Flags risky changes to agents on AWS's service for running AI agents</td><td data-label="Date CrowdStrike gives">By the end of January 2027</td></tr>
+            <tr><td>Code-to-cloud traceability</td><td data-label="What it does">Links live resources to the Terraform templates that define them</td><td data-label="Date CrowdStrike gives">Q1 2027</td></tr>
+            </tbody>
+            </table>
+            <p>For the two December items, confirm in your own console that they have arrived. The blog post never labels a feature as generally available or preview, and it says it discusses unreleased services. CrowdStrike itself tells customers to base purchases on <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">"features that are currently available."</a></p>
+
+            <p>At least one of the eight announced capabilities is already out: a <a href="https://www.crowdstrike.com/en-us/blog/falcon-cloud-security-innovations-secure-cloud-ai-runs-on/" target="_blank" rel="noopener">November 4 post</a> lists Supply Chain Security for Cloud among features that are "all now generally available." Another, <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-cloud-security-surpasses-1-billion-ending-arr" target="_blank" rel="noopener">Zero Standing Privilege</a> (access that people and AI agents get only when they need it), appears in neither post. For that one, and for anything else without a date, ask your account team three things in writing: whether it can be used now, which clouds it covers, and whether your current license includes it. A good answer names a date and a license item for your cloud.</p>
+            <h2>Azure and Google Cloud have no date for correlation</h2>
+            <p>Correlated detections are meant to save an analyst from stitching together two alerts, one from the Falcon sensor on a machine and one from cloud API activity. CrowdStrike says they come <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">first to AWS, with Microsoft Azure and Google Cloud to follow</a>, and gives no date for the other two. Real-time detection itself <a href="https://www.crowdstrike.com/en-us/blog/falcon-cloud-security-innovations-secure-cloud-ai-runs-on/" target="_blank" rel="noopener">already covers all three clouds</a>, according to the November 4 post. A team that mostly runs on Azure or Google Cloud should not count on correlation in a 2027 plan without a written date.</p>
+            <p>The custom agent visibility has an extra requirement. It relies on the Falcon sensor, and customers <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">add Falcon Guardian</a>, CrowdStrike's AI security product, to Falcon Cloud Security. It starts with agents built on LangGraph and LangChain, two open source agent frameworks. Ask what Guardian costs, and when your framework is covered if you use another one.</p>
+
+            <h2>CloudTrail does not log AgentCore gateway calls by default</h2>
+            <p>The AgentCore detections are described as coming to every Falcon Cloud Security customer, using <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-connects-build-to-runtime-aws-reinvent/" target="_blank" rel="noopener">CloudTrail activity the product already collects</a>. CloudTrail is AWS's record of API calls. The examples CrowdStrike gives are mostly configuration changes, such as weakening a gateway's authentication, rewriting an agent's system prompt or moving its runtime to an administrator-level role.</p>
+            <p>That is different from watching what agents do. AgentCore Gateway is the AWS component through which agents can reach tools. CloudTrail treats changes such as <code>UpdateGateway</code> as <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-event-types.html" target="_blank" rel="noopener">management events</a>, while the call that uses a gateway, <code>InvokeGateway</code>, is a data event. CloudTrail <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html" target="_blank" rel="noopener">does not log data events by default</a>, and turning them on costs extra.</p>
+            <p>Before these detections arrive, ask CrowdStrike whether any of them read <code>InvokeGateway</code> events, and whether Falcon ingests those events if you enable them. A good answer names the events each detection needs. Separately, decide whether you want a record of gateway calls for your own investigations. <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/understanding-gateway-cloudtrail-log-entries.html" target="_blank" rel="noopener">AWS's sample log entry</a> names the tool that was called, but its arguments and results are redacted. If that is enough for you, <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/enabling-cloudtrail-data-event-logging.html" target="_blank" rel="noopener">enable data event logging</a> and budget for the volume. Use a new CloudTrail trail for it: AWS's sample command selects only data events, and on an existing trail it would <a href="https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_PutEventSelectors.html" target="_blank" rel="noopener">overwrite the selectors</a> that log management events.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CrowdStrike</h2>
+            <ul>
+                <li><a href="falcon-ai-gateway-only-sees-routed-traffic.html">Falcon AI Gateway only inspects the AI traffic you send to it</a></li>
+                <li><a href="falcon-windows-endpoint-security-platform.html">Keep your Falcon update rings as Windows adds new security APIs</a></li>
+                <li><a href="zscaler-deal-nothing-changes-until-close.html">Until CrowdStrike closes on Zscaler, your contract is what counts</a></li>
+                <li><a href="topics/crowdstrike.html">All articles in CrowdStrike</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

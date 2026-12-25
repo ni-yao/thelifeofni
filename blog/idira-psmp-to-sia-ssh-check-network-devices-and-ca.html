@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idira Privilege Cloud's PSMP deadline: check network gear and SSH trust | Ni Yao</title>
+    <meta name="description" content="PSMP in Idira's Privilege Cloud has 2027 migration dates. Check network devices, existing SSH CA settings and scripts before moving to SIA-SSH.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idira-psmp-to-sia-ssh-check-network-devices-and-ca">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idira-psmp-to-sia-ssh-check-network-devices-and-ca">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Idira Privilege Cloud's PSMP deadline: check network gear and SSH trust">
+    <meta property="og:description" content="PSMP in Idira's Privilege Cloud has 2027 migration dates. Check network devices, existing SSH CA settings and scripts before moving to SIA-SSH.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Idira Privilege Cloud's PSMP deadline: check network gear and SSH trust</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cyberark.html">CyberArk</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your administrators reach Linux servers or network gear through PSMP (Session Manager for SSH) in Idira's Privilege Cloud, you have a dated migration to plan. A <a href="https://live.paloaltonetworks.com/t5/pam-saas-articles/action-needed-privilege-cloud-session-manager-for-ssh-psmp/ta-p/1432257" target="_blank" rel="noopener">notice on the Palo Alto Networks community site</a> says PSMP will be restricted for new tenants from March 1, 2027, and that existing tenants reach the migration deadline on August 31, 2027. Do not assume the replacement covers every target that PSMP covers.</p>
+            <p><a href="https://live.paloaltonetworks.com/t5/idira-success-blogs/cyberark-is-now-idira-frequently-asked-questions/ba-p/1430244" target="_blank" rel="noopener">CyberArk is now Idira</a>, the identity security platform that Palo Alto Networks <a href="https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-introduces-idira--the-next-generation-identity-security-platform-built-for-the-ai-enterprise" target="_blank" rel="noopener">introduced on May 12, 2026</a>. Privilege Cloud is its hosted privileged access management (PAM) service. The main replacement for PSMP is SIA-SSH, the SSH service of Secure Infrastructure Access (SIA). The notice also allows SSH through Privileged Session Manager (PSM), which it calls PSM-SSH. The vendor's <a href="https://live.paloaltonetworks.com/t5/pam-saas-articles/psmp-sia-ssh-migration-admin-checklist/ta-p/1432252" target="_blank" rel="noopener">admin checklist</a> says self-hosted PAM is not affected.</p>
+
+            <h2>Sort your targets before you schedule anything</h2>
+            <p>Network devices are the first thing I would check. A vendor <a href="https://live.paloaltonetworks.com/t5/idira-success-blogs/mapping-session-management-use-cases/ba-p/1430439" target="_blank" rel="noopener">article on mapping session use cases</a> says that "as of November 18th, 2024, SSH access to network devices is not supported by SIA," and points to PSMP for them. That statement is old and may have been overtaken, but the deadline notice does not mention network devices, and the checklist's SSH steps cover only Linux machines. Read the migration FAQ that the notice refers to, then ask your account team in writing whether SIA now reaches your routers, switches and firewalls, by vendor and model. If it does not, test PSM-SSH for those devices. Vendor guidance describes PSM in the cloud service as <a href="https://live.paloaltonetworks.com/t5/pam-saas-articles/differences-in-solution-approaches-between-pam-self-hosted-and/ta-p/1427196" target="_blank" rel="noopener">optional, for use cases SIA does not cover</a>.</p>
+            <p>The checklist names other differences. SIA does not support PSMP-style caching of an MFA (multifactor authentication) passphrase, although it has its own MFA caching. Ticketing integration parity was expected by the end of 2026, so confirm that it has shipped if your access approvals depend on a ticket. SIA is also "VPN-less by default," so keeping SSH inside the corporate network takes an Identity policy that you set up yourself.</p>
+
+            <h2>Check for an SSH certificate authority you already trust</h2>
+            <p>For Linux targets, the checklist has you run a script that saves SIA's certificate authority (CA) public key to <code>/etc/ssh/SIA_ssh_public_CA.pub</code> and updates the SSH server configuration. A CA key tells the server which signer's user certificates to accept. The line to verify is this one.</p>
+            <pre class="code-block"><code>TrustedUserCAKeys /etc/ssh/SIA_ssh_public_CA.pub</code></pre>
+            <p>Servers that already trust another CA need work by hand. Idira's <a href="https://live.paloaltonetworks.com/t5/remote-access-articles/idira-sia-ssh-zsp-overview-setup-and-troubleshooting/ta-p/1427174" target="_blank" rel="noopener">SSH troubleshooting article</a> warns: "Script aborts if TrustedUserCAKeys is set in sshd_config." The listed fix is to check that line and "modify if needed." Pointing it at SIA's file instead would end logins that rely on the old CA. The <a href="https://man.openbsd.org/sshd_config" target="_blank" rel="noopener">OpenSSH server manual</a> says one key file can list several CA keys, one per line, so SIA's key can go into the file you already use.</p>
+            <p>Do not add a second <code>TrustedUserCAKeys</code> line. Unless noted otherwise, the manual says, "for each keyword, the first obtained value will be used," so the later line would be ignored. The script can hit the same rule if the older line sits in an included file, because its documented check covers only <code>sshd_config</code> itself.</p>
+            <p>To see the value that counts, run <code>sudo sshd -T | grep -i trustedusercakeys</code> before and after the change. The <a href="https://man.openbsd.org/sshd.8" target="_blank" rel="noopener">-T option</a> reads the configuration files, not the running service, so restart sshd after a change by hand. Then test on one host that both the old and new certificate logins work.</p>
+
+            <h2>A working order for the move</h2>
+            <ol>
+            <li>List every PSMP target by type, and every script, pipeline and bookmark that uses a PSMP connection string. The checklist says to update them all.</li>
+            <li>If you are on Standalone Privilege Cloud, plan the upgrade to the ISP (Identity Security Platform) architecture first, because SIA requires it.</li>
+            <li>Install at least two SIA connectors (software on your own hosts) in each pool. They need outbound HTTPS to Idira's cloud and, during installation, to Amazon S3, plus SSH to targets unless you deploy the SIA HTTPS Relay.</li>
+            <li>Give auditors roles in the Audit space. Recordings no longer appear in the Privilege Cloud Portal or PVWA (Password Vault Web Access).</li>
+            <li>Run SIA-SSH beside PSMP and test MFA, dual approval, off-network access and recordings. The checklist says to keep PSMP running until production validation is complete.</li>
+            </ol>
+            <p>The notice (last updated November 30, 2026) and the checklist are community articles, and the copies read for this post may lag behind changes. Confirm the dates for your tenant before you plan around them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in CyberArk</h2>
+            <ul>
+                <li><a href="idira-x509-svid-pin-spiffe-id-in-aws.html">Pin the SPIFFE ID before AWS trusts Idira's workload certificates</a></li>
+                <li><a href="idira-mcp-registration-relies-on-deprecated-dcr.html">Idira's automatic MCP registration relies on a method MCP has deprecated</a></li>
+                <li><a href="trust-protection-foundation-upgrade-deletions.html">Trust Protection Foundation 26.2 deletes older composite certificates</a></li>
+                <li><a href="topics/cyberark.html">All articles in CyberArk</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

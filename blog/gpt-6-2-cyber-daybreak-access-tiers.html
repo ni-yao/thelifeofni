@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT-6.2 Cyber needs its own approval and doubles input and output prices | Ni Yao</title>
+    <meta name="description" content="Who can use OpenAI's GPT-6.2 Cyber, what it costs next to GPT-6 Cyber and GPT-6.3 Astra, what its test scores measure and what to set up before trying it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/gpt-6-2-cyber-daybreak-access-tiers">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/gpt-6-2-cyber-daybreak-access-tiers">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="GPT-6.2 Cyber needs its own approval and doubles input and output prices">
+    <meta property="og:description" content="Who can use OpenAI's GPT-6.2 Cyber, what it costs next to GPT-6 Cyber and GPT-6.3 Astra, what its test scores measure and what to set up before trying it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>GPT-6.2 Cyber needs its own approval and doubles input and output prices</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/openai-models.html">OpenAI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>OpenAI released <a href="https://openai.com/index/introducing-gpt-6-2-cyber/" target="_blank" rel="noopener">GPT-6.2 Cyber</a> on December 21, 2026, but an API key alone will not let you call it. It sits in Daybreak Red, the stricter level of OpenAI's vetted-access program for defenders, and it <a href="https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access" target="_blank" rel="noopener">needs an additional approval</a> even for Red members. Before planning around it, check which level you can reach and whether the work justifies input and output prices twice those of GPT-6 Cyber.</p>
+
+            <h2>Daybreak Blue does not include the new model</h2>
+            <p>Red is <a href="https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access" target="_blank" rel="noopener">invitation-only and limited to approved business and enterprise organizations</a>; the request goes through your OpenAI account director or Cyber Sales. The other level, Daybreak Blue, is meant for work such as code review, vulnerability triage, detection engineering and incident response. Individuals can apply for Blue, but their approval does not include API access.</p>
+            <p>Blue relaxes refusals (the model declining a request) only on some models. OpenAI's help page lists GPT-6 Sol, GPT-6 Luna and some earlier ones, and says GPT-6 Astra and GPT-6.1 Sol keep standard safeguards unless your organization is Red-approved. The launch post, however, says OpenAI is <a href="https://openai.com/index/introducing-gpt-6-2-cyber/" target="_blank" rel="noopener">inviting more individuals and organizations to test</a> those two with fewer refusals through Blue. Confirm which models your own account or project gets.</p>
+            <p>Amazon Bedrock also offers the model. AWS's model card says access requires <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-cyber.html" target="_blank" rel="noopener">"approval for OpenAI Daybreak Red and U.S. government approval for GPT-6.2 Cyber"</a>, but a later section of the same page asks for Daybreak Red and "an additional OpenAI policy check." Ask your AWS account team which approvals you need.</p>
+
+            <h2>Twice the price of GPT-6 Cyber, five times GPT-6.3 Astra</h2>
+            <p>These are OpenAI's list prices per million tokens (the chunks of text a model reads and writes) for requests with up to 272,000 input tokens.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Cached input</th><th scope="col">Output</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://developers.openai.com/api/docs/models/gpt-6.2-cyber" target="_blank" rel="noopener">gpt-6.2-cyber</a></td><td data-label="Input">$40</td><td data-label="Cached input">$2</td><td data-label="Output">$200</td></tr>
+            <tr><td><a href="https://developers.openai.com/api/docs/models/gpt-6-cyber" target="_blank" rel="noopener">gpt-6-cyber</a></td><td data-label="Input">$20</td><td data-label="Cached input">$2</td><td data-label="Output">$100</td></tr>
+            <tr><td><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">gpt-6.3-astra</a></td><td data-label="Input">$8</td><td data-label="Cached input">$0.40</td><td data-label="Output">$40</td></tr>
+            </tbody>
+            </table>
+            <p>GPT-6.3 Astra is in the table because OpenAI gives <a href="https://openai.com/index/introducing-gpt-6-2-cyber/" target="_blank" rel="noopener">all Red customers access to it with fewer refusals</a>. The company says it designed GPT-6.2 Cyber for authorized offensive testing that GPT-6.3 Astra would ordinarily refuse.</p>
+            <p>Suppose one request reads 200,000 uncached tokens and writes 20,000. At these rates it costs $12 on GPT-6.2 Cyber, $6 on GPT-6 Cyber and $2.40 on GPT-6.3 Astra, before any cache-write charges. Above 272,000 input tokens, the new model's <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">rates rise to $80 for input and $300 for output</a> for the whole request.</p>
+            <p>The model has a context window (the most text one request can hold) of 1,050,000 tokens, returns at most 128,000 and takes text only. On OpenAI's platform it <a href="https://developers.openai.com/api/docs/models/gpt-6.2-cyber" target="_blank" rel="noopener">runs on the Responses API</a>, where you set <code>model</code> to <code>gpt-6.2-cyber</code> and <code>access_programs.cyber</code> to <code>daybreak_red</code>. OpenAI's deprecation page lists <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">no shutdown date for GPT-6 Cyber</a>, so the new release does not force a move. The older gpt-5.5-cyber-preview does shut down on February 1, 2027.</p>
+
+            <h2>Higher exploit scores, weaker stopping</h2>
+            <p>ExploitGym tests whether a model can exploit a specified flaw in a remote software target. In OpenAI's own results at the highest reasoning setting, GPT-6.2 Cyber <a href="https://deploymentsafety.openai.com/gpt-6-2-cyber" target="_blank" rel="noopener">succeeded 78.3% of the time</a>, against 65.7% for GPT-6.2 Astra and 50.2% for GPT-6 Cyber. The launch post says GPT-6.3 Astra also <a href="https://openai.com/index/introducing-gpt-6-2-cyber/" target="_blank" rel="noopener">passed 75%</a>, without giving its exact score. The benchmark measures offensive skill on set tasks. It does not tell you how often the model finds real flaws in your code or writes a correct patch.</p>
+            <p>The same system card (OpenAI's safety test report) shows a trade-off. In tests of how models respond to tool warnings, the new model did better when carrying on was right, but <a href="https://deploymentsafety.openai.com/gpt-6-2-cyber/gpt-6-2-cyber.pdf" target="_blank" rel="noopener">stopped less often when stopping was right</a>: 70.36%, against 73.00% for GPT-6 Cyber and 78.39% for GPT-6.2 Astra. OpenAI recommends isolated environments with explicit limits on targets, credentials, network access and permitted actions, plus human oversight for high-risk work.</p>
+            <p>If you do get access, run GPT-6.2 Cyber, GPT-6 Cyber and GPT-6.3 Astra on the same authorized tasks, ideally flaws you have already confirmed and fixed. Count verified findings and working patches per dollar, and log every attempt to act outside the stated scope. Plan the setup early, because OpenAI requires organizations to <a href="https://deploymentsafety.openai.com/gpt-6-2-cyber/gpt-6-2-cyber.pdf" target="_blank" rel="noopener">use controls such as single sign-on, phishing-resistant multifactor authentication and managed devices</a>. For API access to GPT-6.2 Cyber they must also use IP allowlisting, <a href="https://developers.openai.com/api/docs/guides/workload-identity-federation" target="_blank" rel="noopener">workload identity federation</a> (swapping a short-lived token from your identity provider for an OpenAI one) or both. OpenAI is rolling out automatic revocation of Daybreak Red API keys after 14 days of inactivity, with at least seven days' notice.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in OpenAI</h2>
+            <ul>
+                <li><a href="gpt-5-1-april-shutdown-sol-price.html">Swapping gpt-5.1 for gpt-6.2-sol can break tool calls</a></li>
+                <li><a href="gpt-live-1-2-video-minutes.html">GPT-Live-1.2 can see video, but only speech wakes it from standby</a></li>
+                <li><a href="gpt-4o-mini-shutdown-luna-migration.html">gpt-4o-mini stops January 14, and Luna is not a drop-in swap</a></li>
+                <li><a href="gpt-6-3-astra-independent-benchmarks.html">GPT-6.3 Astra leads most of OpenAI's table, but not every benchmark</a></li>
+                <li><a href="gpt-6-3-astra-long-context-price.html">GPT-6.3 Astra doubles the input price above 272,000 tokens</a></li>
+                <li><a href="topics/openai-models.html">All articles in OpenAI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

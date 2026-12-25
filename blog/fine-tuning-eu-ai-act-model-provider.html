@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fine-tuning a model rarely makes you its provider under the EU AI Act | Ni Yao</title>
+    <meta name="description" content="The Commission's one-third compute test, a worked fine-tuning estimate, and the Article 25 rule on high-risk use that has no compute threshold.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/fine-tuning-eu-ai-act-model-provider">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/fine-tuning-eu-ai-act-model-provider">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Fine-tuning a model rarely makes you its provider under the EU AI Act">
+    <meta property="og:description" content="The Commission's one-third compute test, a worked fine-tuning estimate, and the Article 25 rule on high-risk use that has no compute threshold.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Fine-tuning a model rarely makes you its provider under the EU AI Act</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-projects.html">Scoping and selling AI projects</a></span>
+            </div>
+
+            <p>A buyer who plans to fine-tune a model (train it further on their own examples) may ask whether that makes their company a model maker under the EU AI Act. For most projects the European Commission's answer is no, because its yardstick is how much computing the change uses, and ordinary fine-tuning uses very little. A second question, about what the finished system is used for, has no such threshold and deserves more of the meeting.</p>
+            <p>The model question concerns general-purpose AI models, meaning models that can handle a wide range of tasks, such as the large language models behind chat assistants. Their providers, the companies that put them on the EU market, have their own duties, which <a href="https://digital-strategy.ec.europa.eu/en/faqs/guidelines-obligations-gpai-providers" target="_blank" rel="noopener">have applied since August 2, 2025</a>. The Commission says a company that modifies someone else's model becomes a provider <a href="https://digital-strategy.ec.europa.eu/en/faqs/guidelines-obligations-gpai-providers" target="_blank" rel="noopener">only in exceptional circumstances</a>.</p>
+            <h2>The test is one third of the original training compute</h2>
+            <p>Under the <a href="https://ai-act-service-desk.ec.europa.eu/sites/default/files/2025-07/guidelines_on_the_scope_of_the_obligations_for_generalpurpose_ai_models_established_by_regulation_1cx2atxgq79us4n3x8jfgyy1qlm_118340-3.pdf" target="_blank" rel="noopener">Commission's guidelines of July 18, 2025</a>, a modifier becomes the provider only if the change significantly alters the model's generality, capabilities or systemic risk, which the Act ties to the most capable models. The indicative criterion is that the modification uses more than a third of the compute used to train the original model, counted in floating point operations (FLOP), the basic arithmetic steps of training.</p>
+            <p>If the modifier cannot be expected to know the original figure and cannot estimate it, the guidelines use a fixed one: a third of 10^23 FLOP for an ordinary general-purpose model, or a third of 10^25 FLOP for one with systemic risk. They noted in 2025 that few modifications may meet the test, and they are <a href="https://digital-strategy.ec.europa.eu/en/faqs/guidelines-obligations-gpai-providers" target="_blank" rel="noopener">not legally binding</a>.</p>
+            <h2>A fine-tune can be estimated in one line</h2>
+            <p>The same guidelines offer an approximation: compute is about 6 × P × D, where P is the number of parameters (the model's learned weights) and D is the number of training tokens (pieces of text). It is meant for some large transformer language models that are <a href="https://huggingface.co/blog/moe" target="_blank" rel="noopener">dense</a>, meaning that every input uses all the parameters.</p>
+            <p>Suppose a team fine-tunes such a model with 8 billion parameters on 50 million tokens, three times over, and cannot find or estimate the original training compute. For an ordinary model the guidelines count the compute that goes into parameter updates, so every pass adds to D, which is 150 million. The estimate is 6 × 8,000,000,000 × 150,000,000, or 7.2 × 10^18 FLOP. The fallback threshold, about 3.3 × 10^22 FLOP, is roughly 4,600 times larger.</p>
+            <p>The same formula gives the training tokens it would take to reach that fallback.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Model size (made-up examples)</th><th scope="col">Training tokens needed to reach 3.3 × 10^22 FLOP</th></tr></thead>
+            <tbody>
+            <tr><td>8 billion parameters</td><td data-label="Training tokens needed to reach 3.3 × 10^22 FLOP">About 690 billion</td></tr>
+            <tr><td>70 billion parameters</td><td data-label="Training tokens needed to reach 3.3 × 10^22 FLOP">About 79 billion</td></tr>
+            </tbody>
+            </table>
+            <p>If the original compute is known or can be estimated, use a third of that figure instead, so ask the model's developer for it and keep your own token counts. The guidelines accept any method you judge accurate to within 30 percent, if you document the method, its assumptions and its uncertainty.</p>
+            <p>For a modifier who does cross the line, the documentation duty is <a href="https://digital-strategy.ec.europa.eu/en/faqs/guidelines-obligations-gpai-providers" target="_blank" rel="noopener">limited to the modification</a>, and the copyright policy and training data summary to the data used for it. If the original model has systemic risk, that modifier also takes on the heavier systemic-risk obligations, including notifying the Commission.</p>
+            <h2>The system's purpose can make you a provider with no training at all</h2>
+            <p><a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-25" target="_blank" rel="noopener">Article 25 of the Act</a> is a separate rule about high-risk AI systems, those meant for the uses <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3" target="_blank" rel="noopener">listed in Annex III</a>, or tied to regulated products. A customer or a reseller can take on the provider's obligations in three ways. It can put its name or trademark on a high-risk system already on the market (contracts may allocate the duties differently). It can substantially modify such a system so that it stays high-risk. Or it can change the intended purpose of a system, including a general-purpose one, so that it becomes high-risk.</p>
+            <p>No compute figure appears in that rule. Assigning an unmodified assistant to a listed use, such as screening job applicants, can make a company the provider of a high-risk system without any training.</p>
+            <p>These high-risk obligations do not apply yet. The AI omnibus, a 2026 amendment, <a href="https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai" target="_blank" rel="noopener">moved them</a> to December 2, 2027 for the listed uses and August 2, 2028 for AI in regulated products. A system put into service before its date is covered <a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-111" target="_blank" rel="noopener">only if its design changes significantly afterward</a> (those for public authorities must comply by August 2, 2030 regardless). A long-lived system may well change, so I would write three questions into the scope. Whose name will be on the system? What is its intended purpose, in writing? Who must approve a new use or a major change? Have counsel check the answers, especially if any use touches hiring, credit, education or another listed area.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Scoping and selling AI projects</h2>
+            <ul>
+                <li><a href="ai-output-indemnity-has-conditions.html">AI output indemnity depends on how you build the product</a></li>
+                <li><a href="check-iso-42001-certificate-scope.html">An ISO 42001 certificate only covers what its scope names</a></li>
+                <li><a href="size-ai-pilot-for-peak-rate-limits.html">The same AI traffic counts differently against each provider's limits</a></li>
+                <li><a href="ai-roi-measure-before-not-self-report.html">Self-reported time savings can point the wrong way</a></li>
+                <li><a href="ai-search-data-readiness-permissions.html">Fix document permissions before you add an AI assistant</a></li>
+                <li><a href="topics/ai-projects.html">All articles in Scoping and selling AI projects</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

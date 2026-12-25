@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gRPC sets no deadline unless your code or config does | Ni Yao</title>
+    <meta name="description" content="How to check gRPC deadlines in clients, downstream calls and Envoy routes, where a 15-second default can cut calls your client would wait for.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/grpc-calls-have-no-default-deadline">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/grpc-calls-have-no-default-deadline">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="gRPC sets no deadline unless your code or config does">
+    <meta property="og:description" content="How to check gRPC deadlines in clients, downstream calls and Envoy routes, where a 15-second default can cut calls your client would wait for.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>gRPC sets no deadline unless your code or config does</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/observability.html">Observability and resilience</a></span>
+            </div>
+
+            <p>A gRPC call has no time limit unless someone sets one, and the gRPC guide says a client can then <a href="https://grpc.io/docs/guides/deadlines/" target="_blank" rel="noopener">wait for a response effectively forever</a>. A proxy in the path may cut the call anyway, but at its own number and not at the one your caller needs. Check the client, then each service behind it, then the proxy.</p>
+
+            <p>gRPC is a framework for calling functions on another service over HTTP/2. A deadline is the point in time after which the caller stops waiting. Some languages take a timeout, a duration, to the same effect.</p>
+
+            <h2>Set the limit where the call starts</h2>
+
+            <p>Search your client code for calls made without a deadline or timeout. The guide tells you to <a href="https://grpc.io/docs/guides/deadlines/" target="_blank" rel="noopener">always set a realistic one</a>, starting from what you know about network latency and server processing time and then checking it with load tests. When it expires, the client fails the call with the status <code>DEADLINE_EXCEEDED</code>.</p>
+
+            <p>You can also set a default without touching every call. A gRPC service config, a settings document that the client receives <a href="https://grpc.io/docs/guides/service-config/" target="_blank" rel="noopener">through name resolution or from the application</a>, has a per-method <code>timeout</code> field. According to <a href="https://github.com/grpc/grpc-proto/blob/master/grpc/service_config/service_config.proto" target="_blank" rel="noopener">its definition</a>, the client uses the shorter of that value and the one set in code, and if neither exists the request has no deadline. This is a useful backstop for methods someone forgot, if your clients receive the config and their library supports the field. The .NET client's <a href="https://github.com/grpc/grpc-dotnet/blob/master/src/Grpc.Net.Client/Configuration/MethodConfig.cs" target="_blank" rel="noopener"><code>MethodConfig</code></a> has no timeout, for example. Leave out long-lived streams, because a deadline limits <a href="https://grpc.io/docs/what-is-grpc/core-concepts/" target="_blank" rel="noopener">the whole call</a>, and test with a deliberately slow method.</p>
+
+            <p>Do not treat <code>DEADLINE_EXCEEDED</code> as proof that nothing happened. A gRPC blog post by a Google engineer points out that a server can finish successfully while <a href="https://grpc.io/blog/deadlines/" target="_blank" rel="noopener">the reply arrives after the client's deadline</a>. Before retrying a payment or any other write, make sure the server can recognize a repeat.</p>
+
+            <h2>Follow the deadline to the second service</h2>
+
+            <p>In the guide's example, a caller allows 2 seconds, and the service spends half a second before it calls a billing service. The billing call gets the remaining 1.5 seconds. gRPC calls this deadline propagation, and <a href="https://grpc.io/docs/guides/deadlines/" target="_blank" rel="noopener">support differs by language</a>.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Language</th><th scope="col">Propagation</th><th scope="col">What to look for in a handler</th></tr></thead>
+            <tbody>
+            <tr><td>Go</td><td data-label="Propagation">On by default</td><td data-label="What to look for in a handler">The outgoing call receives the handler's <code>ctx</code>, not a fresh one</td></tr>
+            <tr><td>Java</td><td data-label="Propagation">On by default</td><td data-label="What to look for in a handler">Work moved to other threads keeps the request's <code>Context</code>, whose scope is <a href="https://github.com/grpc/grpc-java/blob/master/api/src/context/java/io/grpc/Context.java" target="_blank" rel="noopener">bound to the current thread</a></td></tr>
+            <tr><td>C++</td><td data-label="Propagation">Must be enabled</td><td data-label="What to look for in a handler">The outgoing context is built from the server context</td></tr>
+            </tbody>
+            </table>
+
+            <p>The official Go example shows the pattern, <a href="https://github.com/grpc/grpc-go/blob/master/examples/features/deadline/server/main.go" target="_blank" rel="noopener">passing the incoming context to the next call</a>. In C++, <a href="https://github.com/grpc/grpc/blob/master/include/grpcpp/client_context.h" target="_blank" rel="noopener"><code>ClientContext::FromServerContext</code></a> builds the outgoing context from the incoming call, deadline included by default. The guide does not say what Python does, so I would pass the remaining time explicitly, up to a maximum of your own:</p>
+
+            <pre class="code-block"><code>left = context.time_remaining()
+timeout = 10 if left is None else min(left, 10)  # your own maximum, in seconds
+reply = billing.GetTransactionHistory(request, timeout=timeout)</code></pre>
+
+            <p>Keep the maximum. For a call without a deadline, <code>time_remaining()</code> is <a href="https://github.com/grpc/grpc/blob/master/src/python/grpcio/grpc/__init__.py" target="_blank" rel="noopener">documented to return <code>None</code></a>, but the synchronous server <a href="https://github.com/grpc/grpc/blob/master/src/python/grpcio/grpc/_server.py" target="_blank" rel="noopener">always computes a number</a>, far too large to pass on.</p>
+
+            <p>Propagation does not stop your own work. gRPC cancels the call when the deadline passes, but the server application <a href="https://grpc.io/docs/guides/deadlines/" target="_blank" rel="noopener">has to stop what it started</a>. Check for cancellation in long loops and before expensive steps, and confirm that database queries and HTTP requests made by the handler carry a limit too.</p>
+
+            <h2>Envoy adds a 15-second limit of its own</h2>
+
+            <p>If Envoy, a network proxy, routes your traffic, its route timeout <a href="https://www.envoyproxy.io/docs/envoy/latest/faq/configuration/timeouts" target="_blank" rel="noopener">defaults to 15 seconds</a> for the whole response. That can end a long call whose client was willing to wait, including a streaming response that is still running. It does nothing for a caller that can wait only 2 seconds.</p>
+
+            <p>Envoy also does not adopt the client's deadline by itself. gRPC sends it in a <code>grpc-timeout</code> header, and Envoy's API reference says <a href="https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto" target="_blank" rel="noopener">the header is not used</a> unless you configure that. The current setting is <code>grpc_timeout_header_max</code> under the route's <code>max_stream_duration</code>, which applies the client's value up to a cap that you choose.</p>
+
+            <p>Adding that block also switches off the route <code>timeout</code>: <a href="https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/router/router.cc#L203" target="_blank" rel="noopener">the router in Envoy 1.40.2 skips it</a>, which a maintainer has called <a href="https://github.com/envoyproxy/envoy/issues/19073" target="_blank" rel="noopener">a bug</a>. A call without a deadline then loses the 15-second limit, so also set the block's own <code>max_stream_duration</code> field, which covers calls without the header. Set <code>timeout</code> to <code>0</code> so that a later fix changes nothing, and test one call longer than 15 seconds and one with no deadline. For streams, Envoy's guidance is to disable the route timeout and use an idle timeout or a maximum stream duration.</p>
+
+            <p>Products built on Envoy can choose other defaults. Istio, a service mesh, says its HTTP request timeout is <a href="https://istio.io/latest/docs/tasks/traffic-management/request-timeouts/" target="_blank" rel="noopener">disabled by default</a>, so a missing client deadline is not covered by a 15-second limit there. Read the configuration you actually deploy.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Observability and resilience</h2>
+            <ul>
+                <li><a href="otel-metric-cardinality-limit-overflow.html">OpenTelemetry Go 1.48 drops the variable that lifted the metric cap</a></li>
+                <li><a href="aws-restore-test-completed-not-validated.html">A completed AWS restore test has not checked your data</a></li>
+                <li><a href="prometheus-query-limits-alerting-rules.html">Prometheus query limits also apply to your alerting rules</a></li>
+                <li><a href="collector-batch-processor-queue-capacity.html">Recheck your queue size before dropping the Collector batch processor</a></li>
+                <li><a href="topics/observability.html">All articles in Observability and resilience</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

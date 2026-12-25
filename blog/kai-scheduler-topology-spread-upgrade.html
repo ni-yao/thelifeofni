@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KAI Scheduler 0.22 enforces spread rules it used to ignore | Ni Yao</title>
+    <meta name="description" content="What to check before upgrading the open source KAI Scheduler for GPU clusters: hard spread constraints, restarts, patch releases and downgrades.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/kai-scheduler-topology-spread-upgrade">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/kai-scheduler-topology-spread-upgrade">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="KAI Scheduler 0.22 enforces spread rules it used to ignore">
+    <meta property="og:description" content="What to check before upgrading the open source KAI Scheduler for GPU clusters: hard spread constraints, restarts, patch releases and downgrades.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>KAI Scheduler 0.22 enforces spread rules it used to ignore</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/nvidia.html">Nvidia</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Before upgrading KAI Scheduler to version 0.22.0, find the workloads it schedules that carry a hard topology spread constraint. Earlier releases ignored that rule, and the <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/CHANGELOG.md" target="_blank" rel="noopener">changelog for 0.22.0</a>, dated December 22, 2026, says the scheduler now enforces it. A rollout that used to fit can then leave pods Pending.</p>
+
+            <p>KAI is a Kubernetes scheduler for GPU clusters. <a href="https://developer.nvidia.com/blog/nvidia-open-sources-runai-scheduler-to-foster-community-collaboration/" target="_blank" rel="noopener">Nvidia released it as open source</a> in 2025, and it is now a <a href="https://www.cncf.io/projects/kai-scheduler/" target="_blank" rel="noopener">Cloud Native Computing Foundation sandbox project</a>. A topology spread constraint tells a scheduler to keep matching pods balanced across zones, nodes or other groups of machines. With <code>whenUnsatisfiable: DoNotSchedule</code>, Kubernetes <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/" target="_blank" rel="noopener">treats it as a hard rule</a>, while <code>ScheduleAnyway</code> makes it a preference.</p>
+
+            <h2>A spread rule that was only on paper</h2>
+
+            <p>The <a href="https://github.com/kai-scheduler/KAI-Scheduler/issues/2580" target="_blank" rel="noopener">bug report behind the change</a> describes two replicas that should have landed on different nodes and instead ran on the same one, with no event or error. A manifest could therefore promise resilience that the cluster was not providing.</p>
+
+            <p>Enforcement has a capacity cost. KAI <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/pkg/scheduler/k8s_internal/predicates/predicates.go" target="_blank" rel="noopener">reuses the Kubernetes check</a>, which compares each zone with the emptiest one. Suppose an inference service wants six replicas across three zones, with a <code>maxSkew</code> (the largest allowed difference in pod count) of 1. Suppose also that the third zone has eligible nodes but no GPUs that are free or that KAI can reclaim. Its count stays at zero, so each of the other two zones may hold only one pod. Two replicas run and four wait, even if those two zones have idle GPUs.</p>
+
+            <p>This command lists existing pods that use KAI and have a hard spread rule. It assumes the default scheduler name, <code>kai-scheduler</code>, and needs <code>jq</code>.</p>
+
+            <pre class="code-block"><code>kubectl get pods -A -o json | jq -r '.items[]
+  | select(.spec.schedulerName=="kai-scheduler")
+  | select(any(.spec.topologySpreadConstraints[]?;
+               .whenUnsatisfiable=="DoNotSchedule"))
+  | .metadata.namespace + "/" + .metadata.name'</code></pre>
+
+            <p>Check job templates and Helm charts too, since a job that is not running has no pod to list. For each hit, decide whether the spread is a real availability requirement.</p>
+
+            <ul>
+            <li>If it is, confirm that every zone or node group it counts has room. <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#spread-constraint-definition" target="_blank" rel="noopener">By default</a> the count includes tainted nodes and nodes without GPUs, unless the pod's node selector or affinity excludes them. Nodes that lack the <code>topologyKey</code> label are never used, so a zone rule cannot be met in a cluster without zone labels.</li>
+            <li>If it was only a wish, change it to <code>ScheduleAnyway</code> before the upgrade. KAI 0.22.0 still ignores that setting: its <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/pkg/scheduler/k8s_internal/predicates/predicates.go" target="_blank" rel="noopener">scoring code</a> covers affinity and taints, not topology spread.</li>
+            </ul>
+
+            <h2>Patch releases leave this change out</h2>
+
+            <p>If you only need recent fixes, you may not need 0.22.0 yet. Versions <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.19.4/CHANGELOG.md" target="_blank" rel="noopener">0.19.4</a> and <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.18.12/CHANGELOG.md" target="_blank" rel="noopener">0.18.12</a>, both dated December 24, 2026, do not list the spread change. To keep replicas on separate nodes there, a project member <a href="https://github.com/kai-scheduler/KAI-Scheduler/issues/2580" target="_blank" rel="noopener">suggested</a> required pod anti-affinity (a rule that keeps pods apart) on <code>kubernetes.io/hostname</code>.</p>
+
+            <p>Two smaller 0.22.0 changes are missing from those changelogs too. Every scheduler plugin's capacity check now runs, not only the first registered one's. KAI's own Deployments get a default anti-affinity rule if none is configured, which restarts them once during the upgrade.</p>
+
+            <p>The project's <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/main/SUPPORT.md" target="_blank" rel="noopener">support policy</a> makes even-numbered minor versions long-term support releases, patched for a year. Odd-numbered ones such as 0.19 are supported only until the next version is released. The policy's table, read on December 25, 2026, listed 0.18 as supported until September 2027 and did not yet have a row for 0.22. It also showed support for 0.12 ending in December 2026, so clusters still on that line should move now.</p>
+
+            <h2>Plan the way back before you go</h2>
+
+            <p>Do not count on <code>helm rollback</code>. The project's <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/docs/migrationguides/README.md" target="_blank" rel="noopener">migration guide</a> says it does not work with the KAI chart, and that downgrading means uninstalling and then installing the older version. The guide says queues, workloads and PodGroups (KAI's records of pods scheduled together) survive that cycle. Custom Helm values do not, and KAI schedules nothing new until it is reinstalled, according to the <a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/v0.22.0/docs/migrationguides/v0.13.0/README.md" target="_blank" rel="noopener">page for 0.13.0</a>. Save the values first and rehearse outside production.</p>
+
+            <p>The guide's table of breaking changes stopped at 0.14.0 on December 25, 2026, so it will not warn you about spread constraints. Read the changelog for every version between yours and the target, then upgrade a test cluster and watch for Pending pods and their events.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Nvidia</h2>
+            <ul>
+                <li><a href="nim-llm-deprecations-january-17.html">Twelve Nvidia NIM models lose support on January 17, 2027</a></li>
+                <li><a href="nvidia-december-driver-fix-above-september.html">Nvidia's September driver fixes do not cover December's Linux flaw</a></li>
+                <li><a href="verify-nvidia-signed-agent-skills.html">Check Nvidia's signed agent skills in strict mode</a></li>
+                <li><a href="cuda-13-4-upgrade-checks.html">CUDA 13.4 needs a separate cuBLAS patch on Blackwell and Rubin</a></li>
+                <li><a href="nvidia-commitments-390-billion-schedule.html">Nvidia has $390 billion of supply commitments, mostly due by January 2028</a></li>
+                <li><a href="topics/nvidia.html">All articles in Nvidia</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

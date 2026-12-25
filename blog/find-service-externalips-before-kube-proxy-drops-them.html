@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find your Service externalIPs before kube-proxy stops serving them | Ni Yao</title>
+    <meta name="description" content="Kubernetes deprecated Service externalIPs in 1.36. How to find Services that use the field, block new ones, pick a replacement and test with support off.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/find-service-externalips-before-kube-proxy-drops-them">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/find-service-externalips-before-kube-proxy-drops-them">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Find your Service externalIPs before kube-proxy stops serving them">
+    <meta property="og:description" content="Kubernetes deprecated Service externalIPs in 1.36. How to find Services that use the field, block new ones, pick a replacement and test with support off.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Find your Service externalIPs before kube-proxy stops serving them</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cloud-networking.html">Cloud and Kubernetes networking</a></span>
+            </div>
+
+            <p>If any Kubernetes Service in your clusters sets <code>spec.externalIPs</code>, plan to move it. The field, which makes cluster nodes accept traffic for an IP address you type in, has been <a href="https://kubernetes.io/docs/concepts/services-networking/service/" target="_blank" rel="noopener">deprecated since Kubernetes 1.36</a>, and the project plans for kube-proxy, the component on each node that routes Service traffic, to <a href="https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/" target="_blank" rel="noopener">stop serving it by default in 1.40 at the earliest</a>.</p>
+
+            <p>The reason is security. Kubernetes assumes that anyone who can set the field is trusted, so in a cluster shared by teams that do not fully trust each other, one user can use it to <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/5707-deprecate-service-externalips/README.md" target="_blank" rel="noopener">claim addresses and intercept traffic</a> (CVE-2020-8554). That makes part of this work worth doing now, even if your next upgrade is far off.</p>
+
+            <h2>Nothing breaks yet, and a quiet cluster tells you little</h2>
+
+            <p>Support sits behind a kube-proxy feature gate, an on/off switch for one behavior, called <code>AllowServiceExternalIPs</code>. It is <a href="https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/" target="_blank" rel="noopener">still on by default</a> in 1.38. The project's <a href="https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/" target="_blank" rel="noopener">rough timeline</a> and its <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/5707-deprecate-service-externalips/README.md" target="_blank" rel="noopener">design proposal</a> describe these steps.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Kubernetes version</th><th scope="col">What happens to externalIPs</th></tr></thead>
+            <tbody>
+            <tr><td>1.36</td><td data-label="What happens to externalIPs">Deprecated, with a warning on use</td></tr>
+            <tr><td>1.40 at the earliest</td><td data-label="What happens to externalIPs">Gate off by default, can be switched back on</td></tr>
+            <tr><td>1.43 at the earliest</td><td data-label="What happens to externalIPs">Gate locked off and kube-proxy code removed</td></tr>
+            </tbody>
+            </table>
+
+            <p>Do not count on warnings to find your users of the field. The API server warns <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/5707-deprecate-service-externalips/README.md" target="_blank" rel="noopener">when a Service that uses it is created or updated</a>, so one that nobody has touched produces no new message. Query the cluster instead, with this command adapted from the proposal.</p>
+
+            <pre class="code-block"><code>kubectl get svc -A -o jsonpath="\
+{range .items[?(@.spec.externalIPs)]}\
+{.metadata.namespace}{'\t'}{.metadata.name}{'\t'}{.spec.externalIPs}{'\n'}\
+{end}"</code></pre>
+
+            <p>Run it against every cluster. The <code>EXTERNAL-IP</code> column of <code>kubectl get svc</code> is no substitute, because for a LoadBalancer Service it shows <a href="https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/" target="_blank" rel="noopener">the load balancer's address</a>, which this change does not affect. Search your Helm charts and manifests for <code>externalIPs</code> too, since a redeploy can bring a Service back.</p>
+
+            <h2>Block new use first, then move what is left</h2>
+
+            <p>Kubernetes has an admission controller, a check the API server runs before saving an object, called <code>DenyServiceExternalIPs</code>. When enabled, it <a href="https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/" target="_blank" rel="noopener">rejects new Services that use the field and new addresses on existing ones</a>. Existing entries keep working and can still be removed, so you can turn it on before migrating anything. Once deleted, though, a Service that still uses the field cannot be created again. Turning it on needs control of API server settings, so on a managed service, ask the provider whether it is available. The proposal would <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/5707-deprecate-service-externalips/README.md" target="_blank" rel="noopener">remove the controller too</a>, but only after kube-proxy's support is gone.</p>
+
+            <p>For the Services already using the field, the usual replacement depends on where the cluster runs.</p>
+
+            <ul>
+            <li>On a cloud provider, use a Service of <code>type: LoadBalancer</code>, which by default gets <a href="https://kubernetes.io/docs/concepts/services-networking/service/" target="_blank" rel="noopener">the provider's load balancer</a>. Check whether clients or firewall rules depend on the old address.</li>
+            <li>On bare metal, a LoadBalancer Service <a href="https://metallb.io/" target="_blank" rel="noopener">stays pending without an implementation</a>. MetalLB is one. It can <a href="https://metallb.io/usage/" target="_blank" rel="noopener">assign a requested address</a>, but only one that it has been given to manage.</li>
+            <li>In either case, the Kubernetes docs also suggest <a href="https://kubernetes.io/docs/concepts/services-networking/service/" target="_blank" rel="noopener">an implementation of Gateway API</a>, the newer standard for bringing traffic into a cluster.</li>
+            </ul>
+
+            <p>If you choose MetalLB's layer 2 mode, where one node answers for each address on the local network, know that <a href="https://metallb.io/concepts/layer2/" target="_blank" rel="noopener">all traffic for that address enters through that node</a>. It gives you failover, but the node's bandwidth caps the service, and clients on some older or less common systems are slow to notice a failover.</p>
+
+            <h2>Rehearse with the gate off</h2>
+
+            <p>You do not have to wait for the default to change. On a test cluster running 1.36 or later, set <code>AllowServiceExternalIPs=false</code> on kube-proxy. It then <a href="https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/proxy/serviceport.go" target="_blank" rel="noopener">programs no rules for external IPs</a>, so anything still depending on one should fail in the test, including clients you did not know about if you replay realistic traffic.</p>
+
+            <p>That test only covers kube-proxy. Some network plugins replace it. Cilium's replacement, for example, <a href="https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/" target="_blank" rel="noopener">handles externalIPs itself and works independently of kube-proxy</a>, so the gate does not affect it. In such clusters, run the same inventory, apply the same admission block, and ask the plugin's maintainers or your vendor what they intend to do with the field. The Kubernetes project says it also plans to change its conformance tests, which define what a compliant cluster does, to <a href="https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/" target="_blank" rel="noopener">require that the feature is not supported</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cloud and Kubernetes networking</h2>
+            <ul>
+                <li><a href="aws-interconnect-multicloud-check-before-ordering.html">The AWS to Azure interconnect goes down past 250 prefixes per gateway</a></li>
+                <li><a href="istio-ambient-patch-enforces-ignored-policies.html">Istio's December patch turns on ambient policies it had ignored</a></li>
+                <li><a href="cilium-toservices-patch-closes-open-egress.html">Cilium patches close a toServices gap that left egress ports open</a></li>
+                <li><a href="set-kube-proxy-mode-before-kubernetes-1-40.html">Set your kube-proxy mode before the changes planned for Kubernetes 1.40</a></li>
+                <li><a href="topics/cloud-networking.html">All articles in Cloud and Kubernetes networking</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

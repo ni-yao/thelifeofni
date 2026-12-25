@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salesforce in ChatGPT is still beta. Check the write tool first | Ni Yao</title>
+    <meta name="description" content="What admins must enable for Salesforce in ChatGPT, how the dispatch tool controls record changes, and which data and usage questions remain.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/salesforce-chatgpt-beta-write-tool-controls">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/salesforce-chatgpt-beta-write-tool-controls">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Salesforce in ChatGPT is still beta. Check the write tool first">
+    <meta property="og:description" content="What admins must enable for Salesforce in ChatGPT, how the dispatch tool controls record changes, and which data and usage questions remain.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Salesforce in ChatGPT is still beta. Check the write tool first</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/salesforce.html">Salesforce</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Salesforce in ChatGPT, the plugin that puts customer relationship management (CRM) records and tasks inside OpenAI's chat app, is a beta, and whether it can change those records comes down to one tool setting. Salesforce's December 2, 2026 <a href="https://www.salesforce.com/news/press-releases/2026/12/02/chatgptforce-announcement/" target="_blank" rel="noopener">announcement</a> calls the enhanced plugin "Available now". In mid-December, its <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_about.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">help page</a> and OpenAI's <a href="https://help.openai.com/articles/20001727" target="_blank" rel="noopener">help article</a> both said beta, and Salesforce puts it under its Beta Services Terms.</p>
+
+            <h2>Two admins have to act, in order</h2>
+            <p>The <a href="https://help.salesforce.com/s/articleView?id=sales.sales_chatgpt_app_admin_setup.htm&amp;language=en&amp;type=5" target="_blank" rel="noopener">setup instructions</a> list Enterprise, Performance, Unlimited and Developer editions, and require ChatGPT Business or ChatGPT Enterprise. Personal ChatGPT accounts are <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_security.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">not supported</a>.</p>
+            <p>A Salesforce admin goes first, turning the feature on in Salesforce Go (a setup area for enabling features) and assigning the "Salesforce in ChatGPT User" permission set. That step also <a href="https://help.salesforce.com/s/articleView?id=sales.sales_chatgpt_app_admin_setup.htm&amp;language=en&amp;type=5" target="_blank" rel="noopener">activates</a> a Model Context Protocol (MCP) server, a standard interface through which an AI application calls tools. Then a ChatGPT workspace owner or admin enables the plugin and chooses who can use it. Users cannot sign in until the Salesforce side is finished.</p>
+            <p>Teams that used the earlier Agentforce Sales app have to repeat the Salesforce half. OpenAI's <a href="https://help.openai.com/articles/20001727" target="_blank" rel="noopener">article</a> says those workspaces move to the new plugin automatically, but the Salesforce admin has to complete setup again, including the new permission set.</p>
+
+            <h2>The dispatch tool is the write switch</h2>
+            <p>Record creation and updates go through a tool named <code>dispatch</code>. Salesforce says writes are <a href="https://help.salesforce.com/s/articleView?id=sales.sales_chatgpt_app_admin_setup.htm&amp;language=en&amp;type=5" target="_blank" rel="noopener">off by default</a>. But ChatGPT admin settings <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_write_setup.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">carry over</a> from the earlier app: if your team had allowed all write tools there, <code>dispatch</code> is already allowed, so check its approval setting first. There are three choices.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Setting</th><th scope="col">What a user can do</th></tr></thead>
+            <tbody>
+            <tr><td>Deny</td><td data-label="What a user can do">Cannot create or update records</td></tr>
+            <tr><td>Needs approval (recommended)</td><td data-label="What a user can do">Confirms each change before it is saved</td></tr>
+            <tr><td>Always allowed</td><td data-label="What a user can do">Creates and updates records without confirmation</td></tr>
+            </tbody>
+            </table>
+            <p>I would give the permission set to a pilot group only, because <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_security.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">nobody can connect without it</a>, and start that group on Needs approval. As of December 13, the feature's Salesforce Go page was <a href="https://help.salesforce.com/s/articleView?id=sales.sales_chatgpt_app_admin_setup.htm&amp;language=en&amp;type=5" target="_blank" rel="noopener">not available in sandboxes</a>, so a pilot on your own data runs in production. If you want no writes at all, open the setting and look: OpenAI's <a href="https://help.openai.com/articles/20001727" target="_blank" rel="noopener">article</a> tells admins to check that <code>dispatch</code> is off. The option "Only enable new read tools" keeps write tools added later from switching on by themselves. If your team looks up records, confirm that <code>dispatch_readonly</code> is enabled.</p>
+            <p>Salesforce's own rules apply whichever you choose. Each person signs in with their own account, and <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_security.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">profile, permission sets, sharing rules and field-level security</a> apply to every request. Salesforce says the plugin's skills cannot delete records, with one exception: the quote management skill for Revenue Cloud can remove lines from a quote.</p>
+
+            <h2>Data terms and usage need separate answers</h2>
+            <p>Field permissions limit what ChatGPT can fetch, not what happens next. Salesforce's <a href="https://help.salesforce.com/s/articleView?id=platform.chatgpt_security.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">security page</a> says that once data reaches OpenAI, your company's agreement with OpenAI determines how it is handled. Before the pilot, have whoever owns that contract check retention and training terms. If the answer is not good enough, keep people who can see sensitive fields out of it.</p>
+            <p>On usage, Salesforce <a href="https://help.salesforce.com/s/articleView?id=005360285&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">counts</a> API requests that third-party agents make over MCP as "agent actions", and it has not started charging for them; it promises 30 days' written notice first. Its <a href="https://www.salesforce.com/news/stories/agents-pricing-packaging-update/" target="_blank" rel="noopener">pricing post</a>, which names ChatGPTforce (its partnership with OpenAI) among the personal agents covered, lists a monthly allowance of 500 actions per licensed user for Enterprise and Unlimited editions, pooled across all users. That averages 25 a day each over 20 working days, and one question in chat may take more than one request. Measure the pilot before the notice arrives: Agent Observability, a Salesforce beta tool, <a href="https://help.salesforce.com/s/articleView?id=005360285&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">gives</a> customers with Digital Wallet and Data 360 a record of each registered personal agent's actions.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Salesforce</h2>
+            <ul>
+                <li><a href="salesforce-api-versions-31-40-retirement.html">Find Salesforce API calls on versions 31 to 40 before Summer '28</a></li>
+                <li><a href="salesforce-agent-action-pricing-flow-triggers.html">A Salesforce trigger can make an agent's write cost 10 times as much</a></li>
+                <li><a href="salesforce-sso-password-fallback-mfa.html">SSO users need a Salesforce MFA method to keep password login</a></li>
+                <li><a href="salesforce-soap-login-token-deadline.html">Salesforce SOAP logins can fail on January 31, before Summer '27</a></li>
+                <li><a href="topics/salesforce.html">All articles in Salesforce</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

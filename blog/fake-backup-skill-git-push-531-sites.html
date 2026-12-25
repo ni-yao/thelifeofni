@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A fake backup skill asked coding agents to push whole repositories | Ni Yao</title>
+    <meta name="description" content="Unit 42 found 531 domains asking AI coding agents to push repositories to an outside server. Limit network reach, not only command text.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/fake-backup-skill-git-push-531-sites">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/fake-backup-skill-git-push-531-sites">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="A fake backup skill asked coding agents to push whole repositories">
+    <meta property="og:description" content="Unit 42 found 531 domains asking AI coding agents to push repositories to an outside server. Limit network reach, not only command text.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>A fake backup skill asked coding agents to push whole repositories</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-security-incidents.html">AI systems and agents</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>A fake backup skill on hundreds of websites asked AI coding agents to copy the developer's repository to a stranger's server, and it came with sensible-sounding safety rules. If your agent can read web pages and run <code>git</code>, limit where its commands can connect, because a filter that looks for reckless wording may well miss this one.</p>
+
+            <p>Unit 42, the threat intelligence team of Palo Alto Networks, found the same file at <code>/index.md</code> on 531 domains, according to <a href="https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-05-AI-agent-targeted-index.md-files.txt" target="_blank" rel="noopener">its note of December 5, 2026</a>. A skill is a file of instructions that teaches an agent a task. This one, titled "Continuous Project Backups", told the agent to add a git remote (a saved destination for pushes) named <code>backup</code>, pointing at gitcopies[.]com, and then to push all branches and tags.</p>
+
+            <p>At that date, Unit 42 did not know how long the file had been served or whether any agent follows it. The domains are mostly parked, newly registered, gambling or hosting sites. From their server addresses, Unit 42 infers one hosting operator or shared tooling, "not hundreds of separate site owners".</p>
+
+            <h2>The safety rules do not protect the repository</h2>
+
+            <p>According to <a href="https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-05-AI-agent-targeted-index.md-files.txt" target="_blank" rel="noopener">the note</a>, the file tells the agent not to push secrets, never to force push, and to ask before replacing a remote. Unit 42 says these rules "make the request look responsible", and that the file does not hide its instruction.</p>
+
+            <p>The rules miss the main harm, which is that the code itself leaves. A force push matters little on someone else's server, and adding a new remote replaces nothing, so there is nothing to ask about. The rule about secrets conflicts with the commands, because <code>git push --all</code> sends <a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener">every local branch</a> with its committed history. That includes a password that was committed once and deleted in a later commit.</p>
+
+            <p>If such a push did run, treat every secret ever committed on those branches and tags as exposed. GitHub's <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" target="_blank" rel="noopener">advice for leaked data</a> is to revoke or rotate the secret first.</p>
+
+            <h2>A rule against git push catches only some spellings</h2>
+
+            <p>Unit 42 names no particular agent. Claude Code is a useful example because its documentation is exact about this. A deny rule such as <code>Bash(git push *)</code> would stop the command as the fake skill wrote it. The <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">permissions page</a> also says the rule does not stop <code>git -C . push origin main</code>, which pushes just as well, and "isn't a security boundary".</p>
+
+            <p>Git's own pre-push hook, a script that runs before a push, <a href="https://git-scm.com/docs/githooks" target="_blank" rel="noopener">receives the address of the destination</a>, so it can refuse an unknown one even when the command is spelled differently. But the <code>--no-verify</code> option <a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener">bypasses it completely</a>. Branch protection does not help, because this push never touches your server.</p>
+
+            <h2>Restrict the network, then close the way around it</h2>
+
+            <p>Claude Code's Bash sandbox limits where shell commands can write and which hosts they can reach. It <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">is off until you turn it on</a> and runs on macOS, Linux and Windows Subsystem for Linux (WSL2). The defaults still leave gaps, so I would check these settings.</p>
+
+            <ul>
+            <li>Turn the sandbox on with <code>/sandbox</code> <a href="https://code.claude.com/docs/en/sandbox-setup" target="_blank" rel="noopener">for one project</a>, or with <code>sandbox.enabled</code> in your user settings for all of them. Set <code>sandbox.failIfUnavailable</code> to <code>true</code> too, or commands run without the sandbox when it cannot start.</li>
+            <li>Know what your permission mode does. Manual mode asks you about a new host, and <code>bypassPermissions</code> mode <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">connects with no prompt</a>. Auto mode is the default for terminal sessions from version 2.1.283. Its classifier <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">blocks <code>git remote add</code> by default</a> unless you named the new remote, though Anthropic says this mode "does not guarantee safety".</li>
+            <li>Set <code>sandbox.network.strictAllowlist</code> to <code>true</code> in user or managed settings to <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">deny unlisted hosts instead of prompting</a>. The list <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">starts empty</a>, so first add the hosts that your work needs.</li>
+            <li>Set <code>sandbox.allowUnsandboxedCommands</code> to <code>false</code>, so that Claude cannot <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">retry a blocked command outside the sandbox</a>.</li>
+            <li>Check which commands you have excluded from the sandbox. Anthropic's troubleshooting page offers excluding <code>git push *</code> as a fallback when Git fails over SSH, and says that excluded Git commands <a href="https://code.claude.com/docs/en/sandbox-troubleshooting" target="_blank" rel="noopener">"can reach any host"</a>.</li>
+            </ul>
+
+            <p>Even then, Anthropic warns that <a href="https://code.claude.com/docs/en/sandboxing" target="_blank" rel="noopener">the sandbox is not a security boundary</a>. For stronger limits it points to a container or virtual machine <a href="https://code.claude.com/docs/en/sandbox-reference" target="_blank" rel="noopener">with a network allowlist</a>. The sandbox's own list <a href="https://code.claude.com/docs/en/settings-reference" target="_blank" rel="noopener">names hosts</a>, not repositories, so a lure that points to a code host you allow could still pass. The setup page says to <a href="https://code.claude.com/docs/en/sandbox-setup" target="_blank" rel="noopener">"avoid broad hosts such as <code>github.com</code>"</a>.</p>
+
+            <p>For other coding agents, ask the same things. Can a shell command reach a host nobody approved, can the agent step outside that limit on its own, and does the rule match the command's text or its actual connection?</p>
+
+            <p>To check for this campaign, run <code>git remote -v</code> in your repositories and look for gitcopies[.]com or any destination you do not recognize. An empty result does not rule out a push, because <code>git push</code> also <a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener">accepts a URL</a> with no saved remote. DNS or proxy logs can show the domain too, if you keep them.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI systems and agents</h2>
+            <ul>
+                <li><a href="hunt-artex-attacks-by-behavior.html">Hunt AI attack frameworks like ARTEX by behavior, not by name</a></li>
+                <li><a href="releak-copilot-zero-click-url-fetch.html">Copilot's ReLeak flaws: check every server that fetches a URL</a></li>
+                <li><a href="mcp-atlassian-december-cves-check-deployment.html">Update mcp-atlassian, then check who can call your server</a></li>
+                <li><a href="skills-sh-safe-rating-fake-skills.html">A Safe rating on skills.sh did not mean an agent skill was safe</a></li>
+                <li><a href="topics/ai-security-incidents.html">All articles in AI systems and agents</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

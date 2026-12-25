@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kosmos's 79.4% accuracy hides a weaker score on its conclusions | Ni Yao</title>
+    <meta name="description" content="Edison's AI scientist scored 57.9% on statements that interpret results, and that was the 2025 version. What to ask before you buy it or upload data.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/kosmos-accuracy-depends-on-statement-type">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/kosmos-accuracy-depends-on-statement-type">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Kosmos's 79.4% accuracy hides a weaker score on its conclusions">
+    <meta property="og:description" content="Edison's AI scientist scored 57.9% on statements that interpret results, and that was the 2025 version. What to ask before you buy it or upload data.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Kosmos's 79.4% accuracy hides a weaker score on its conclusions</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/ai-application-startups.html">AI applications and security</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Edison Scientific launched its AI scientist, Kosmos, in November 2025 with the claim that <a href="https://edisonscientific.com/news/announcing-kosmos" target="_blank" rel="noopener">"79.4% of its conclusions are accurate."</a> The <a href="https://arxiv.org/html/2511.02824v2" target="_blank" rel="noopener">paper behind that number</a> shows that it averages three kinds of statement, and that only 57.9% of synthesis statements, the ones that interpret results, were accurate. Those are the sentences most likely to steer your next experiment, so check them first.</p>
+            <p>Both scores belong to the 2025 version. On May 18, 2026, Edison <a href="https://advances.edisonscientific.com/research/how-we-built-kosmos/" target="_blank" rel="noopener">described a redesign</a> and called the earlier version "Legacy Kosmos." Neither that post nor the <a href="https://edisonscientific.com/news/building-ai-native-biopharma-announcing-our-partnership-with-incyte-corporation-and-kosmos-for-r-d-teams" target="_blank" rel="noopener">next day's announcement</a> gives an accuracy score for the new one, so use the numbers below to decide what to test, not to predict how it will do.</p>
+            <p>Kosmos takes a research question and a dataset, analyzes the data, searches the literature and writes reports. In the paper, an average run executed 42,000 lines of code and read 1,500 papers, so you have to choose what to check.</p>
+            <h2>Three kinds of statement, three different scores</h2>
+            <p>Expert scientists <a href="https://arxiv.org/html/2511.02824v2" target="_blank" rel="noopener">judged 102 statements from three reports</a>. The paper calls them independent, but the study comes from the team that built Kosmos.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Statement type</th><th scope="col">What counted as accurate</th><th scope="col">Accurate</th></tr></thead>
+            <tbody>
+            <tr><td>Data analysis</td><td data-label="What counted as accurate">The evaluator could reproduce it</td><td data-label="Accurate">85.5%</td></tr>
+            <tr><td>Literature review</td><td data-label="What counted as accurate">Primary sources supported it</td><td data-label="Accurate">82.1%</td></tr>
+            <tr><td>Synthesis</td><td data-label="What counted as accurate">The evaluator marked the interpretation as supported</td><td data-label="Accurate">57.9%</td></tr>
+            </tbody>
+            </table>
+            <p>The last score rests on few cases. The percentages fit only one split of the 102, with 19 synthesis statements, 11 of them accurate, so the true rate could be well above or below 57.9%. The authors say the likely cause is Kosmos's "propensity to conflate statistically significant results with scientifically valuable ones." Evaluators also noted that Kosmos tends to make excessively strong claims.</p>
+            <p>A separate <a href="https://arxiv.org/pdf/2511.13825" target="_blank" rel="noopener">preprint on radiation biology</a>, also from November 2025 but by researchers outside the Kosmos team, tested three of its hypotheses against randomly chosen genes. One was refuted, one was ambiguous, and one was split, with one of its two genes holding up strongly and the other missing the significance cutoff. The method is worth copying: ask whether a random set of genes, samples or variables would have produced a result about as impressive.</p>
+            <h2>Price, customers and an alternative</h2>
+            <p>Do not budget on the early prices. Kosmos <a href="https://edisonscientific.com/news/announcing-kosmos" target="_blank" rel="noopener">launched at $200 per run</a>, and a <a href="https://edisonscientific.com/news/we-raised-70m-to-accelerate-science" target="_blank" rel="noopener">$200 monthly plan</a> included 650 credits, enough for three runs. On May 19, 2026, Edison said these <a href="https://edisonscientific.com/news/building-ai-native-biopharma-announcing-our-partnership-with-incyte-corporation-and-kosmos-for-r-d-teams" target="_blank" rel="noopener">founding subscriptions would no longer be available</a> and that new ones were coming. It gave no price and asked people to apply for access, so get a quote. Make it cover repeat runs, because Edison said at launch that it often ran Kosmos multiple times on the same objective.</p>
+            <p>Edison announced a <a href="https://edisonscientific.com/news/we-raised-70m-to-accelerate-science" target="_blank" rel="noopener">$70 million seed round</a> in December 2025. On October 29, 2026, it <a href="https://edisonscientific.com/news/edison-scientific-announces-agreement-with-pfizer-to-accelerate-research-and-development" target="_blank" rel="noopener">announced an agreement with Pfizer</a> to deploy Kosmos in Pfizer's research and development. That shows a large buyer, not how often the conclusions are right.</p>
+            <p>One alternative is Google's Co-Scientist, which <a href="https://deepmind.google/blog/co-scientist-a-multi-agent-ai-partner-to-accelerate-research/" target="_blank" rel="noopener">generates, debates and refines hypotheses</a>. On May 19, 2026, Google said that individual researchers could register interest and that an enterprise version was in preview. Compare the two on your own question, because their published results do not measure the same thing.</p>
+            <h2>Settle these before uploading data</h2>
+            <p>Edison's <a href="https://edisonscientific.com/privacy-policy" target="_blank" rel="noopener">privacy policy</a>, effective October 30, 2025, says it will not intentionally train on data you upload. Unless you opt out in your account, it may train on other records, such as the steps its agents take, and its undated <a href="https://edisonscientific.com/faqs" target="_blank" rel="noopener">FAQ</a> adds your inputs and outputs. Opt out before the first run if your questions are confidential. Data that Edison processes for a commercial customer falls under a separate agreement, so get the same limits written into yours.</p>
+            <p>For a trial, pick a question your team has answered but not published, and keep the answer out of the inputs. The paper and the FAQ both limit the data to about 5GB. Grade every synthesis statement separately from the analysis and the citations. Then ask Edison what its current accuracy is for each of the three types, on which version, and judged by whom. A good answer has all three numbers, not one average.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AI applications and security</h2>
+            <ul>
+                <li><a href="petual-ai-sox-testing-auditor-reliance.html">Ask your auditor before buying AI that tests SOX controls</a></li>
+                <li><a href="kora-security-agents-what-you-can-take-with-you.html">Before you commit to Kora's security agents, test what you can export</a></li>
+                <li><a href="updoc-fda-clearance-insulin-dosing.html">UpDoc's FDA clearance is for insulin dosing from a clinician's plan</a></li>
+                <li><a href="topics/ai-application-startups.html">All articles in AI applications and security</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

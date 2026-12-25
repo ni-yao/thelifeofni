@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check which draft your CA reads before using dns-persist-01 | Ni Yao</title>
+    <meta name="description" content="The persistent DNS record for ACME certificate validation has three incompatible formats. See where Google, Let's Encrypt and two clients stand.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/dns-persist-record-formats">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/dns-persist-record-formats">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check which draft your CA reads before using dns-persist-01">
+    <meta property="og:description" content="The persistent DNS record for ACME certificate validation has three incompatible formats. See where Google, Let's Encrypt and two clients stand.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check which draft your CA reads before using dns-persist-01</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/internet-protocols.html">Internet routing, DNS and protocols</a></span>
+            </div>
+
+            <p>Before you publish a long-lived DNS record for certificate validation, find out which draft of the protocol your certificate authority (CA) reads. The method, called dns-persist-01, has changed its record format between drafts, and a record written for one format can fail under another.</p>
+
+            <p>ACME (Automatic Certificate Management Environment) is the protocol that clients use to get certificates automatically. Its usual DNS check needs a new TXT record for each validation. With dns-persist-01, you publish one record at <code>_validation-persist.</code> in front of your domain, naming the CA and your ACME account, and <a href="https://letsencrypt.org/2026/02/18/dns-persist-01" target="_blank" rel="noopener">later validations can reuse it</a>. That means renewal jobs no longer need credentials that can edit your zone.</p>
+
+            <h2>Three record formats share one challenge name</h2>
+
+            <p>The Internet Engineering Task Force (IETF) is still writing the standard. Its <a href="https://www.ietf.org/archive/id/draft-ietf-acme-dns-persist-04.txt" target="_blank" rel="noopener">draft 04, dated December 2, 2026</a>, says the formats below are not interchangeable, although all use the same challenge name and there is no way to negotiate between them.</p>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Drafts</th><th scope="col">Account parameter</th><th scope="col">What it holds</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>-00 and -01</td><td data-label="Account parameter"><code>accounturi</code></td><td data-label="What it holds">Your ACME account URL as it is</td></tr>
+            <tr><td>-02 and -03</td><td data-label="Account parameter"><code>accounturi</code></td><td data-label="What it holds">A hash tied to your account key</td></tr>
+            <tr><td>-04</td><td data-label="Account parameter"><code>accountdigest</code></td><td data-label="What it holds">The same kind of hash, without a URI prefix</td></tr>
+            </tbody>
+            </table>
+
+            <p>The hash answers a <a href="https://github.com/ietf-wg-acme/draft-ietf-acme-dns-persist/issues/64" target="_blank" rel="noopener">reported attack</a>, in which a malicious ACME server gets a domain owner to authorize the attacker's account at a real CA. Draft 04 computes the value from the account URL, a fingerprint of the account's public key and, by default, the domain name. A CA following it <a href="https://www.ietf.org/archive/id/draft-ietf-acme-dns-persist-04.txt" target="_blank" rel="noopener">must reject any record that contains <code>accounturi</code></a>.</p>
+
+            <p>Draft 04 also changes your maintenance work. After you rotate the account key, a record made with the old key may stop working, depending on the CA's policy, and the draft tells clients to republish. A hash made for one domain will not work in another domain's record unless you choose a domain-independent form.</p>
+
+            <h2>CAs and clients are at different drafts</h2>
+
+            <p>Google Trust Services <a href="https://developers.google.com/public-key-infrastructure/updates/september2026-dns-persist-01" target="_blank" rel="noopener">announced support on September 28, 2026</a>, for draft 01, with the plain account URL. It can reuse a successful validation for up to 8 days. It says it will not make changes unless a final IETF standard requires them, and warns that early adopters may need to update records.</p>
+
+            <p>Let's Encrypt <a href="https://letsencrypt.org/2026/02/18/dns-persist-01" target="_blank" rel="noopener">planned in February 2026</a> to reach production in the second quarter, and showed a record with <code>accounturi</code>. On December 11, 2026, a Let's Encrypt engineer wrote that it <a href="https://community.letsencrypt.org/t/is-there-a-current-timeline-for-dns-persist-01-in-production/254629" target="_blank" rel="noopener">intends to support draft 04 or its successor</a>. The same post says the work is paused in favor of another project, and gives no production date.</p>
+
+            <p>Client support needs the same check. The lego client <a href="https://github.com/go-acme/lego/blob/main/CHANGELOG.md" target="_blank" rel="noopener">added the method in version 5.0.0</a> and a workaround for Google in 5.6.0, and <a href="https://github.com/go-acme/lego" target="_blank" rel="noopener">its README</a> cites draft 01 as of version 5.10.3. The <a href="https://github.com/acmesh-official/acme.sh" target="_blank" rel="noopener">acme.sh documentation</a> cites draft 01 and shows a plain account URL.</p>
+
+            <h2>What to check before publishing</h2>
+
+            <ul>
+            <li>Ask the CA which draft it validates in production, and test that with your client version. A successful test against one CA says little about another.</li>
+            <li>If you use two CAs, publish a separate record for each. Draft 04 allows several records at the same name, so two formats can coexist, but one record cannot carry both parameters.</li>
+            <li>Keep a list of every record, the account it names and its CA. A format change will send you back to that list, and under draft 04 a key rotation will too.</li>
+            <li>Set <code>persistUntil</code>, an optional expiry time, if someone will own the renewal of the record. Without it, the record does not expire.</li>
+            <li>Protect the ACME account key like a certificate's private key, because whoever holds it can use your standing records without touching DNS.</li>
+            </ul>
+
+            <p>One question is worth putting to a public CA that plans to support draft 04. The CA/Browser Forum, which sets the rules for publicly trusted certificates, permits persistent records, but its <a href="https://github.com/cabforum/servercert/blob/main/docs/BR.md" target="_blank" rel="noopener">Baseline Requirements, version 2.3.2</a>, say the record must contain an <code>accounturi</code> parameter. Draft 04 forbids that parameter, and notes that one record cannot satisfy both it and a method that requires <code>accounturi</code>, although separate records at the same name can. A <a href="https://github.com/cabforum/servercert/issues/677" target="_blank" rel="noopener">discussion in the forum's repository</a> considers a separate method for the ACME version. Ask the CA which records it will need, and from when.</p>
+
+            <p>On December 24, 2026, the draft's <a href="https://datatracker.ietf.org/doc/draft-ietf-acme-dns-persist/" target="_blank" rel="noopener">status page</a> showed it in working group last call, the group's own final review, so the format can still change. If you cannot track that, keep your current validation method for now.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Internet routing, DNS and protocols</h2>
+            <ul>
+                <li><a href="lets-encrypt-64-day-renewal-timers.html">A 60-day renewal timer leaves 4 days on a 64-day certificate</a></li>
+                <li><a href="leap-seconds-stop-may-2027.html">Leap seconds stop in May 2027, but keep the code that handles them</a></li>
+                <li><a href="public-certs-drop-client-auth.html">Renewing a public certificate can break your mutual TLS client</a></li>
+                <li><a href="encrypted-client-hello-middleboxes.html">Encrypted Client Hello can hide the server name your web filter reads</a></li>
+                <li><a href="ipv6-mostly-option-108.html">IPv6-mostly saves IPv4 addresses without a second network</a></li>
+                <li><a href="topics/internet-protocols.html">All articles in Internet routing, DNS and protocols</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

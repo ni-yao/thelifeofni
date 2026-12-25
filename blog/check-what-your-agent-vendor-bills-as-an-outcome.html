@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check what your AI agent vendor counts as a finished task | Ni Yao</title>
+    <meta name="description" content="How Fin, Zendesk, HubSpot and Agentforce decide what to bill, and how to work out your cost per problem actually solved.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/check-what-your-agent-vendor-bills-as-an-outcome">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/check-what-your-agent-vendor-bills-as-an-outcome">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check what your AI agent vendor counts as a finished task">
+    <meta property="og:description" content="How Fin, Zendesk, HubSpot and Agentforce decide what to bill, and how to work out your cost per problem actually solved.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check what your AI agent vendor counts as a finished task</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-operations.html">Agent evaluation and operations</a></span>
+            </div>
+
+            <p>A price per resolved conversation sounds like a price per solved problem. The billing rules in vendor documentation say something narrower, and they differ enough that two agents with the same customers could send invoices for different sets of conversations. Before comparing rates, compare which events each vendor charges for.</p>
+
+            <h2>Silence and handoffs are priced differently</h2>
+            <p>An AI agent here means software that answers customers and can take actions for them. A handoff is the moment it passes a conversation to a person. The table shows what the documentation said in December 2026, with list prices in US dollars.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Product</th><th scope="col">Charge</th><th scope="col">Customer leaves without confirming</th><th scope="col">Handoff to a person</th></tr></thead>
+            <tbody>
+            <tr><td><a href="https://fin.ai/help/en/articles/13975800-fin-ai-agent-outcomes" target="_blank" rel="noopener">Fin (formerly Intercom)</a></td><td data-label="Charge">$0.99 per outcome</td><td data-label="Customer leaves without confirming">Can count as a resolution</td><td data-label="Handoff to a person">Billed when a Procedure you configured makes it</td></tr>
+            <tr><td><a href="https://support.zendesk.com/hc/en-us/articles/9570369117338-About-automated-resolution-tiers" target="_blank" rel="noopener">Zendesk, resolution tiers</a></td><td data-label="Charge">Per verified resolution</td><td data-label="Customer leaves without confirming">Billed only if the resolution is verified</td><td data-label="Handoff to a person">Not billed when a person completes the resolution</td></tr>
+            <tr><td><a href="https://knowledge.hubspot.com/customer-agent/understand-the-customer-agent" target="_blank" rel="noopener">HubSpot Customer Agent</a></td><td data-label="Charge"><a href="https://legal.hubspot.com/hubspot-product-and-services-catalog" target="_blank" rel="noopener">50 credits per resolved text conversation</a>, $0.50 at $0.010 a credit</td><td data-label="Customer leaves without confirming">Can count as a resolution</td><td data-label="Handoff to a person">Only a handoff the visitor starts prevents the charge</td></tr>
+            <tr><td><a href="https://help.salesforce.com/s/articleView?id=experience.agentforce_self_service_billing_models.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Salesforce Agentforce Help Agent</a></td><td data-label="Charge"><a href="https://www.salesforce.com/agentforce/pricing/" target="_blank" rel="noopener">$2 per resolution</a></td><td data-label="Customer leaves without confirming">Can count as a resolution</td><td data-label="Handoff to a person">Not billed, unless the customer's last feedback was positive</td></tr>
+            <tr><td><a href="https://www.salesforce.com/agentforce/pricing/" target="_blank" rel="noopener">Other customer-facing Agentforce agents</a></td><td data-label="Charge">$2 per conversation, or $0.10 per action</td><td data-label="Customer leaves without confirming">No success condition stated</td><td data-label="Handoff to a person">No success condition stated</td></tr>
+            </tbody>
+            </table>
+            <p>Fin counts an <a href="https://fin.ai/help/en/articles/13975800-fin-ai-agent-outcomes" target="_blank" rel="noopener">assumed resolution</a> when the customer leaves after an answer without asking for more help. It also charges for a "Procedure handoff", where a Procedure (a multistep workflow you define) deliberately routes the conversation to a person or another workflow. A handoff caused by Fin's default behavior or your workspace escalation rules is free. So the way you build an escalation can decide whether you pay for it. Fin has been <a href="https://www.salesforce.com/news/press-releases/2026/09/12/salesforce-completes-acquisition-of-fin/" target="_blank" rel="noopener">part of Salesforce</a> since September 2026, but its billing rules are still its own.</p>
+            <p>Zendesk says it charges the allowance <a href="https://support.zendesk.com/hc/en-us/articles/9570369117338-About-automated-resolution-tiers" target="_blank" rel="noopener">only for verified resolutions</a>, the ones that pass a language model's review of the finished conversation. Conversations that were merely contained (the customer asked for nothing further) or escalated with the agent's help do not count. The tier article gives no dollar rate, so get yours from the contract. The tiers date from May 18, 2026, and customers on the earlier platform <a href="https://support.zendesk.com/hc/en-us/articles/5352026794010-About-the-automated-resolutions-platform-prior-to-resolution-tiers" target="_blank" rel="noopener">"remain so until they move to resolution tiers"</a>, so ask which rules your account follows.</p>
+            <p>HubSpot treats a conversation as resolved if a reply shared a content source or performed an action and no qualifying handoff followed <a href="https://knowledge.hubspot.com/customer-agent/understand-the-customer-agent" target="_blank" rel="noopener">within 72 hours</a>. A staff member manually taking over the assignment is not a qualifying handoff. A lead that the agent marks as qualified, partially qualified or not qualified counts too.</p>
+            <p>Salesforce prices some agents by resolution and others by use. Its Help Agent takes <a href="https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/agentforce/Flex-Credits-Rate-Card-12.15.2026.pdf" target="_blank" rel="noopener">400 Flex Credits per resolution</a>, or $2 at $500 per 100,000 credits. The <a href="https://salesforce.com/news/stories/agentforce-help-agent-announcement" target="_blank" rel="noopener">announcement</a> says there is no charge if the customer "walks away unhappy". The <a href="https://help.salesforce.com/s/articleView?id=experience.agentforce_self_service_billing_models.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">billing page</a> counts a session as resolved if it had at least two messages from each side, was not escalated and drew no negative feedback. So a session can still be billed when the customer leaves unhappy without saying so.</p>
+            <p>For its other customer-facing agents, Salesforce charges $2 per conversation or <a href="https://www.salesforce.com/agentforce/pricing/" target="_blank" rel="noopener">meters each action</a> at 20 Flex Credits (30 for voice). A task that takes six text actions costs $0.60, and the pricing page does not say that an unfinished task is refunded.</p>
+
+            <h2>Divide the bill by problems you can show were solved</h2>
+            <p>Suppose Fin handles 1,000 conversations in a month. It records 500 resolutions and 100 Procedure handoffs, so the usage charge is 600 times $0.99, or $594. Now suppose a review finds that in 80 of the 500 resolutions the customer gave up without getting what they needed. The agent solved 420 problems, and each cost $1.41. The 100 handoffs may be useful work, but your staff still have to finish them. These counts are invented; minimum commitments, which <a href="https://fin.ai/help/en/articles/13975800-fin-ai-agent-outcomes" target="_blank" rel="noopener">Fin says apply</a>, can raise the real figure.</p>
+            <p>To get your own number, sample billed conversations and check each against the system that records the result, such as the order, refund or account database. A polite closing message does not show that a refund was issued. Count a case as failed if the same customer came back about it by phone or email, which a chat-only review will miss.</p>
+
+            <h2>Check the clock before you reconcile</h2>
+            <p>The waiting periods differ in length and starting point. Fin's outcome becomes final <a href="https://fin.ai/help/en/articles/13975800-fin-ai-agent-outcomes" target="_blank" rel="noopener">48 hours after its first answer</a>, and a resolution is removed if the customer returns for more help before then. Zendesk ends a messaging or email conversation <a href="https://support.zendesk.com/hc/en-us/articles/9570369117338-About-automated-resolution-tiers" target="_blank" rel="noopener">72 hours after its first message</a>. HubSpot waits 72 hours after the visitor's last response, and a later email reply can reopen the thread and <a href="https://knowledge.hubspot.com/customer-agent/understand-the-customer-agent" target="_blank" rel="noopener">lead to another charge</a>. A Help Agent text session lasts <a href="https://help.salesforce.com/s/articleView?id=experience.agentforce_self_service_billing_models.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">2 hours by default</a>, and a customer who comes back later starts a new session that is evaluated separately.</p>
+            <p>Before signing or renewing, ask the vendor for an export of billed conversations with the reason each one was billed. Ask what happens when a customer returns after the window, and which of your escalation paths generate a charge. A good answer names the event and lets you find it in your own logs. Then run the same sample review every month, because a change to a workflow or handoff rule can move conversations between free and billed.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agent evaluation and operations</h2>
+            <ul>
+                <li><a href="test-your-agent-monitor-with-planted-actions.html">Test your agent monitor with planted actions before trusting it</a></li>
+                <li><a href="approval-wait-is-a-resume-bug.html">Test what your agent does after a person clicks approve</a></li>
+                <li><a href="price-the-cold-cache-before-routing-agent-turns.html">Price the cold cache before routing an agent turn to a cheaper model</a></li>
+                <li><a href="check-the-simulated-user-before-trusting-agent-pass-rate.html">Test the simulated user before you trust your agent's pass rate</a></li>
+                <li><a href="topics/agent-operations.html">All articles in Agent evaluation and operations</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

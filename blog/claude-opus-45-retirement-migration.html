@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Opus 4.5 retires January 22: fix these requests before moving | Ni Yao</title>
+    <meta name="description" content="Claude Opus 4.5 leaves the Claude API on January 22, 2027. See which requests Opus 5.6 rejects, which platforms list other dates, and what the move costs.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/claude-opus-45-retirement-migration">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/claude-opus-45-retirement-migration">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Claude Opus 4.5 retires January 22: fix these requests before moving">
+    <meta property="og:description" content="Claude Opus 4.5 leaves the Claude API on January 22, 2027. See which requests Opus 5.6 rejects, which platforms list other dates, and what the move costs.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Claude Opus 4.5 retires January 22: fix these requests before moving</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/anthropic-and-google-models.html">Anthropic and Google</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Claude Opus 4.5 is due to stop working on the Claude API on January 22, 2027, and changing the model ID to Opus 5.6 can turn working requests into errors. Anthropic <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">announced the retirement</a> on November 23, 2026. The date covers <code>claude-opus-4-5-20251101</code> and its short form <code>claude-opus-4-5</code>. The recommended replacement is <code>claude-opus-5-6</code>, or <code>claude-opus-5-5</code> if your organization cannot meet the <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5#data-retention" target="_blank" rel="noopener">30-day data retention requirement</a> of Opus 5.6. To find the callers, export the usage report from the Claude Console, which <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">breaks usage down by API key and model</a>.</p>
+
+            <h2>Your date depends on where you call the model</h2>
+            <p>The same date applies on Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">Claude Platform on AWS</a> and on Google Cloud, whether Anthropic or <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/deprecations/partner-models" target="_blank" rel="noopener">Google runs the service</a>. For Microsoft Foundry, the published dates differ: Anthropic <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations" target="_blank" rel="noopener">applies its own date</a>, and Microsoft's <a href="https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule" target="_blank" rel="noopener">retirement schedule</a>, updated on December 16, 2026, lists February 22, 2027. Plan for the earlier one.</p>
+            <p>Amazon Bedrock lists an <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-4-5.html" target="_blank" rel="noopener">end-of-life date of May 23, 2027</a>, with two catches. The model is already in the Legacy stage there, so new customers cannot start and <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">existing customers may lose access after 15 days of inactivity</a>. On February 23, 2027, public extended access begins, and AWS says to <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">expect higher prices, set by the model provider</a>. The policy gives no figure, so look for AWS's notice before counting on those months.</p>
+
+            <h2>Requests that worked on 4.5 and fail on 5.6</h2>
+            <p>Anthropic's <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener">migration guide for Opus 5.6</a> lists changes that reject a request, usually with HTTP error 400. These are the ones to search your code for first.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">In your Opus 4.5 request</th><th scope="col">What to do for Opus 5.6</th></tr></thead>
+            <tbody>
+            <tr><td>A thinking budget (<code>budget_tokens</code>), or thinking set to <code>disabled</code></td><td data-label="What to do for Opus 5.6">Omit the field or set it to <code>adaptive</code>, and control depth with the effort setting</td></tr>
+            <tr><td><code>temperature</code>, <code>top_p</code> or <code>top_k</code></td><td data-label="What to do for Opus 5.6">Remove them, even at default values, and steer with the prompt</td></tr>
+            <tr><td>A forced tool call (<code>tool_choice</code> set to <code>any</code> or <code>tool</code>)</td><td data-label="What to do for Opus 5.6">Use <code>auto</code>, say in the prompt when the tool applies, and handle a reply with no tool call</td></tr>
+            <tr><td>A prefilled start of the model's answer</td><td data-label="What to do for Opus 5.6">Use structured outputs (a JSON schema for the reply) or system prompt instructions</td></tr>
+            <tr><td>Edits to the system prompt, tools or earlier turns when thinking blocks are sent back</td><td data-label="What to do for Opus 5.6">Keep the history append-only: add to the end and change nothing before it</td></tr>
+            <tr><td>Older text editor or computer use tool versions</td><td data-label="What to do for Opus 5.6">Move to <code>text_editor_20250728</code> and <code>computer_toolset_20260801</code></td></tr>
+            </tbody>
+            </table>
+            <p>Effort sets how much the model thinks, from <code>low</code> to <code>max</code>, and <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener">the default on Opus 5.6 is <code>medium</code></a>. The guide advises starting there and testing several levels on your own tasks, rather than translating an old token budget.</p>
+            <p>Requests that never mentioned thinking change too. Opus 4.5 thinks only if you ask for it, while <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener">Opus 5.6 has thinking on for every request</a>. Thinking counts toward <code>max_tokens</code>, so a tight limit can now cut off an answer. A reply can also start with a thinking block, so select the text by block type.</p>
+            <p>Check <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener"><code>stop_reason</code></a> before reading the content: <code>refusal</code> means that a safety classifier declined the request, and <code>schema_enforcement_failed</code> means that a structured output does not match your schema.</p>
+
+            <h2>A lower token price does not guarantee a lower bill</h2>
+            <p>Per million tokens on the Claude API, Opus 4.5 costs <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">$5 for input and $25 for output, against $4 and $20 for Opus 5.6</a>. The newer model also splits text into tokens differently. The migration guide says the same text can take <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener">up to about 35 percent more tokens</a>, and the pricing page says <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">approximately 30 percent</a>, depending on the content.</p>
+            <p>Suppose a request used 10,000 input tokens and 1,000 output tokens on Opus 4.5, with no caching. It cost 7.5 cents. If both counts grow by 30 percent, it costs 7.8 cents on Opus 5.6, or 4 percent more.</p>
+            <p>Prompt caching, which reuses an already processed start of a prompt at a lower rate, changes the result. Cache reads cost <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">$0.50 per million tokens on Opus 4.5 and $0.20 on Opus 5.6</a>. Now suppose an agent request used 100,000 input tokens, 90,000 of them read from cache, and 1,000 output tokens. With the same 30 percent growth, the cost falls from 12 cents to about 10.1 cents.</p>
+            <p>Both examples leave out cache write charges and assume no extra thinking. <a href="https://platform.claude.com/docs/en/models/opus-5-6/migration-guide?from-model=opus-4-5" target="_blank" rel="noopener">Thinking is billed as output tokens</a>, and about 930 more of them would erase the saving in the second example.</p>
+            <p>To get your own numbers, replay a sample of real tasks on both models before the retirement date. Record pass or fail, input, output and cached tokens, the stop reason and the time taken. Then compare cost per finished task, and set <code>max_tokens</code> from the new counts.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Anthropic and Google</h2>
+            <ul>
+                <li><a href="gemini-flash-introductory-price-ends.html">Gemini 3.8 Flash list price doubles on January 1, 2027</a></li>
+                <li><a href="opus-refusals-need-a-fallback-plan.html">Claude Opus 5.6 refusals return HTTP 200, so check the stop reason</a></li>
+                <li><a href="sonnet-5-6-same-price-breaking-changes.html">Test Claude Sonnet 5.6 before you swap it in for Sonnet 5.5</a></li>
+                <li><a href="topics/anthropic-and-google-models.html">All articles in Anthropic and Google</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

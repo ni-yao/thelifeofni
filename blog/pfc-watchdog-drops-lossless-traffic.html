@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check what your PFC watchdog drops before a pause storm hits | Ni Yao</title>
+    <meta name="description" content="How SONiC's PFC watchdog breaks a pause storm, why its default timers grow with port count, and what to check on RoCE switches.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/pfc-watchdog-drops-lossless-traffic">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/pfc-watchdog-drops-lossless-traffic">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check what your PFC watchdog drops before a pause storm hits">
+    <meta property="og:description" content="How SONiC's PFC watchdog breaks a pause storm, why its default timers grow with port count, and what to check on RoCE switches.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check what your PFC watchdog drops before a pause storm hits</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/data-center-networks.html">Data center and AI cluster networks</a></span>
+            </div>
+
+            <p>A PFC watchdog can protect a lossless Ethernet fabric by throwing away lossless traffic. If you run RoCE (remote direct memory access over Converged Ethernet), find out how long your switches wait before they act, what they discard and how you would know it happened.</p>
+            <p>The mechanism underneath is Priority Flow Control (PFC), which lets a receiver tell its neighbor to stop sending one class of traffic for a while. If a faulty receiver never stops asking, queues fill and the pause spreads hop by hop. A <a href="https://courses.grainger.illinois.edu/cs598hpn/fa2019/papers/microsoftrdma.pdf" target="_blank" rel="noopener">SIGCOMM 2016 paper by Microsoft engineers</a> on production RoCE warned that "a single malfunctioning NIC may block the entire network from transmitting." A NIC is a server's network card. The authors added watchdogs on both the NIC and the top-of-rack switch.</p>
+            <h2>Drop mode discards more than the packets already waiting</h2>
+            <p>SONiC, the open source switch operating system, describes its version in a <a href="https://github.com/sonic-net/SONiC/wiki/PFC-Watchdog" target="_blank" rel="noopener">design page</a> last edited in 2017. The watchdog declares a storm when a lossless queue stays paused past a detection time. The default action, drop, empties the queue and discards every later packet sent to it. The design also drops traffic of the same class arriving on that port, so that this congestion stops generating new pauses. The <a href="https://github.com/sonic-net/sonic-swss/blob/master/orchagent/orchdaemon.cpp" target="_blank" rel="noopener">current code</a> uses different drop mechanisms on different switch platforms, so test what yours does.</p>
+            <p>The queue returns to normal only after a restoration time with <a href="https://github.com/sonic-net/SONiC/wiki/PFC-Watchdog" target="_blank" rel="noopener">no PFC frames received</a>. A device that keeps sending them keeps the queue in drop mode.</p>
+            <p>There are two other actions. Forward makes the queue <a href="https://github.com/sonic-net/SONiC/wiki/PFC-Watchdog" target="_blank" rel="noopener">ignore received pause frames</a> and keep transmitting, even toward a receiver that asked it to stop. Alert <a href="https://github.com/sonic-net/sonic-swss/blob/master/orchagent/pfcwdsworch.cpp" target="_blank" rel="noopener">logs the storm and counts packets</a> but does nothing to break it.</p>
+            <h2>Default timers grow with the number of ports</h2>
+            <p>The <code>config pfcwd start_default</code> command uses <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#pfc-watchdog-commands" target="_blank" rel="noopener">200 ms for detection, restoration and polling</a> (how often the watchdog reads its counters), with drop as the action. It does nothing unless the device setting <code>default_pfcwd_status</code> <a href="https://github.com/sonic-net/sonic-utilities/blob/master/pfcwd/main.py" target="_blank" rel="noopener">is set to enable</a>.</p>
+            <p>When the watchdog runs in software, those values are multiplied once the port count passes 32. The <a href="https://github.com/sonic-net/sonic-utilities/blob/master/pfcwd/main.py" target="_blank" rel="noopener">current source code</a> rounds the count divided by 32 up to a whole number and caps the polling interval at 1,000 ms.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Ports counted</th><th scope="col">Detection and restoration</th><th scope="col">Polling interval</th></tr></thead>
+            <tbody>
+            <tr><td>32</td><td data-label="Detection and restoration">200 ms</td><td data-label="Polling interval">200 ms</td></tr>
+            <tr><td>64</td><td data-label="Detection and restoration">400 ms</td><td data-label="Polling interval">400 ms</td></tr>
+            <tr><td>128</td><td data-label="Detection and restoration">800 ms</td><td data-label="Polling interval">800 ms</td></tr>
+            <tr><td>256</td><td data-label="Detection and restoration">1,600 ms</td><td data-label="Polling interval">1,000 ms</td></tr>
+            </tbody>
+            </table>
+            <p>Which ports count depends on the version. As of December 25, 2026, the development branch and the 202511 and 202611 release branches count only ports with PFC enabled. The <a href="https://github.com/sonic-net/sonic-utilities/blob/202605/pfcwd/main.py" target="_blank" rel="noopener">202605</a> branch counts every port in the configuration. The <a href="https://github.com/sonic-net/sonic-utilities/blob/202505/pfcwd/main.py" target="_blank" rel="noopener">202505</a> and earlier branches do too, and they leave the polling interval uncapped. So splitting ports into more, slower links can lengthen the reaction time when the defaults are next applied, without anyone editing a timer.</p>
+            <p>Platforms that run the watchdog in hardware are different: the <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#pfc-watchdog-commands" target="_blank" rel="noopener">command reference</a> says they do not scale by port count, apply one action to all ports and do not support changing the polling interval. The 202605 version of that document does not describe a hardware mode.</p>
+            <p>To size the cost, suppose a 400 Gb/s port has one lossless queue being offered line rate when the watchdog fires, with 400 ms restoration. In that window, 400 Gb/s times 0.4 seconds is 160 gigabits, or 20 GB, of traffic headed for a queue that discards it. At a quarter of line rate it is 5 GB. This is simple arithmetic about offered load, not a measurement, and real senders may slow down or time out well before then.</p>
+            <h2>What to check before the first storm</h2>
+            <ol>
+            <li>Run <code>show pfcwd config</code> on each switch role and confirm which ports are covered, with which action and timers. The <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#pfc-watchdog-commands" target="_blank" rel="noopener">command reference</a> documents it.</li>
+            <li>Alert on the storm and drop counters in <code>show pfcwd stats</code>. On 202611 and the development branch, <code>--history</code> also <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#pfc-watchdog-commands" target="_blank" rel="noopener">lists recent storms with their durations</a>. A watchdog that fires unnoticed looks to the application team like unexplained loss.</li>
+            <li>Decide what your RDMA applications do after a few hundred milliseconds of loss, and test it in a lab by forcing a storm.</li>
+            <li>Keep the "big red switch" out of routine runbooks. It <a href="https://github.com/sonic-net/sonic-utilities/blob/master/doc/Command-Reference.md#pfc-watchdog-commands" target="_blank" rel="noopener">activates the watchdog on every configured queue</a> whether or not a storm was detected, so it can drop healthy lossless traffic.</li>
+            <li>Treat every firing as a fault to trace to its source port and server. The paper's authors report that their NIC watchdog <a href="https://courses.grainger.illinois.edu/cs598hpn/fa2019/papers/microsoftrdma.pdf" target="_blank" rel="noopener">does not turn pause generation back on</a>, since a NIC in that state does not recover without repair.</li>
+            </ol>
+            <p>Other vendors have their own watchdogs. NVIDIA's Cumulus Linux, for example, <a href="https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/Layer-1-and-Switch-Ports/Quality-of-Service/" target="_blank" rel="noopener">polls every 100 ms and acts after three intervals by default</a>. Ask the same three questions of each: how long until it acts, what it discards and where it records that it did.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Data center and AI cluster networks</h2>
+            <ul>
+                <li><a href="copper-reach-at-200g-per-lane.html">1.6 Tb/s Ethernet is approved, and its copper target is 1 meter</a></li>
+                <li><a href="mrc-moves-failure-handling-into-the-nic.html">MRC moves AI fabric failure handling from switches to the NIC</a></li>
+                <li><a href="pfc-headroom-grows-with-cable-length.html">Check the cable length behind your RoCE headroom settings</a></li>
+                <li><a href="ultra-ethernet-1-1-questions-before-buying.html">Ultra Ethernet 1.1 support needs a feature-by-feature check</a></li>
+                <li><a href="topics/data-center-networks.html">All articles in Data center and AI cluster networks</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

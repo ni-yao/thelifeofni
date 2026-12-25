@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check the idle limit on every demo environment before you need it | Ni Yao</title>
+    <meta name="description" content="Supabase, ServiceNow, MongoDB Atlas and HubSpot pause, reclaim or expire idle free environments on different clocks. What resets each one.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/idle-demo-environments-pause-delete">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/idle-demo-environments-pause-delete">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check the idle limit on every demo environment before you need it">
+    <meta property="og:description" content="Supabase, ServiceNow, MongoDB Atlas and HubSpot pause, reclaim or expire idle free environments on different clocks. What resets each one.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check the idle limit on every demo environment before you need it</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/discovery-and-demos.html">Discovery, demos and pilots</a></span>
+            </div>
+
+            <p>A demo environment on a free tier can stop working while nobody touches it, and each vendor runs a different clock with a different idea of what counts as use. Before the first customer demo after a holiday or a gap in the pipeline, check every environment against its own rule. A script that keeps one of them alive may do nothing for the next.</p>
+
+            <p>Suppose the last demo ran on December 18 and the next is on January 4. That is a gap of 17 days, long enough to cross two of the four limits below.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Environment</th><th scope="col">Idle limit</th><th scope="col">What resets it</th><th scope="col">What happens</th></tr></thead>
+            <tbody>
+            <tr><td>Supabase Free Plan project</td><td data-label="Idle limit">Low activity over 7 days</td><td data-label="What resets it">Database use, or a dashboard visit after the warning</td><td data-label="What happens">Paused</td></tr>
+            <tr><td>ServiceNow Personal Developer Instance</td><td data-label="Idle limit">10 days</td><td data-label="What resets it">A login to the instance itself (see below)</td><td data-label="What happens">Reclaimed and reset</td></tr>
+            <tr><td>MongoDB Atlas Free cluster</td><td data-label="Idle limit">30 days</td><td data-label="What resets it">A connection to the cluster</td><td data-label="What happens">Paused</td></tr>
+            <tr><td>HubSpot developer test account</td><td data-label="Idle limit">90 days</td><td data-label="What resets it">Renewal by hand or by API call (see below)</td><td data-label="What happens">Expires</td></tr>
+            </tbody>
+            </table>
+
+            <h2>A pause can be undone, a reclaimed instance is gone</h2>
+
+            <p>Supabase, a hosted Postgres database service, <a href="https://supabase.com/docs/guides/platform/free-project-pausing" target="_blank" rel="noopener">pauses free projects with low activity over seven days</a>. It emails the project owner about a week before, and says a few database requests a day is typically enough to avoid it. A paused project can be resumed for up to one year and returns with its data and configuration. Paid projects are not paused for inactivity.</p>
+
+            <p>Atlas, MongoDB's hosted database, <a href="https://www.mongodb.com/docs/atlas/pause-terminate-cluster" target="_blank" rel="noopener">pauses a Free cluster after 30 days without activity</a>, meaning <a href="https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/" target="_blank" rel="noopener">zero connections to the cluster</a>, and emails seven days ahead. A paused cluster accepts no connections until you resume it. MongoDB says you can resume at any time unless the cluster ran an old version that can no longer be restored, and advises exporting data you will not use for a long while. Its paid Flex clusters are not paused automatically.</p>
+
+            <p>A ServiceNow Personal Developer Instance (PDI), a free private copy of the platform for developers, needs more care. ServiceNow's documentation says <a href="https://www.servicenow.com/docs/r/application-development/understanding_pdis.html?contentId=25gZG3TkVmYQBSvFPwFLoA" target="_blank" rel="noopener">instances unused for ten days are returned to the pool</a>, reset and given to another developer. It distinguishes this from hibernation, where the servers shut down and can be woken from the Developer Site. ServiceNow also says that <a href="https://www.servicenow.com/community/developer-blog/incident-developer-site-restored-and-pdi-availability-issues/ba-p/3578120" target="_blank" rel="noopener">lost PDI data cannot be recovered</a>, so demo code should be stored outside the instance.</p>
+
+            <h2>Signing in to the wrong page may not count</h2>
+
+            <p>The same documentation tells you to sign in to the Developer Site to keep an instance active. A <a href="https://www.servicenow.com/community/developer-blog/keeping-pdis-available-for-active-builders-upcoming-pdi/ba-p/3572058" target="_blank" rel="noopener">July 10, 2026 post on the ServiceNow developer blog</a>, announcing a round of reclamations, was stricter. It targeted instances at least 90 days old with no login to the instance in the previous ten days, and said developer site logins and background processes did not count. It also said to expect reclamation even if you logged in after the notice. On July 27, after an infrastructure issue, ServiceNow said <a href="https://www.servicenow.com/community/developer-blog/incident-developer-site-restored-and-pdi-availability-issues/ba-p/3578120" target="_blank" rel="noopener">the dates in earlier notices no longer applied</a>. The July 10 post does not say whether its test is permanent, so the safe habit is to sign in to the instance itself, well inside ten days.</p>
+
+            <p>HubSpot, the sales and marketing software company, counts API traffic. As of October 28, 2026, its documentation says developer test accounts <a href="https://developers.hubspot.com/docs/getting-started/account-types" target="_blank" rel="noopener">expire after 90 days with no API calls</a>. You can renew no more than 30 days before the expiration date, by hand or with an API call that uses an OAuth token from an app in the same developer account.</p>
+
+            <h2>What to do before the next demo</h2>
+
+            <ol>
+            <li>List each environment the demo touches, including the identity provider, the database and any service that feeds it sample data. One paused dependency is enough to break the story.</li>
+            <li>Check who receives any warning email, and forward it to a shared address. Otherwise a colleague on leave can be the only one who knows.</li>
+            <li>Open each environment a few working days before the meeting and run the demo path end to end. That leaves time to resume a database or rebuild an instance.</li>
+            <li>Keep setup scripts and invented sample data in version control, so that a lost environment can be rebuilt.</li>
+            <li>If a deal depends on an environment, move it to a paid tier for the length of the evaluation, or confirm in writing how the vendor treats it.</li>
+            </ol>
+
+            <p>Also read the terms of any developer or free account before showing it to a customer. An idle limit tells you how long an environment lasts, not whether sales demos are a permitted use. Vendors can change these limits, and ServiceNow says its ten-day period may change with availability.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Discovery, demos and pilots</h2>
+            <ul>
+                <li><a href="check-terms-before-publishing-benchmarks.html">Read the vendor's terms before you publish a competitive benchmark</a></li>
+                <li><a href="salesforce-demo-sandbox-preview-cutoff.html">Pick your Salesforce demo sandbox's release before January 7</a></li>
+                <li><a href="caiq-answer-library-remap-v4-1.html">Remap your CAIQ answers before reusing them in version 4.1</a></li>
+                <li><a href="free-cloud-trials-proof-of-concept.html">Check free trial limits before you promise a pilot date</a></li>
+                <li><a href="topics/discovery-and-demos.html">All articles in Discovery, demos and pilots</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

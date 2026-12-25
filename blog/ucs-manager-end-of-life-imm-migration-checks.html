@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UCS Manager is ending: test what the migration to Intersight keeps | Ni Yao</title>
+    <meta name="description" content="Cisco UCS Manager gets no bug fixes after 2028 and no support after 2030. What to check before moving servers to Intersight Managed Mode.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/ucs-manager-end-of-life-imm-migration-checks">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/ucs-manager-end-of-life-imm-migration-checks">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="UCS Manager is ending: test what the migration to Intersight keeps">
+    <meta property="og:description" content="Cisco UCS Manager gets no bug fixes after 2028 and no support after 2030. What to check before moving servers to Intersight Managed Mode.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>UCS Manager is ending: test what the migration to Intersight keeps</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/cisco.html">Cisco</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Cisco is retiring UCS Manager, the software that configures its UCS servers from the fabric interconnects (the pair of switches those servers plug into). If you run servers that way, plan a move to Intersight Managed Mode (IMM), where Cisco's Intersight management platform does that job, and test what the migration tool carries over.</p>
+
+            <p>Cisco announced the end of life of UCS Manager releases <a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-release-4-3-eol.pdf" target="_blank" rel="noopener">4.3</a> and <a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-release-6-0-eol.html" target="_blank" rel="noopener">6.0</a> on September 15, 2026. Its <a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-eol-faq.html" target="_blank" rel="noopener">FAQ</a> of the same date says that M8 servers are the last generation UCS Manager will support.</p>
+
+            <h2>Bug fixes stop two years before support does</h2>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">What stops</th><th scope="col">Release 4.3</th><th scope="col">Release 6.0</th></tr></thead>
+            <tbody>
+            <tr><td>Sale of the software</td><td data-label="Release 4.3">April 30, 2027</td><td data-label="Release 6.0">December 31, 2027</td></tr>
+            <tr><td>Maintenance releases, bug fixes and new service contracts</td><td data-label="Release 4.3">April 30, 2028</td><td data-label="Release 6.0">December 31, 2028</td></tr>
+            <tr><td>Service contract renewal</td><td data-label="Release 4.3">July 30, 2029</td><td data-label="Release 6.0">March 31, 2030</td></tr>
+            <tr><td>Security fixes and all support</td><td data-label="Release 4.3">April 30, 2030</td><td data-label="Release 6.0">December 31, 2030</td></tr>
+            </tbody>
+            </table>
+
+            <p><a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-release-4-2-eol.html" target="_blank" rel="noopener">Release 4.2</a> is closer to the end: it gets no maintenance releases after December 29, 2026. The 6.0 notice singles out M7 and M8 servers, saying that those still under UCS Manager get no new maintenance releases or bug fixes after December 31, 2028. Hardware support dates vary by model, according to the <a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-eol-faq.html" target="_blank" rel="noopener">FAQ</a>, so check each one you own.</p>
+
+            <h2>The license and the mode depend on how servers are cabled</h2>
+
+            <p>The <a href="https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-manager/ucs-manager-eol-faq.html" target="_blank" rel="noopener">FAQ</a> sends servers connected to fabric interconnects to IMM, which needs an Intersight Essentials license or a higher tier. An entitlement may have come with an M7 or M8 server, but Cisco tells owners to verify that the subscription is still active and covers IMM. Rack servers that are not connected to fabric interconnects have other routes, including Intersight Standalone Mode or direct management through each server's own management controller.</p>
+
+            <h2>Check the tool's defaults, then its output</h2>
+
+            <p>Cisco's guide says the IMM Transition Tool <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/IMM-Transition-Tool/User-Guide-5-0/b_imm_transition_tool_user_guide_5_0/m_overview_imm_tt_5_0.html" target="_blank" rel="noopener">converts service profiles</a> (the saved identity and settings of a server), their templates and attached policies "to the best extent possible." It also says not to migrate a domain (the interconnects and everything they manage) that has a HyperFlex cluster. Start with the <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/IMM-Transition-Tool/User-Guide-5-0/b_imm_transition_tool_user_guide_5_0/m_imm_tt_5_0_transition.html" target="_blank" rel="noopener">readiness report</a>, where orange means a firmware upgrade is needed first and red means the hardware cannot currently transition.</p>
+
+            <p>Read the current guide. The <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/b_cisco_intersight_managed_mode_transition_tool_user_guide/m_limitations.html" target="_blank" rel="noopener">release 1.0 guide</a> is still online and says service profiles are not converted by default. In 5.x you select the ones to convert, and the <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/IMM-Transition-Tool/User-Guide-5-0/b_imm_transition_tool_user_guide_5_0/m_imm_tt_5_settings.html" target="_blank" rel="noopener">settings page</a>, updated October 23, 2026, lists these defaults:</p>
+
+            <ul>
+            <li>Preserve Identities is on. It keeps addresses such as MAC and WWPN (the storage network's port address) when profiles are converted, although a note left under a removed setting still says they "may not be maintained."</li>
+            <li>Overwrite existing Intersight objects is off. If an object with the same name and type exists, the tool leaves it unchanged and marks the converted one as skipped.</li>
+            <li>LDAP (directory login) conversion is on, but Intersight takes only one LDAP policy per domain. With several LDAP domains, the tool picks the first valid one whose groups all have the admin role, or one without groups.</li>
+            </ul>
+
+            <p>The <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/IMM-Transition-Tool/b_imm_tt_rn.html" target="_blank" rel="noopener">release notes</a> are less clear. They list LDAP conversion as added in release 5.1.1 and host firmware package conversion as added in 5.1.3. Their limitations section, as of release 5.1.5, still says neither is supported, nor are users and roles.</p>
+
+            <p>I would run the tool's "Generate Readiness Report + Push Config to Intersight" option on one noncritical domain and compare the result with UCS Manager before any hardware moves:</p>
+
+            <ul>
+            <li>MAC, WWPN, WWNN (storage node address) and UUID values on each profile. If your storage network is zoned by WWPN, check those first.</li>
+            <li>Administrator roles, directory logins and passwords. The guide says to reset the default password on converted policies after a push.</li>
+            <li>Boot order, firmware policy and BIOS settings. The release notes say a converted BIOS policy always has "Onboard LOM ports" (the built-in network ports) set to Disabled.</li>
+            <li>Network and storage connectivity policies that point to empty WWNN or IQN (iSCSI name) pools, which the notes say might not get pushed.</li>
+            </ul>
+
+            <h2>The cutover needs planned downtime</h2>
+
+            <p>Pushing a configuration does not move any servers. Cisco's <a href="https://blogs.cisco.com/datacenter/cisco-ucs-manager-celebrating-the-legacy-shaping-the-future-with-cisco-intersight" target="_blank" rel="noopener">announcement post</a> says an in-place transition "requires planned domain downtime," and the <a href="https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/IMM-Transition-Tool/User-Guide-5-0/b_imm_transition_tool_user_guide_5_0/m_imm_tt_5_0_transition.html" target="_blank" rel="noopener">guide</a> says to power off all servers first. The tool then either resets the fabric interconnects to factory defaults or, if they run firmware 4.3(5c) or later, switches them to IMM on reboot, which can take up to 30 minutes.</p>
+
+            <p>The tool takes a full backup before that step, but the guide sends you to the UCS Manager administration guide for the rollback. Neither page gives a total time, so ask Cisco or your partner for an estimate before you book a maintenance window.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Cisco</h2>
+            <ul>
+                <li><a href="meraki-wifi6-end-of-sale-poe-check.html">Check PoE before replacing Meraki Wi-Fi 6 access points</a></li>
+                <li><a href="ccna-exam-version-switch-date.html">CCNA 1.1 ends February 2, 2027, so pick your exam version now</a></li>
+                <li><a href="splunk-agent-evaluators-saas-limits.html">Splunk's new agent evaluators cover less on SaaS than on-premises</a></li>
+                <li><a href="topics/cisco.html">All articles in Cisco</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

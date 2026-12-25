@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decide what each alert does when its data stops arriving | Ni Yao</title>
+    <meta name="description" content="How Prometheus, Grafana and CloudWatch alerts behave when metrics go missing, why a resolved notice can mislead, and what to test.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/alerts-that-go-quiet-without-data">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/alerts-that-go-quiet-without-data">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Decide what each alert does when its data stops arriving">
+    <meta property="og:description" content="How Prometheus, Grafana and CloudWatch alerts behave when metrics go missing, why a resolved notice can mislead, and what to test.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Decide what each alert does when its data stops arriving</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/incident-response.html">SLOs, alerting and incident response</a></span>
+            </div>
+
+            <p>An alert rule usually compares data with a threshold, so it needs a separate answer for the case where the data does not arrive. A crashed metrics exporter, a renamed metric or a broken collection path can leave the rule with nothing to compare, and depending on the tool and its settings the result is a warning, an unknown state or silence. For each rule that can page someone, decide which of those you want and check that you get it.</p>
+
+            <h2>Four defaults that treat silence differently</h2>
+
+            <p>In Prometheus, an alert counts as active while the rule's expression <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/" target="_blank" rel="noopener">returns one or more elements</a>. A query such as "error ratio above 1%" returns nothing both when the ratio is low and when the underlying series are gone. Grafana and Amazon CloudWatch each have a state for missing data, with their own defaults.</p>
+
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Alert type</th><th scope="col">The query returns nothing</th><th scope="col">Watch for</th></tr></thead>
+            <tbody>
+            <tr><td>Prometheus alerting rule</td><td data-label="The query returns nothing">No element, so no active alert</td><td data-label="Watch for">An alert already firing deactivates, unless <code>keep_firing_for</code> holds it for a while</td></tr>
+            <tr><td>Grafana-managed rule</td><td data-label="The query returns nothing">By default, a <a href="https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/nodata-and-error-states/" target="_blank" rel="noopener">separate DatasourceNoData alert</a></td><td data-label="Watch for">Its labels differ, so routing and silences for the original alert may not apply</td></tr>
+            <tr><td>CloudWatch metric alarm (except PromQL alarms)</td><td data-label="The query returns nothing">By default, <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html" target="_blank" rel="noopener">INSUFFICIENT_DATA</a> once the whole evaluation range is empty</td><td data-label="Watch for">A notification <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html" target="_blank" rel="noopener">set only for the ALARM state</a> does not fire</td></tr>
+            <tr><td>CloudWatch alarm on an AWS/DynamoDB metric</td><td data-label="The query returns nothing">By default, <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html" target="_blank" rel="noopener">the alarm keeps its current state</a></td><td data-label="Watch for">An alarm that was OK stays OK</td></tr>
+            </tbody>
+            </table>
+
+            <p>CloudWatch lets you set the treatment to <code>missing</code> (the usual default), <code>ignore</code>, <code>breaching</code> or <code>notBreaching</code>. For DynamoDB metrics, AWS's <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html" target="_blank" rel="noopener">user guide</a> says you can override the default and its <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html" target="_blank" rel="noopener">API reference</a> says you cannot, so test it. Grafana offers a similar choice between No Data, Alerting, Normal and keeping the last state. No single value is right everywhere. A metric that records only errors is normally empty when all is well, while an empty request counter on a busy payment API is alarming.</p>
+
+            <h2>One vanished series can read as recovery</h2>
+
+            <p>The harder case is partial loss: nine hosts or regions keep reporting and the tenth stops. The query still returns data, so a "no data" setting is not triggered.</p>
+
+            <p>Grafana calls the missing one stale. By default, after two evaluation intervals without it, Grafana <a href="https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/" target="_blank" rel="noopener">marks that instance Normal and resolved</a>, including when it was firing. CloudWatch alarms built on a Metrics Insights query that returns several time series behave in a related way: a series that the query no longer retrieves <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html" target="_blank" rel="noopener">goes to OK whatever the missing-data setting says</a>.</p>
+
+            <p>So a "resolved" message does not prove recovery. When a series vanished, Grafana <a href="https://grafana.com/docs/grafana/latest/alerting/guides/missing-data/" target="_blank" rel="noopener">sets the annotation</a> <code>grafana_state_reason</code> to <code>MissingSeries</code>, so show it in the notification. Before closing an incident, confirm that the failing host or region is still reporting and that its value is back within the threshold.</p>
+
+            <h2>Watch for absence, then watch the watcher</h2>
+
+            <p>Prometheus provides <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/#absent_over_time" target="_blank" rel="noopener"><code>absent_over_time()</code></a>, which returns a value only when a selector had no samples in the chosen window. For a hypothetical checkout service, this expression returns 1 after 10 minutes without any request counter:</p>
+
+            <pre class="code-block"><code>absent_over_time(http_requests_total{job="checkout"}[10m])</code></pre>
+
+            <p>It does not notice one instance out of ten disappearing, because the other nine still match. An <a href="https://prometheus.io/docs/concepts/jobs_instances/" target="_blank" rel="noopener"><code>up == 0</code></a> rule catches a failed scrape. The series of a removed target <a href="https://prometheus.io/docs/prometheus/latest/querying/basics/#staleness" target="_blank" rel="noopener">go stale</a>, <code>up</code> included, so also compare the number of targets reporting with the number you expect.</p>
+
+            <p>Google Cloud Monitoring's metric-absence condition has limits of its own. It can fire only after <a href="https://docs.cloud.google.com/monitoring/alerts/metric-absence" target="_blank" rel="noopener">at least one data point has been written</a> since the policy was created or changed, so a service that never reported will not trigger it. Its absence time tops out at 23.5 hours, too short for a job that reports once a day. Nor can the condition tell you that a VM was terminated or deleted.</p>
+
+            <p>All of these rules still depend on the alerting system being alive. The Prometheus Operator runbooks describe a <a href="https://runbooks.prometheus-operator.dev/runbooks/general/watchdog/" target="_blank" rel="noopener">Watchdog alert that fires all the time</a> to prove that the whole pipeline works. It helps only if something outside that pipeline raises the alarm when the signal stops arriving. Send it to an external heartbeat service, and give that service a route to on-call that does not pass through the system it is checking.</p>
+
+            <p>Then test it. In a safe environment, stop one exporter and later all of them, and note what reaches the pager, under which labels, and after how long. I would write that expected result next to each paging rule, so the next person who edits the query knows what silence is supposed to do.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in SLOs, alerting and incident response</h2>
+            <ul>
+                <li><a href="vendor-setting-is-a-production-change.html">A supplier account setting can break production without a deploy</a></li>
+                <li><a href="status-page-uptime-is-not-your-sli.html">A status page can show 100% uptime while your requests fail</a></li>
+                <li><a href="overload-outlives-its-trigger.html">An overload can outlast its trigger, so plan how to cut load</a></li>
+                <li><a href="burn-rate-pages-at-low-traffic.html">Count the failures behind your burn-rate page before you adopt it</a></li>
+                <li><a href="cause-alerts-behind-symptom-pages.html">Add cause alerts where they shorten diagnosis, and page on symptoms</a></li>
+                <li><a href="topics/incident-response.html">All articles in SLOs, alerting and incident response</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

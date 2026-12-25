@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check three gates before planning on ServiceNow's Autonomous Engineer | Ni Yao</title>
+    <meta name="description" content="ServiceNow's agent that builds whole work plans was in early availability on November 5. Check your release, entitlement and setup before you plan on it.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/servicenow-autonomous-engineer-gates">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/servicenow-autonomous-engineer-gates">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Check three gates before planning on ServiceNow's Autonomous Engineer">
+    <meta property="og:description" content="ServiceNow's agent that builds whole work plans was in early availability on November 5. Check your release, entitlement and setup before you plan on it.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Check three gates before planning on ServiceNow's Autonomous Engineer</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/servicenow.html">ServiceNow</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your ServiceNow delivery plan for early 2027 assumes that an agent will build the work items for you, check what you are licensed and able to run first. Autonomous Engineer, the part of ServiceNow's developer tooling that takes an approved plan and builds it in the background, was still in <a href="https://www.servicenow.com/community/now-dev-blog/the-servicenow-developer-roadmap-top-announcements-from-now-dev/ba-p/3617213" target="_blank" rel="noopener">early availability on November 5, 2026</a>. That means open to selected participants rather than generally available.</p>
+
+            <p>The wording around the launch is easy to misread. On October 6, 2026, ServiceNow announced AI Workflow Factory, a package that links process mining (finding which business processes should change), the building tools and App Engine, which runs the finished workflows. The <a href="https://newsroom.servicenow.com/press-releases/details/2026/ServiceNow-launches-AI-Workflow-Factory-to-turn-workflow-improvement-into-a-continuous-agentic-AI-powered-loop/default.aspx" target="_blank" rel="noopener">press release</a> says the package "is globally available today" and, separately, that early access to Autonomous Engineer is available on request. As of December 25, the agent's <a href="https://www.servicenow.com/products/autonomous-engineer.html" target="_blank" rel="noopener">product page</a> says only that it is available as part of AI Workflow Factory and names no release status.</p>
+
+            <h2>Three things to check before you plan on it</h2>
+
+            <p>The first is your release. ServiceNow's September 24 introduction puts Autonomous Engineer in ServiceNow Studio, the development environment, on the <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/introducing-autonomous-engineer-turn-requirements-into-tested/ta-p/3602140" target="_blank" rel="noopener">Brazil release (Patch 0)</a>, the platform family that became <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ga-release/ta-p/3620763" target="_blank" rel="noopener">generally available in November</a>. The release notes for Australia, the previous family, <a href="https://www.servicenow.com/docs/r/australia/release-notes/build-agent-rn.html" target="_blank" rel="noopener">also list the agent</a> under October 2026. On Australia, ask whether your patch level is supported before you schedule an upgrade for this. On Zurich, expect to upgrade first, because ServiceNow's <a href="https://www.servicenow.com/docs/r/delta-zurich-brazil/brazil-zurich-buildagentandautonomousengineer-release-notes.html" target="_blank" rel="noopener">combined release notes</a> have no entry for it there.</p>
+
+            <p>The second is entitlement. Autonomous Engineer is a separate app in the ServiceNow Store, and ServiceNow says it is <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ea-release/ta-p/3608369" target="_blank" rel="noopener">included with the AI Workflow Factory SKU</a> (the licensed product code). The same post points to your account team or support article KB0563030 for enabling it. An entitlement to Build Agent, the company's coding agent, is <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ea-release/ta-p/3596068" target="_blank" rel="noopener">not enough on its own</a>.</p>
+
+            <p>The third is setup. The introduction lists installing the app, activating its skills in AI Admin Hub and having the admin role. The <a href="https://www.servicenow.com/docs/r/application-development/autonomous-engineer.html" target="_blank" rel="noopener">documentation</a> also lets people with delegated admin permission for an application use the agent within that application's scope, so your developers may not need full admin.</p>
+
+            <h2>The Build Agent trial is a different thing</h2>
+
+            <p>From Brazil, a Build Agent trial is active by default, so developers may see an agent in Studio before anyone has bought anything. It allows <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ea-release/ta-p/3596068" target="_blank" rel="noopener">100 prompts per instance over a rolling 30 days</a>, shared by everyone on that instance. Personal developer instances get <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ea-release/ta-p/3608369" target="_blank" rel="noopener">25</a>. The <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/what-s-new-in-servicenow-otto-for-creator-brazil-ga-release/ta-p/3620763" target="_blank" rel="noopener">November post</a> says lifting the trial cap takes either ServiceNow Otto for Creator, the company's AI tools for building apps, or AI Workflow Factory.</p>
+
+            <p>Those two routes are not equal. Both lift the prompt cap, but the pages cited here name only AI Workflow Factory as including Autonomous Engineer. If a quote lists Otto for Creator alone, ask in writing whether the agent is included.</p>
+
+            <h2>What you still do yourself</h2>
+
+            <p>The agent does not run unattended from requirement to production. According to ServiceNow, <a href="https://www.servicenow.com/community/servicenow-otto-for-creator/introducing-autonomous-engineer-turn-requirements-into-tested/ta-p/3602140" target="_blank" rel="noopener">nothing is built until you approve the plan</a>. Items that pass testing then wait for you to validate them, and you export the resulting update set (the bundle of configuration changes) and deploy it to acceptance testing or production. Some tasks, such as activating plugins, stay manual. Budget review time for each of these steps, because a faster build can simply move the queue to the reviewer.</p>
+
+            <p>Before committing dates, I would put these questions to the account team.</p>
+
+            <ul>
+            <li>What is the agent's current release status, is our instance eligible, and what terms and support apply?</li>
+            <li>Which SKU on our order includes Autonomous Engineer?</li>
+            <li>How is its usage metered, and against which allowance?</li>
+            <li>When is general availability planned, and is that date a commitment?</li>
+            </ul>
+
+            <p>A good answer names the SKU and the metering unit and puts any date in writing. The launch release states no price, and the product page says only that the agent "uses the shared consumption model." The developer roadmap warns that early-availability access is not automatic and that target dates can change. It lists <a href="https://www.servicenow.com/community/now-dev-blog/the-servicenow-developer-roadmap-top-announcements-from-now-dev/ba-p/3617213" target="_blank" rel="noopener">background tasks and persistent memory for Build Agent</a> with a target of the first quarter of 2027, so leave those out of any plan that has to work before then.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in ServiceNow</h2>
+            <ul>
+                <li><a href="servicenow-craft-sharing-protocol.html">ServiceNow's CSP can prove a craft is intact, not that it is safe</a></li>
+                <li><a href="servicenow-brazil-catalog-role-acls.html">Check catalog role users before upgrading to ServiceNow Brazil</a></li>
+                <li><a href="servicenow-sandbox-escape-check-build.html">A ServiceNow patch number alone does not prove you have the fix</a></li>
+                <li><a href="topics/servicenow.html">All articles in ServiceNow</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palantir object types with no datasource need access rules you set | Ni Yao</title>
+    <meta name="description" content="Palantir Foundry object types can now skip the backing datasource. Check security policies, edit history, action limits and data export first.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/palantir-object-types-without-datasources">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/palantir-object-types-without-datasources">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Palantir object types with no datasource need access rules you set">
+    <meta property="og:description" content="Palantir Foundry object types can now skip the backing datasource. Check security policies, edit history, action limits and data export first.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T00:58:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Palantir object types with no datasource need access rules you set</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T00:58:00-05:00">December 25, 2026, <span class="clock">12:58 AM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/palantir.html">Palantir</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Palantir Foundry teams no longer need an empty placeholder dataset behind records that only an application writes. On December 15, 2026, Palantir <a href="https://palantir.com/docs/foundry/announcements/2026-12/" target="_blank" rel="noopener">announced general availability</a> of object types without backing datasources. The shortcut also removes a place where access rules used to come from, so check permissions, history and downstream feeds before using it.</p>
+            <p>An object type is Foundry's definition of a business thing, such as an order or an inspection, and an object is one record of it. The records live in the Ontology, Palantir's layer of such types over an organization's data. A backing datasource, such as a dataset or a restricted view (a row-filtered dataset), normally supplies them. Without one, every value has to arrive through actions, the Ontology's defined write operations. Such types are <a href="https://www.palantir.com/docs/foundry/object-link-types/create-object-type" target="_blank" rel="noopener">not available on Object Storage v1</a>, the older storage backend.</p>
+            <h2>Set the object security policy deliberately</h2>
+            <p>The <a href="https://palantir.com/docs/foundry/announcements/2026-12/" target="_blank" rel="noopener">announcement</a> says the type must be saved in a project and have an object security policy, which decides who can see each record. Project access governs the type itself. Property security policies can further hide individual fields.</p>
+            <p>The detail to notice is inheritance. Palantir's documentation says that, by default, an object security policy <a href="https://www.palantir.com/docs/foundry/object-permissioning/object-security-policies" target="_blank" rel="noopener">will inherit all mandatory controls</a> from its data sources. Mandatory controls include markings, which are labels a user must be cleared for. With no data source, the policy has nothing to inherit, so I would treat every required marking as something to add and test yourself.</p>
+            <p>That matters most when you convert an existing type by removing its datasource on the Datasources tab. Beforehand, write down the markings, organizations and classifications that protect it. Afterward, test with a user who should be refused. Every property mapped to that datasource <a href="https://www.palantir.com/docs/foundry/object-link-types/edit-object-type" target="_blank" rel="noopener">becomes edit-only</a>, filled by actions from then on. The removal steps do not say what happens to existing objects, so rehearse on a test type whose data you can afford to lose.</p>
+            <p>Changing a type's input datasources also counts as a <a href="https://www.palantir.com/docs/foundry/object-edits/schema-migrations" target="_blank" rel="noopener">breaking schema change</a> that needs a migration, a rule for what happens to existing edits. One option, dropping all edits, resets objects to the datasource data, and a type without a datasource has none.</p>
+            <h2>Turn on edit history before the first write</h2>
+            <p>With no source table to compare against, the record of who changed what deserves attention. Edits made before you switch on the Track user edit history toggle <a href="https://www.palantir.com/docs/foundry/object-edits/user-edit-history" target="_blank" rel="noopener">will not be tracked</a>. Enabling it blocks actions on those objects for a few minutes, and turning it off later permanently deletes the existing history.</p>
+            <p>A user who can see an object can also see the entire history of its primary key, the unique ID, including history from before a deletion. Avoid reusing the IDs of deleted records.</p>
+            <h2>Plan the way data gets in and out</h2>
+            <p>Actions have <a href="https://www.palantir.com/docs/foundry/action-types/scale-property-limits" target="_blank" rel="noopener">documented ceilings</a>. One submission can edit up to 10,000 objects across up to 50 object types, and each object edit can be up to 3 MB on Object Storage v2. Loading 250,000 existing records would take at least 25 submissions, and your loader has to recover if one of them fails. For bulk history that already sits in a table, keeping a datasource may be simpler.</p>
+            <p>Going out, pipelines and bulk downloads use materializations, which are <a href="https://www.palantir.com/docs/foundry/object-edits/materializations" target="_blank" rel="noopener">datasets built from the Ontology's current state</a>. In automatic mode, edits arrive with a latency of a few minutes. Periodic mode rebuilds when input data changes or every six hours, so without input data I would plan around the six hours. Only the latest snapshot is guaranteed to remain, so keep history in a downstream transform if a report needs it. The materialization page does not mention types without datasources, so confirm that the output you need builds before you depend on it.</p>
+            <p>Check who can read that output, too. A policy's row and column rules <a href="https://www.palantir.com/docs/foundry/object-permissioning/managing-object-security" target="_blank" rel="noopener">do not extend to downstream outputs or exports</a>, while its mandatory controls still apply. Palantir advises pairing those rules with a marking or a classification-based control if the data must stay protected.</p>
+            <p>A good first candidate is a small set of records born inside an application, such as review decisions or case notes, with no system of record elsewhere. If another system owns the data, keep feeding it through a datasource.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Palantir</h2>
+            <ul>
+                <li><a href="palantir-slate-legacy-phase.html">Check public Slate forms before you plan a move off Slate</a></li>
+                <li><a href="palantir-user-scoped-ontology-mcp.html">User-scoped Ontology MCP lets an agent use your Foundry permissions</a></li>
+                <li><a href="palantir-agent-sdk-scope-before-actions.html">Palantir's Agent SDK is GA, but actions need scoped mode first</a></li>
+                <li><a href="topics/palantir.html">All articles in Palantir</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
