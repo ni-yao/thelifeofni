@@ -1,0 +1,5 @@
+{
+    "version": 1,
+    "include": ["/blog/*"],
+    "exclude": ["/blog/", "/blog/index.html", "/blog/styles.css", "/blog/topics/*", "/blog/archive/*", "/blog/code/*"]
+}
