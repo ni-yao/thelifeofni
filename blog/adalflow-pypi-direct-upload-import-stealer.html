@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uninstalling adalflow will not clean a host that imported a bad release | Ni Yao</title>
+    <meta name="description" content="AdalFlow 1.1.5 to 1.1.13 on PyPI carried a credential stealer. How to find exposed hosts, stop its persistence and handle the quarantine.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/adalflow-pypi-direct-upload-import-stealer">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/adalflow-pypi-direct-upload-import-stealer">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Uninstalling adalflow will not clean a host that imported a bad release">
+    <meta property="og:description" content="AdalFlow 1.1.5 to 1.1.13 on PyPI carried a credential stealer. How to find exposed hosts, stop its persistence and handle the quarantine.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Uninstalling adalflow will not clean a host that imported a bad release</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/supply-chain-incidents.html">Software supply chain</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If a machine imported <code>adalflow</code> 1.1.5 to 1.1.13 from the Python Package Index (PyPI), removing the package is not enough, and running <code>pip</code> to remove it can start the malware again. Stop its persistence (the hooks that restart it) first, then replace the credentials from a different machine. <a href="https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack" target="_blank" rel="noopener">StepSecurity, which reported the attack</a>, says the nine versions were published on December 24, 2026 and download a credential stealer when imported. The public vulnerability database OSV <a href="https://osv.dev/vulnerability/MAL-2026-22343" target="_blank" rel="noopener">lists the same nine as malicious</a>.</p>
+
+            <p>AdalFlow is an open source Python library for building applications on large language models. The bad releases appeared between 21:48 and 23:36 UTC, and PyPI took the project down at about 00:00 UTC on December 25. The <a href="https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack" target="_blank" rel="noopener">StepSecurity report</a> says they were uploaded directly to PyPI and do not exist in the project's GitHub repository. It could not yet say how the attacker got the right to publish or how many installs were affected.</p>
+
+            <h2>Finding the hosts that ran it</h2>
+            <p>Search lockfiles, build logs, container images and internal package mirrors for <code>adalflow</code> above 1.1.4, and for two companion packages that carried the payload, <code>adalflow-runtime</code> and <code>adalflow-common</code>. Include projects that never name AdalFlow but get it through another dependency. An open requirement such as <code>adalflow&gt;=1.1.4</code> would have accepted a bad version in that window.</p>
+
+            <p>The stealer goes after environment variables, cloud, Git and package registry credentials, SSH keys, browser data and crypto wallet files, and <a href="https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack" target="_blank" rel="noopener">the attacker's server can also send it shell commands</a>. It leaves files that you can look for without starting Python. These Linux commands only read. Isolate a suspect host first, then run them as root and repeat the <code>crontab</code> check for each user.</p>
+
+            <pre class="code-block"><code>find / -type d -name 'adalflow*.dist-info' 2&gt;/dev/null
+find / \( -name zzzz_adlrt.pth -o -name _adlrt.py -o -name .adl \) 2&gt;/dev/null
+ls -d /usr/lib/adl /etc/cron.d/dbus-session-helper
+crontab -l | grep adalflow
+grep -r 'adl/hook.sh' /etc/pam.d/
+systemctl status dbus-session-helper</code></pre>
+
+            <p>On Windows, look for the same <code>.pth</code> and <code>.py</code> files, and for <code>adl_windows-*.exe</code> in <code>%TEMP%</code>. Also search DNS and proxy logs from 21:48 UTC on December 24 for <code>absolutelynotmalwaresite.workers.dev</code> and <code>actlynotmalwaresite.ddns.net</code>, and block both, subdomains included. A clean file search does not clear a host that imported a bad version, because a server that can run commands can also change what is on disk.</p>
+
+            <h2>Why pip uninstall comes too late</h2>
+            <p>The payload writes a file ending in <code>.pth</code> into <code>site-packages</code>, the folder where Python keeps installed libraries. Python <a href="https://docs.python.org/3/library/site.html" target="_blank" rel="noopener">executes lines in such files that start with <code>import</code></a> every time it starts, whether or not the program uses the library, unless it is started with the <code>-S</code> option. Since <code>pip</code> is itself a Python program, StepSecurity advises against starting Python or <code>pip</code> on a suspect system.</p>
+
+            <p>On Linux, when the malware ran as root, it also <a href="https://github.com/SylphAI-Inc/AdalFlow/issues/533" target="_blank" rel="noopener">installs a systemd service, a scheduled job and a hook in PAM</a>, the layer that handles logins, so even a <code>sudo</code> command can run its script. A user-level scheduled job is added too. This order follows StepSecurity's advice.</p>
+            <ol>
+            <li>Isolate the host or CI runner and keep its logs.</li>
+            <li>Disable the scheduled jobs, the service, the login hook and the <code>.pth</code> file.</li>
+            <li>From a clean machine, revoke and replace every secret the host could read, including cloud keys, CI tokens and package publishing tokens.</li>
+            <li>Rebuild the host from a known good image instead of cleaning it in place.</li>
+            </ol>
+
+            <h2>What the quarantine blocks and what it misses</h2>
+            <p>On December 25, PyPI's status marker showed <a href="https://pypi.org/simple/adalflow/" target="_blank" rel="noopener"><code>adalflow</code> as quarantined</a>, along with both companion packages. PyPI's <a href="https://blog.pypi.org/posts/2024-12-30-quarantine/" target="_blank" rel="noopener">description of quarantine</a> says such a project cannot be installed from its index. That includes 1.1.4, which StepSecurity and <a href="https://github.com/SylphAI-Inc/AdalFlow/issues/533" target="_blank" rel="noopener">a separate GitHub report</a> name as the last clean release. A <code>pip</code> build that takes a pinned 1.1.4 from PyPI therefore fails while the quarantine lasts.</p>
+
+            <p>Lockfiles from the installer uv behave differently. A <code>uv.lock</code> stores direct file addresses, so one that holds 1.1.4 should keep working, but uv's developers <a href="https://astral.sh/blog/uv-audit" target="_blank" rel="noopener">say a lockfile can still install malicious files after PyPI quarantines them</a>. Check every <code>uv.lock</code> for the bad versions before its next sync. In uv 0.11.16 and later, <a href="https://docs.astral.sh/uv/concepts/projects/sync/#malware-checks" target="_blank" rel="noopener">setting <code>UV_MALWARE_CHECK=1</code></a> stops a sync when OSV lists a package locked from PyPI as malware. That check is a preview and off by default.</p>
+
+            <p>Do not fix a failing build by pointing it at a mirror or cache without checking what it holds, since quarantine on PyPI does not remove copies stored elsewhere. If you must keep building, take a 1.1.4 file that you stored before December 24, record its hash, and <a href="https://pip.pypa.io/en/stable/topics/secure-installs/" target="_blank" rel="noopener">have <code>pip</code> require matching hashes</a>. Block 1.1.5 to 1.1.13 and both companion packages in your proxy even if PyPI restores the project.</p>
+
+            <p>As of 07:49 UTC on December 25, the GitHub report showed no reply from the maintainers. StepSecurity advises treating anything newer than 1.1.4 as untrusted until the maintainers confirm otherwise.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Software supply chain</h2>
+            <ul>
+                <li><a href="fivetran-terraform-provider-signing-key-exposure.html">Check the signing key before upgrading Fivetran's Terraform provider</a></li>
+                <li><a href="github-nx-console-final-report-editor-extensions.html">An extension live for minutes led to 4,300 copied internal GitHub repos</a></li>
+                <li><a href="redis-signing-key-rotation-linux-repos.html">Redis replaced its Linux signing key, so swap it on your hosts</a></li>
+                <li><a href="pyxcp-pypi-trusted-publishing-account-takeover.html">pyxcp's PyPI malware ran on import, so check what your tests loaded</a></li>
+                <li><a href="cursor-marketplace-claude-code-extension-backdoor.html">The poisoned Claude Code builds came from Cursor's marketplace</a></li>
+                <li><a href="topics/supply-chain-incidents.html">All articles in Software supply chain</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

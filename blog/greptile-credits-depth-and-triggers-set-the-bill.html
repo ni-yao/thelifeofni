@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set review depth and triggers before you pay for Greptile | Ni Yao</title>
+    <meta name="description" content="Greptile's AI code review bills per review in prepaid credits. A worked example shows how depth and push triggers change the monthly cost.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/greptile-credits-depth-and-triggers-set-the-bill">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/greptile-credits-depth-and-triggers-set-the-bill">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Set review depth and triggers before you pay for Greptile">
+    <meta property="og:description" content="Greptile's AI code review bills per review in prepaid credits. A worked example shows how depth and push triggers change the monthly cost.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Set review depth and triggers before you pay for Greptile</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/agent-startups.html">Agents and developer tools</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>Greptile, a startup that sells an AI code reviewer, charges mostly by the review, so its settings largely decide your bill: how deep each review goes, whether new pushes to a pull request start another one, and which extra checks run. Set them on purpose before you connect a busy repository.</p>
+            <p>The reviewer comments on pull requests, the proposed code changes that teammates check before merging. The company says it reads them with <a href="https://www.greptile.com/docs/code-review/review-tiers" target="_blank" rel="noopener">full codebase context</a> and learns a team's standards from <a href="https://www.greptile.com/blog/series-a" target="_blank" rel="noopener">engineers' comments</a>. In October 2026 it announced <a href="https://www.greptile.com/blog/series-b" target="_blank" rel="noopener">a $50 million Series B round</a> led by Menlo Ventures. Its rivals include <a href="https://www.greptile.com/greptile-vs-bugbot" target="_blank" rel="noopener">CodeRabbit and Cursor's Bugbot</a>.</p>
+            <h2>Depth changes the price tenfold</h2>
+            <p>Credits are <a href="https://www.greptile.com/docs/account/billing-seats" target="_blank" rel="noopener">prepaid, cost $1 each and are shared</a> across the organization. A Base review costs one credit, Plus three and Apex ten, while <a href="https://www.greptile.com/docs/code-review/review-tiers" target="_blank" rel="noopener">Auto picks one of those</a> for each pull request from its size, risk and complexity. Greptile's pricing page puts an Auto review at <a href="https://www.greptile.com/pricing" target="_blank" rel="noopener">about 1.5 credits</a>.</p>
+            <p>Two extra checks cost <a href="https://www.greptile.com/pricing" target="_blank" rel="noopener">three credits per run</a> each: TREX, which tests the change, and Guard, <a href="https://www.greptile.com/security-review" target="_blank" rel="noopener">part of its security review</a>. The July 28, 2026 changelog says security review is <a href="https://www.greptile.com/changelog" target="_blank" rel="noopener">enabled for all users by default</a>, but the setup page tells administrators to <a href="https://www.greptile.com/docs/security-review/setup" target="_blank" rel="noopener">turn it on</a>, so check your settings.</p>
+            <p>The documentation recommends Auto as the organization default, plus Apex for pull requests <a href="https://www.greptile.com/docs/code-review/review-tiers" target="_blank" rel="noopener">into production branches or with more than 30 changed files</a>. That advice is reasonable for risk and expensive for teams that merge most work straight to a production branch. The API's <a href="https://www.greptile.com/docs/api-reference/v1/review-settings/update-review-settings" target="_blank" rel="noopener"><code>autoMaxTier</code></a> setting can stop Auto from choosing Apex.</p>
+            <h2>Reviewing every push multiplies the count</h2>
+            <p>In the <code>greptile.json</code> configuration file, the <code>autoReview</code> setting <a href="https://www.greptile.com/docs/code-review/greptile-json-reference" target="_blank" rel="noopener">defaults to reviewing when a pull request opens</a>. Adding <code>push</code> also covers pushes that add commits, and <code>rebase</code> covers history rewrites too. An older option, <code>triggerOnUpdates: true</code>, <a href="https://www.greptile.com/docs/code-review/controlling-nitpickiness" target="_blank" rel="noopener">still works and turns on all three</a>, so look for it in existing repositories.</p>
+            <p>Suppose eight developers each open 15 pull requests a month, and each pull request later gets three pushes that trigger a review. At the list prices of December 25, 2026, with no extra checks or discounts:</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Depth</th><th scope="col">On open only (120 reviews)</th><th scope="col">Open and pushes (480 reviews)</th></tr></thead>
+            <tbody>
+            <tr><td>Base</td><td data-label="On open only (120 reviews)">$120</td><td data-label="Open and pushes (480 reviews)">$480</td></tr>
+            <tr><td>Auto, at about 1.5 credits</td><td data-label="On open only (120 reviews)">$180</td><td data-label="Open and pushes (480 reviews)">$720</td></tr>
+            <tr><td>Plus</td><td data-label="On open only (120 reviews)">$360</td><td data-label="Open and pushes (480 reviews)">$1,440</td></tr>
+            <tr><td>Apex</td><td data-label="On open only (120 reviews)">$1,200</td><td data-label="Open and pushes (480 reviews)">$4,800</td></tr>
+            </tbody>
+            </table>
+            <p>One TREX or Guard run per pull request could add $360. I would run Auto on open only for a month, have authors <a href="https://www.greptile.com/docs/quickstart" target="_blank" rel="noopener">tag @greptileai in a comment</a> when later commits need another review, and read the real spend. Then decide which repositories deserve reviews on each push.</p>
+            <h2>What to ask before paying</h2>
+            <p>The Pro plan has no subscription and starts with <a href="https://www.greptile.com/pricing" target="_blank" rel="noopener">100 free credits valid for two weeks</a>. A $100 monthly Core plan gives a single developer unlimited Lite reviews; anything beyond Lite uses credits. The pricing page also lists Lite at 0.25 credits on Pro through Auto, but the <a href="https://www.greptile.com/docs/code-review/review-tiers" target="_blank" rel="noopener">review tier documentation</a> does not list a Lite tier. Ask what Lite checks and when Auto chooses it.</p>
+            <p>Ask about a spending ceiling. When credits run out, <a href="https://www.greptile.com/docs/account/billing-seats" target="_blank" rel="noopener">new reviews pause</a>, but you can turn on automatic recharge, and the billing page describes no cap on it. Greptile's API reference still lists a <a href="https://www.greptile.com/docs/api-reference/v1/failed-and-skipped-reviews" target="_blank" rel="noopener">monthly "flex usage" spending limit</a>, which the April 30, 2026 changelog described as <a href="https://www.greptile.com/changelog" target="_blank" rel="noopener">a dollar cap on reviews beyond 50 included per developer</a>. The current pricing page describes a different billing model, so ask whether that limit still applies to you.</p>
+            <p>On December 21, 2026, Greptile announced that signing in with ChatGPT makes eligible reviews use <a href="https://www.greptile.com/changelog" target="_blank" rel="noopener">80% fewer credits</a>. OpenAI's help page says that using a ChatGPT plan in other apps <a href="https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites" target="_blank" rel="noopener">draws on the usage included in that plan</a>, and that only Plus and Pro allow it. Ask which reviews are eligible and what OpenAI receives.</p>
+            <p>Finally, check data settings. An option called "Help us improve Greptile", which learns from your organization's comments, replies and reactions, is <a href="https://www.greptile.com/docs/account/organization-settings" target="_blank" rel="noopener">on by default</a>, and an administrator can turn it off. If code must stay on your own infrastructure, self-hosting is listed only under the <a href="https://www.greptile.com/pricing" target="_blank" rel="noopener">custom-priced Enterprise plan</a>.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in Agents and developer tools</h2>
+            <ul>
+                <li><a href="kernel-browsers-standby-billing-idle-agents.html">Kernel's idle browsers are free only when nothing is connected</a></li>
+                <li><a href="pi-coding-agent-runs-without-permission-prompts.html">Pi has no built-in permission system, so plan the sandbox first</a></li>
+                <li><a href="vapi-voice-agent-limits-before-you-buy.html">Size Vapi's call lines before a voice agent answers your phones</a></li>
+                <li><a href="coval-voice-agent-testing-questions.html">Before buying Coval, price the repeat calls your pass rate needs</a></li>
+                <li><a href="devin-what-pauses-when-budget-runs-out.html">Before buying Devin, find out what pauses when the budget runs out</a></li>
+                <li><a href="topics/agent-startups.html">All articles in Agents and developer tools</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

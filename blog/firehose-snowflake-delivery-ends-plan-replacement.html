@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaving Firehose's Snowflake delivery means owning the failures | Ni Yao</title>
+    <meta name="description" content="AWS ends Snowflake delivery in Amazon Data Firehose in 2027. What to inventory, which replacement fits each source, and what your code must now handle.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/firehose-snowflake-delivery-ends-plan-replacement">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/firehose-snowflake-delivery-ends-plan-replacement">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Leaving Firehose's Snowflake delivery means owning the failures">
+    <meta property="og:description" content="AWS ends Snowflake delivery in Amazon Data Firehose in 2027. What to inventory, which replacement fits each source, and what your code must now handle.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Leaving Firehose's Snowflake delivery means owning the failures</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws.html">AWS</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>AWS is retiring Snowflake as a destination in Amazon Data Firehose, its managed service for loading streaming data into other systems. According to the <a href="https://docs.aws.amazon.com/firehose/latest/dev/firehose-snowflake-end-of-support.html" target="_blank" rel="noopener">end of support notice</a>, the option closes to new customers on January 14, 2027, and existing customers can keep using it until December 15, 2027. The work in moving off it is less about sending rows to Snowflake and more about replacing what Firehose did when a row did not arrive.</p>
+            <p>The change was part of the <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/aws-service-availability-updates/" target="_blank" rel="noopener">service availability updates</a> AWS posted on December 15, 2026. Firehose itself and its other destinations are not affected. If you find no Snowflake streams, you have nothing to migrate, but do not plan new work on this destination.</p>
+            <h2>Find the streams and write down their failure settings</h2>
+            <p>Check every AWS Region you use. The <a href="https://docs.aws.amazon.com/firehose/latest/dev/firehose-snowflake-migrate.html" target="_blank" rel="noopener">migration guide</a> says to look for Snowflake in the console's Destination column, or to run <code>list-delivery-streams</code> and then <code>describe-delivery-stream</code> on each result, looking for <code>SnowflakeDestinationDescription</code>. The list command <a href="https://docs.aws.amazon.com/cli/latest/reference/firehose/list-delivery-streams.html" target="_blank" rel="noopener">returns 10 names by default</a>, so raise <code>--limit</code> if you have more. The guide also says to record the target table, role, authentication method, data loading option and any Lambda function that transforms records.</p>
+            <p>I would add the failure behavior to that list, because the new pipeline has to answer for it. Firehose <a href="https://docs.aws.amazon.com/firehose/latest/dev/retry.html" target="_blank" rel="noopener">retries temporary Snowflake failures</a>, for 60 seconds by default and up to 7,200, then writes the records to S3 under <code>snowflake-failed/</code>. Errors that retrying cannot fix, such as a column the table lacks or a wrong role, go to S3 without a retry. Find out who reads that folder and what alarm or script depends on it.</p>
+            <h2>The replacement depends on how data gets in</h2>
+            <p>These are the main paths that AWS's <a href="https://docs.aws.amazon.com/firehose/latest/dev/firehose-snowflake-end-of-support.html" target="_blank" rel="noopener">notice</a> names for each kind of source. Snowpipe loads files after they land in a bucket, and Snowpipe Streaming takes rows directly.</p>
+            <table class="comparison-table text-table">
+            <thead><tr><th scope="col">Today</th><th scope="col">Option AWS names</th><th scope="col">What to weigh</th></tr></thead>
+            <tbody>
+            <tr><td>Your application writes to Firehose directly</td><td data-label="Option AWS names">Snowflake's Snowpipe Streaming SDK, or its REST API for short-lived compute</td><td data-label="What to weigh">Application code changes</td></tr>
+            <tr><td>Firehose reads a Kinesis data stream</td><td data-label="Option AWS names">Kinesis data delivery to S3, then Snowpipe auto-ingest</td><td data-label="What to weigh">Minutes of delay</td></tr>
+            <tr><td>Same, when minutes are too slow</td><td data-label="Option AWS names">Lambda, a consumer built on the Kinesis Client Library (KCL), or Snowflake's Openflow connector</td><td data-label="What to weigh">You write the consumer, or size the connector</td></tr>
+            <tr><td>CloudWatch Logs subscription</td><td data-label="Option AWS names">A Firehose stream to S3, then Snowpipe auto-ingest</td><td data-label="What to weigh">Turn on log decompression</td></tr>
+            </tbody>
+            </table>
+            <p>The S3 route through Kinesis has conditions. Kinesis <a href="https://docs.aws.amazon.com/streams/latest/dev/data-delivery.html" target="_blank" rel="noopener">data delivery</a> needs the stream in on-demand capacity mode and a bucket in the same Region, and you choose a data freshness of 5 to 15 minutes. It does not transform records, so any Lambda transformation has to move to the producers or into Snowflake.</p>
+            <p>Compare that with what your stream does now. The Firehose API reference gives a <a href="https://docs.aws.amazon.com/firehose/latest/APIReference/API_SnowflakeBufferingHints.html" target="_blank" rel="noopener">default Snowflake buffering interval</a> of 0 seconds, with a range up to 900. A dashboard fed within seconds will notice a move to 5 minutes or more.</p>
+            <h2>Duplicates and rejected rows become your job</h2>
+            <p>Firehose's delivery retries can create duplicates in most destinations, but AWS <a href="https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html" target="_blank" rel="noopener">lists Snowflake as an exception</a>. With Named Channels in the streaming SDK, exactly-once loading depends on your code tracking offset tokens, markers of how far Snowflake has committed. After a restart, the client has to <a href="https://docs.snowflake.com/user-guide/snowpipe-streaming/snowpipe-streaming-channels" target="_blank" rel="noopener">read the last committed token and resume after it</a>, and keep uncommitted records somewhere durable. The Lambda steps in AWS's guide use an Elastic Channel instead. It keeps no such marker, and <a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-choosing-channel-type" target="_blank" rel="noopener">a retry can produce duplicates</a>.</p>
+            <p>Both kinds of channel skip rejected rows, because <code>ON_ERROR=CONTINUE</code> is the only error mode. A committed token is therefore not proof that every row loaded. Turn on <a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-error-tables" target="_blank" rel="noopener">error logging</a> for the table and watch what it collects.</p>
+            <p>On the S3 route, AWS says data delivery writes each shard's records exactly once, but a producer that retries a write can still create a second copy. If the table needs unique rows, the <a href="https://docs.aws.amazon.com/firehose/latest/dev/firehose-snowflake-migrate.html" target="_blank" rel="noopener">migration guide</a> suggests a <code>MERGE</code> statement on a record key, so check that your records carry one before you build. Snowpipe also <a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro" target="_blank" rel="noopener">skips a whole file by default</a> if it contains an error, so one bad row can hold back good ones.</p>
+            <h2>Run both pipelines before you delete one</h2>
+            <p>AWS advises running old and new side by side for a period that includes your daily traffic peak, loading into a staging table or a table with a deduplication key, and comparing record counts, latency and error output. For direct writes, that means the application sends to both. Before cutover, I would also send one deliberately bad record through and confirm that it lands somewhere a person will see it.</p>
+            <p>After cutover, delete the Firehose stream, then check its S3 backup bucket. The bucket stays in place, and any failed records in it still need loading into Snowflake. The notice does not spell out what happens to a stream still configured for Snowflake after December 15, 2027, so plan to have none.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS</h2>
+            <ul>
+                <li><a href="lambda-web-functions-billing-model.html">Lambda Web Functions charge for memory even between requests</a></li>
+                <li><a href="elasticache-redis-6-standard-support-ends.html">Redis 6 on ElastiCache starts costing 80% more on February 1, 2027</a></li>
+                <li><a href="aurora-branching-preview-set-limits-first.html">Set limits and masking before agents branch your Aurora database</a></li>
+                <li><a href="aws-support-plans-end-check-api-calls.html">AWS Business Support ends January 1, 2027: check your API calls first</a></li>
+                <li><a href="ebs-gp3a-billed-on-stored-data.html">EBS gp3a bills for stored data, but the free IOPS are gone</a></li>
+                <li><a href="topics/aws.html">All articles in AWS</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>

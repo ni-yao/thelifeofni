@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle Bedrock workloads can lose old models before March 30 | Ni Yao</title>
+    <meta name="description" content="AWS retires 26 Bedrock models on March 30, 2027, but callers idle for 15 days may lose access sooner. How to find standby and batch use.">
+    <link rel="canonical" href="https://thelifeofni.com/blog/bedrock-legacy-models-idle-access-before-march">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+    <!-- Link previews on LinkedIn, Slack, iMessage and similar -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://thelifeofni.com/blog/bedrock-legacy-models-idle-access-before-march">
+    <meta property="og:site_name" content="Ni Yao">
+    <meta property="og:title" content="Idle Bedrock workloads can lose old models before March 30">
+    <meta property="og:description" content="AWS retires 26 Bedrock models on March 30, 2027, but callers idle for 15 days may lose access sooner. How to find standby and batch use.">
+    <meta property="og:image" content="https://thelifeofni.com/images/link-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ni Yao, thelifeofni.com">
+    <meta property="article:published_time" content="2026-12-25T16:57:00-05:00">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="../index.html">Ni Yao</a>
+        <a href="index.html">All posts</a>
+    </header>
+
+    <main class="container">
+        <article class="article">
+            <h1>Idle Bedrock workloads can lose old models before March 30</h1>
+            <div class="post-meta">
+                <span class="date"><time datetime="2026-12-25T16:57:00-05:00">December 25, 2026, <span class="clock">4:57 PM ET</span></time></span>
+                <span class="author">By Ni Yao</span>
+                <span>In <a href="topics/aws-ai.html">AWS AI</a></span>
+                <span class="disclosure">I work at Microsoft. This article uses public sources only.</span>
+            </div>
+
+            <p>If your code calls an older Llama, DeepSeek, Qwen or Mistral model on Amazon Bedrock, March 30, 2027 may not be your first deadline. AWS lists <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">26 models that reach end of life on that date</a>, and the same page says existing customers may lose access to a Legacy (scheduled for retirement) model after 15 days without using it.</p>
+
+            <p>The 26 models <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">entered the Legacy state on September 30, 2026</a> in the Regions listed, so any 15-day gap since then could already matter. The rule covers every Legacy model on the page, and some end sooner: Claude Opus 4.1 does on January 8, 2027.</p>
+
+            <h2>The 26 models on the March 30 date</h2>
+
+            <table class="comparison-table text-table">
+            <thead>
+            <tr><th scope="col">Provider</th><th scope="col">Models with a March 30, 2027 end of life</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>DeepSeek</td><td data-label="Models with a March 30, 2027 end of life">DeepSeek-R1, DeepSeek-V3.1</td></tr>
+            <tr><td>Google</td><td data-label="Models with a March 30, 2027 end of life">Gemma 3 4B, 12B and 27B</td></tr>
+            <tr><td>Meta</td><td data-label="Models with a March 30, 2027 end of life">Llama 3 8B and 70B, Llama 3.1 8B and 70B, Llama 3.3 70B, Llama 4 Scout and Maverick</td></tr>
+            <tr><td>MiniMax</td><td data-label="Models with a March 30, 2027 end of life">MiniMax M2, M2.1</td></tr>
+            <tr><td>Mistral AI</td><td data-label="Models with a March 30, 2027 end of life">Mistral 7B, Mixtral 8x7B, Devstral 2 123B, Voxtral Mini 3B, Voxtral Small 24B</td></tr>
+            <tr><td>Moonshot AI</td><td data-label="Models with a March 30, 2027 end of life">Kimi K2 Thinking</td></tr>
+            <tr><td>NVIDIA</td><td data-label="Models with a March 30, 2027 end of life">Nemotron Nano 9B v2, Nemotron Nano 12B v2 VL</td></tr>
+            <tr><td>Qwen</td><td data-label="Models with a March 30, 2027 end of life">Qwen3-Coder-30B, Qwen3 Coder 480B</td></tr>
+            <tr><td>Z.AI</td><td data-label="Models with a March 30, 2027 end of life">GLM 4.7, GLM 4.7 Flash</td></tr>
+            </tbody>
+            </table>
+
+            <p><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">Region coverage differs by model</a>, and a Region missing from a row carries no promise that the model stays available there. Llama 3 in the us-gov-west-1 GovCloud Region has a later date, May 9, 2027. The table names no replacement, so picking and testing one is your job.</p>
+
+            <h2>Quiet workloads are exposed first</h2>
+
+            <p>A service that calls its model every few minutes will not notice the 15-day rule. A quarterly reporting job might. So might a disaster recovery Region that receives traffic only during a failover, a rollback model kept configured but unused, or an evaluation suite that runs before releases. The documentation says access <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">"may" be lost</a>, not that it will. <a href="https://aws.amazon.com/blogs/machine-learning/understanding-amazon-bedrock-model-lifecycle/" target="_blank" rel="noopener">An AWS post from April 2026</a> applies the rule to inactive accounts that do not call the model for 15 days or more. Neither says whether calls in one Region keep access open in another, so I would not count on it.</p>
+
+            <p>Other doors are already closed. AWS says <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">new customers cannot use a Legacy model</a>, and nobody can create new Provisioned Throughput (reserved capacity) or new fine-tuning jobs on one. If you customized one of these models earlier, you can still create on-demand deployments of that custom model and keep Provisioned Throughput endpoints made before the Legacy date.</p>
+
+            <p>Pricing is still open. After at least three months in the Legacy state, a model enters public extended access, when AWS says to <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener">expect higher pricing, set by the model provider</a>. For the September 30 group that means no earlier than December 30, 2026. The lifecycle page showed the start date as "To be announced" on December 25, 2026, so check it and your AWS notices before budgeting the first quarter. Customers with private pricing agreements or existing Provisioned Throughput keep their current terms, according to <a href="https://aws.amazon.com/blogs/machine-learning/understanding-amazon-bedrock-model-lifecycle/" target="_blank" rel="noopener">the April post</a>.</p>
+
+            <h2>Find the calls in three metric namespaces</h2>
+
+            <p>For calls to the <code>bedrock-runtime</code> endpoint, Amazon CloudWatch has a metric made for this, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html" target="_blank" rel="noopener">LegacyModelInvocations</a>, in the <code>AWS/Bedrock</code> namespace. Check it in each Region you use, then break it down by the <code>ModelId</code> dimension to see which models are involved.</p>
+
+            <p>Two kinds of traffic have namespaces of their own. Batch inference jobs <a href="https://aws.amazon.com/blogs/machine-learning/monitor-amazon-bedrock-batch-inference-using-amazon-cloudwatch-metrics/" target="_blank" rel="noopener">publish metrics to <code>AWS/Bedrock/Batch</code></a>, by model ID, as AWS announced in September 2025. Calls through the separate <code>bedrock-mantle</code> endpoint <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-mantle-metrics.html" target="_blank" rel="noopener">go to <code>AWS/BedrockMantle</code></a>, which has no Legacy counter, so filter its <code>Inferences</code> metric by <code>Model</code>.</p>
+
+            <p>Metrics only show what has run. To catch dormant configuration, ask Bedrock which models in a Region are Legacy, using the <a href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_ListFoundationModels.html" target="_blank" rel="noopener">model lifecycle fields that ListFoundationModels returns</a>, and search your code and configuration for their IDs:</p>
+
+            <pre class="code-block"><code>aws bedrock list-foundation-models --region us-east-1 \
+  --query "modelSummaries[?modelLifecycle.status=='LEGACY'].
+    [modelId, modelLifecycle.endOfLifeTime]" \
+  --output table</code></pre>
+
+            <p>Run it once per Region. The end-of-life column needs <a href="https://github.com/aws/aws-cli/blob/v2/CHANGELOG.rst" target="_blank" rel="noopener">AWS CLI 2.34.0</a> or later. Search for part of each ID, not the whole string. Cross-Region calls add a prefix, as in <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-meta-llama-3-3-70b-instruct.html" target="_blank" rel="noopener"><code>us.meta.llama3-3-70b-instruct-v1:0</code></a>, and four of the 26 models have a different ID on each endpoint. DeepSeek-V3.1, for example, is <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html" target="_blank" rel="noopener"><code>deepseek.v3-v1:0</code> on <code>bedrock-runtime</code> and <code>deepseek.v3.1</code> on <code>bedrock-mantle</code></a>.</p>
+
+            <p>For each hit, move to an Active model and test it from every Region and job that used the old one. Check the new model's card as well. Models launched on Bedrock since September 7, 2026 follow a <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html" target="_blank" rel="noopener">different lifecycle policy</a>. Most get six months of notice but some get 45 days, so a replacement may give you less warning than the model you are leaving.</p>
+        </article>
+
+        <nav class="more-posts" aria-labelledby="more-posts">
+            <h2 id="more-posts">More in AWS AI</h2>
+            <ul>
+                <li><a href="bedrock-gateway-dollar-limits-overshoot.html">Bedrock Gateway's dollar limits can be overshot, so leave a margin</a></li>
+                <li><a href="bedrock-model-notice-period-45-days.html">Some new Bedrock models can be retired on 45 days' notice</a></li>
+                <li><a href="agentcore-v2-default-startup-state.html">AgentCore's new default runtime repeats startup values across sessions</a></li>
+                <li><a href="aws-context-free-graph-metered-calls.html">AWS Context graphs can be free, but agent calls on them are metered</a></li>
+                <li><a href="bedrock-budget-blocking-whole-accounts.html">AWS's new AI budgets can block Bedrock, but only whole accounts</a></li>
+                <li><a href="topics/aws-ai.html">All articles in AWS AI</a></li>
+            </ul>
+        </nav>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Ni Yao. Views on this site are my own, not my employer's.</p>
+        <p><a href="/privacy.html">Website privacy</a></p>
+    </footer>
+
+    <script src="/_analytics/client.js" defer></script>
+</body>
+</html>
